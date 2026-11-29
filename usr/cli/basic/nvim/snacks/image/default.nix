@@ -93,6 +93,29 @@ in {
       end
       vim.cmd("SnacksImageToggle!")
     end, {})
+
+    vim.api.nvim_create_user_command("SnacksImageFitToggle", function()
+      local buf = vim.api.nvim_get_current_buf()
+      local fit = not vim.b[buf].snacks_image_fit
+      vim.b[buf].snacks_image_fit = fit
+      Snacks.image.placement.update_inline(buf)
+      local pending = vim.bo[buf].modified and " (after :write)" or ""
+      vim.notify("snacks.image: " .. (fit and "fit" or "native") .. pending)
+    end, { desc = "Toggle fit-to-window for inline images in this buffer" })
+
+    vim.api.nvim_create_autocmd({ "WinResized", "BufWinEnter", "WinClosed", "TabEnter" }, {
+      group = vim.api.nvim_create_augroup("snacks_image_fit", { clear = true }),
+      callback = vim.schedule_wrap(function()
+        local updated = {}
+        for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+          local buf = vim.api.nvim_win_get_buf(win)
+          if vim.b[buf].snacks_image_fit and not updated[buf] then
+            updated[buf] = true
+            Snacks.image.placement.update_inline(buf)
+          end
+        end
+      end),
+    })
   '';
   programs.neovim = {
     extraWrapperArgs = [ "--prefix" "MAGICK_CONFIGURE_PATH" ":" "${delegates}" ];

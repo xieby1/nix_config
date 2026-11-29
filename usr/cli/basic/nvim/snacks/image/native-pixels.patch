@@ -57,7 +57,24 @@
  
 --- a/lua/snacks/image/placement.lua
 +++ b/lua/snacks/image/placement.lua
-@@ -428,13 +428,18 @@
+@@ -49,3 +49,16 @@
++---@param buf number
++function M.update_inline(buf)
++  -- Parsed image ranges may be stale until BufWritePost.
++  if vim.bo[buf].modified then
++    return
++  end
++  for _, p in pairs(placements[buf] or {}) do
++    if p.opts.inline then
++      p:update()
++    end
++  end
++end
++
+ ---@param buf number
+ ---@param opts? snacks.image.Opts
+ function M.new(buf, src, opts)
+@@ -428,13 +441,18 @@
      else
        terminal.set_cursor({ pos[1] + 1 + border.top, pos[2] + border.left })
      end
@@ -78,7 +95,7 @@
      })
    end
  end
-@@ -447,14 +452,11 @@
+@@ -447,14 +465,11 @@
  end
  
  function M:state()
@@ -93,7 +110,7 @@
      if is_fallback then
        local z = vim.api.nvim_win_get_config(win).zindex or 0
        if z >= zindex or (zindex > 0 and z > 0) then
-@@ -465,32 +467,12 @@
+@@ -465,32 +480,25 @@
      end
    end
  
@@ -110,6 +127,19 @@
 +  local cell = Snacks.image.config.reset_cell
 +  local size = { width = pixels.width / cell.width, height = pixels.height / cell.height }
    local pos = self.opts.pos or { 1, 0 }
++  if self.opts.inline and vim.b[self.buf].snacks_image_fit then
++    local scale = math.min(1, #diacritics / size.width, #diacritics / size.height)
++    local offset = self.opts.range and self.opts.range[2] or pos[2]
++    -- The placeholder grid is shared; leave a text row for the cursor.
++    for _, win in ipairs(vim.fn.win_findbuf(self.buf)) do
++      local info = vim.fn.getwininfo(win)[1]
++      local width = math.max(1, info.width - info.textoff - offset)
++      local height = math.max(1, info.height - 1)
++      scale = math.min(scale, width / size.width, height / size.height)
++    end
++    size.width = math.max(1, math.floor(size.width * scale + 0.5))
++    size.height = math.max(1, math.floor(size.height * scale + 0.5))
++  end
  
 -  local function is_inline()
 -    local range = self.opts.range or { pos[1], pos[2], pos[1], pos[2] }
@@ -130,7 +160,7 @@
    ---@class snacks.image.State
    ---@field hidden boolean
    ---@field loc snacks.image.Loc
-@@ -529,7 +511,7 @@
+@@ -529,7 +537,7 @@
    end
  
    local state = self:state()
