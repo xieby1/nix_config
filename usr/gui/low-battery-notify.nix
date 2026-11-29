@@ -20,7 +20,8 @@
 
         if [ "$battery_level" -le 20 ]; then
           if [ ! -f "$STATE_FILE" ]; then
-            ${pkgs.libnotify}/bin/notify-send "⚠️Battery low" "🔋Battery level is $battery_level%!"
+            ${pkgs.libnotify}/bin/notify-send --urgency=critical --expire-time=0 \
+              "⚠️ Battery low" "🔋 Battery level is $battery_level%!"
             touch "$STATE_FILE"
           fi
         else
