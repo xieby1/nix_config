@@ -16,7 +16,7 @@ let
     inherit src;
 
     npmDepsFetcherVersion = 2;
-    npmDepsHash = "sha256-vxpTLlWmJliTAr1swHzVIkK6YwQyN1xpwDYqc/ghCDw=";
+    npmDepsHash = "sha256-wK8vjDm8JhaDWtj9GBfwYrkVyDb4bN9+W0hJypOleKs=";
 
     inherit nodejs;
     nativeBuildInputs = [ pkgs.makeWrapper ];
