@@ -12,12 +12,47 @@
   my.nvim.snacks.setupArgs = /*lua*/ ''
     picker = {
       ui_select = true,
-      actions = {
+      actions = (function()
+        -- Focus the nearest picker window above (dir = -1) or below (dir = 1) by screen
+        -- row, since cycle_win walks a fixed list, not screen order. Horizontal layouts
+        -- have no window above or below, so there it steps through them instead. Window
+        -- key specs only accept keymap options, so each direction needs its own name.
+        local function focus_vertical(picker, dir)
+          local cur = vim.api.nvim_get_current_win()
+          local cur_row = vim.api.nvim_win_get_position(cur)[1]
+          local rows = {}
+          for _, win in ipairs({ picker.input.win.win, picker.preview.win.win, picker.list.win.win }) do
+            if win ~= cur and vim.api.nvim_win_is_valid(win) then
+              rows[win] = vim.api.nvim_win_get_position(win)[1]
+            end
+          end
+          local best, best_dist, sideways = nil, nil, true
+          for win, row in pairs(rows) do
+            sideways = sideways and row == cur_row
+            local dist = (row - cur_row) * dir
+            if dist > 0 and (not best_dist or dist < best_dist) then
+              best, best_dist = win, dist
+            end
+          end
+          if best then
+            vim.api.nvim_set_current_win(best)
+          elseif sideways then
+            picker:action("cycle_win")
+          end
+        end
+
+        -- Snacks ships toggle_input and toggle_preview but no toggle_list, though
+        -- Picker:toggle accepts "input"|"list"|"preview". Hiding the list gives its
+        -- rows to the preview.
+        local function toggle_list(picker)
+          picker:toggle("list")
+        end
+
         -- Upstream git_restore only runs `git restore <file>`, which resets just the
         -- worktree: staged changes survive in the index and untracked entries are never
         -- restored, so <c-r> silently does nothing for them. Discard both sides from HEAD
         -- instead, and delete untracked entries. Hunk items from git_diff keep upstream.
-        git_restore = function(picker)
+        local function git_restore(picker)
           local upstream = require("snacks.picker.actions").git_restore
           local items = picker:selected({ fallback = true })
           local first = items[1]
@@ -64,14 +99,46 @@
             end
             run(1)
           end)
-        end,
-      },
+        end
+
+        return {
+          toggle_list = toggle_list,
+          focus_up = function(picker) focus_vertical(picker, -1) end,
+          focus_down = function(picker) focus_vertical(picker, 1) end,
+          git_restore = git_restore,
+        }
+      end)(),
       win = {
+        input = {
+          keys = {
+            -- Scroll the preview without leaving the prompt.
+            ["<S-Up>"] = { "preview_scroll_up", mode = { "n", "i" } },
+            ["<S-Down>"] = { "preview_scroll_down", mode = { "n", "i" } },
+            ["<a-up>"] = { "focus_up", mode = { "n", "i" } },
+            ["<a-down>"] = { "focus_down", mode = { "n", "i" } },
+            ["<a-l>"] = { "toggle_list", mode = { "n", "i" } },
+          },
+        },
         list = {
+          keys = {
+            ["<S-Up>"] = { "preview_scroll_up", mode = "n" },
+            ["<S-Down>"] = { "preview_scroll_down", mode = "n" },
+            ["<a-up>"] = { "focus_up", mode = "n" },
+            ["<a-down>"] = { "focus_down", mode = "n" },
+            ["<a-l>"] = { "toggle_list", mode = "n" },
+          },
           wo = {
             -- Global list window config: show ">" on cursor line as current-item indicator
             -- for all picker layouts, not only the custom my_vertical preset.
             statuscolumn = "%#SnacksPickerListCursorLine#%{v:relnum==0?\">\":\" \"}%*",
+          },
+        },
+        -- The preview is a normal buffer, so these keys are normal mode only.
+        preview = {
+          keys = {
+            ["<a-up>"] = { "focus_up", mode = "n" },
+            ["<a-down>"] = { "focus_down", mode = "n" },
+            ["<a-l>"] = { "toggle_list", mode = "n" },
           },
         },
       },
