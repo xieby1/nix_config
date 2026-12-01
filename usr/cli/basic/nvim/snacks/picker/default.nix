@@ -41,6 +41,18 @@
           end
         end
 
+        -- Snacks' preview_scroll_up/down step by the preview's 'scroll' option (half a page).
+        -- These move a single line, so the Shift+Up/Down keys stay fine-grained and
+        -- <c-f>/<c-b> keep their half-page step.
+        local function preview_scroll_line(picker, down)
+          local win = picker.preview.win
+          if win:valid() then
+            vim.api.nvim_win_call(win.win, function()
+              vim.cmd("normal! " .. vim.keycode(down and "<C-e>" or "<C-y>"))
+            end)
+          end
+        end
+
         -- Snacks ships toggle_input and toggle_preview but no toggle_list, though
         -- Picker:toggle accepts "input"|"list"|"preview".
         local function toggle_list(picker)
@@ -102,6 +114,8 @@
 
         return {
           toggle_list = toggle_list,
+          preview_scroll_line_up = function(picker) preview_scroll_line(picker, false) end,
+          preview_scroll_line_down = function(picker) preview_scroll_line(picker, true) end,
           focus_up = function(picker) focus_vertical(picker, -1) end,
           focus_down = function(picker) focus_vertical(picker, 1) end,
           git_restore = git_restore,
@@ -111,8 +125,8 @@
         input = {
           keys = {
             -- Scroll the preview without leaving the prompt.
-            ["<S-Up>"] = { "preview_scroll_up", mode = { "n", "i" } },
-            ["<S-Down>"] = { "preview_scroll_down", mode = { "n", "i" } },
+            ["<S-Up>"] = { "preview_scroll_line_up", mode = { "n", "i" } },
+            ["<S-Down>"] = { "preview_scroll_line_down", mode = { "n", "i" } },
             ["<a-up>"] = { "focus_up", mode = { "n", "i" } },
             ["<a-down>"] = { "focus_down", mode = { "n", "i" } },
             ["<a-l>"] = { "toggle_list", mode = { "n", "i" } },
@@ -120,8 +134,8 @@
         },
         list = {
           keys = {
-            ["<S-Up>"] = { "preview_scroll_up", mode = "n" },
-            ["<S-Down>"] = { "preview_scroll_down", mode = "n" },
+            ["<S-Up>"] = { "preview_scroll_line_up", mode = "n" },
+            ["<S-Down>"] = { "preview_scroll_line_down", mode = "n" },
             ["<a-up>"] = { "focus_up", mode = "n" },
             ["<a-down>"] = { "focus_down", mode = "n" },
             ["<a-l>"] = { "toggle_list", mode = "n" },
