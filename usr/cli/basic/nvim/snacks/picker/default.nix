@@ -53,6 +53,19 @@
           end
         end
 
+        -- Winbar counter for the list: its buffer is padded with blank lines, so line('$')
+        -- is not the entry count. A winbar is a statusline expression, which can only call a
+        -- global function; it evaluates with its own window current.
+        _G.snacks_picker_list_pos = function()
+          local win = vim.api.nvim_get_current_win()
+          for _, picker in ipairs(require("snacks.picker.core.picker").get()) do
+            if picker.list.win.win == win then
+              return picker.list.cursor .. "/" .. picker.list:count()
+            end
+          end
+          return ""
+        end
+
         -- Snacks ships toggle_input and toggle_preview but no toggle_list, though
         -- Picker:toggle accepts "input"|"list"|"preview".
         local function toggle_list(picker)
@@ -144,6 +157,8 @@
             -- Global list window config: show ">" on cursor line as current-item indicator
             -- for all picker layouts, not only the custom my_vertical preset.
             statuscolumn = "%#SnacksPickerListCursorLine#%{v:relnum==0?\">\":\" \"}%*",
+            -- Current entry over all entries; the input line only has filtered/total.
+            winbar = "%=%{v:lua.snacks_picker_list_pos()} ",
           },
         },
         -- The preview is a normal buffer, so these keys are normal mode only.
@@ -152,6 +167,11 @@
             ["<a-up>"] = { "focus_up", mode = "n" },
             ["<a-down>"] = { "focus_down", mode = "n" },
             ["<a-l>"] = { "toggle_list", mode = "n" },
+          },
+          wo = {
+            -- Top visible line over total, since scrolling moves the view, not the cursor
+            -- (so a percentage would stay at the cursor position).
+            winbar = "%=%{line('w0')}/%{line('$')} ",
           },
         },
       },
