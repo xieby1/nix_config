@@ -42,10 +42,9 @@
         end
 
         -- Snacks ships toggle_input and toggle_preview but no toggle_list, though
-        -- Picker:toggle accepts "input"|"list"|"preview". Hiding the list gives its
-        -- rows to the preview.
+        -- Picker:toggle accepts "input"|"list"|"preview".
         local function toggle_list(picker)
-          picker:toggle("list")
+          return picker:toggle("list")
         end
 
         -- Upstream git_restore only runs `git restore <file>`, which resets just the
@@ -144,6 +143,9 @@
       },
       layouts = {
         -- custom presets
+        -- Preview and list both omit `height`, so both are flexible and split the rows that
+        -- the input leaves. A fixed child would leave rows unclaimed once the other window is
+        -- toggled off, and Snacks then shrinks the whole picker to fit.
         my_vertical = {
           layout = {
             backdrop = false,
@@ -151,9 +153,9 @@
             border = true,
             title = "{title} {live} {flags}",
             title_pos = "center",
-            { win = "preview", title = "{preview}", height = 0.6, border = "bottom" },
-            { win = "list", border = "none" },
-            { win = "input", height = 1, border = "top" },
+            { win = "preview", title = "{preview}", border = "bottom" },
+            { win = "list", border = "bottom" },
+            { win = "input", height = 1 },
           },
           reverse = true,
           fullscreen = true,
