@@ -167,11 +167,12 @@
             border = true,
             title = "{title} {live} {flags}",
             title_pos = "center",
+            -- Top to bottom: preview, input, list. Without `reverse`, list items run
+            -- downwards, so list_down matches the screen now that the list sits at the bottom.
             { win = "preview", title = "{preview}", border = "bottom" },
-            { win = "list", border = "bottom" },
             { win = "input", height = 1 },
+            { win = "list", border = "top" },
           },
-          reverse = true,
           fullscreen = true,
         },
       },
