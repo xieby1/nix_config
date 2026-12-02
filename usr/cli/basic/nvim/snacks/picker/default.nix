@@ -207,7 +207,7 @@
       -- children directly, source presets inherit those children and may not
       -- resolve cleanly. A preset reference lets sources override with their own
       -- preset, such as the built-in "select" layout.
-      layout = { preset = "my_vertical" },
+      layout = { preset = "my_vertical", cycle = false },
       -- Per-source Config
       sources = {
         git_status = {
