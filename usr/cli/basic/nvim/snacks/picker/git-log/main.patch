@@ -5,7 +5,7 @@
    local args = M.git(
      "log",
 -    "--pretty=format:%h %s (%ch) <%an>",
-+    "--pretty=format:%h%x00%H%x00%s%x00%cd%x00%an%x00%(trailers:key=Co-authored-by,valueonly,unfold,separator=%x1f)",
++    "--pretty=format:%H%x00%(graph)%x00%d%x00%s%x00%cd%x00%an%x00%(trailers:key=Co-authored-by,valueonly,unfold,separator=%x1f)",
      "--abbrev-commit",
      "--decorate",
 -    "--date=short",
@@ -46,19 +46,22 @@
      if file then
        -- detect renames
        local is_rename = false
-@@ -197,16 +224,26 @@
+@@ -196,17 +223,28 @@
+-        cmd = "git",
++        cmd = opts.cmd or "git",
          args = args,
          ---@param item snacks.picker.finder.Item
          transform = function(item)
 -          local commit, msg, date, author = item.text:match("^(%S+) (.*) %((.*)%) <(.*)>$")
-+          local commit, full_commit, msg, date, author, trailers = item.text:match("^(%x+)%z(%x+)%z(.-)%z(.-)%z(.-)%z(.*)$")
++          local commit, graph, refs, msg, date, author, trailers = item.text:match("^(%x+)%z(.-)%z(.-)%z(.-)%z(.-)%z(.-)%z(.*)$")
            if not commit then
              Snacks.notify.error(("failed to parse log item:\n%q"):format(item.text))
              return false
            end
            item.cwd = cwd
            item.commit = commit
-+          item.pushed = pushed and (pushed[full_commit] == true)
++          item.graph, item.refs = graph, refs
++          item.pushed = pushed and (pushed[commit] == true)
            item.msg = msg
            item.date = date
            item.author = author
@@ -70,7 +73,7 @@
 +            end
 +          end
 +          -- Keep binary field separators out of the searchable text.
-+          item.text = table.concat({ commit, msg, date, author, table.concat(item.coauthors, ", ") }, " ")
++          item.text = table.concat({ commit, refs, msg, date, author, table.concat(item.coauthors, ", ") }, " ")
            item.file = file
            item.files = renames
          end,

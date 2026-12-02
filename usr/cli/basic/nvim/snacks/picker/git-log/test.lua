@@ -40,23 +40,23 @@ local function run()
     vim.fn.writefile({ 'version ' .. i, 'unchanged' }, repo .. '/file.txt')
     git('add', '.')
     git('commit', '-qm', fixture[1] .. '\n\n' .. fixture[3], '--author=' .. fixture[2] .. ' <author@example.invalid>')
-    expected[git('rev-parse', '--short', 'HEAD')] = fixture
+    expected[git('rev-parse', 'HEAD')] = fixture
   end
   -- A file rename must retain the original path in historical previews.
   git('mv', 'file.txt', 'renamed.txt')
   git('commit', '-qm', 'chore: rename')
-  expected[git('rev-parse', '--short', 'HEAD')] = { 'chore: rename', 'xieby1', '', {} }
+  expected[git('rev-parse', 'HEAD')] = { 'chore: rename', 'xieby1', '', {} }
   vim.cmd.edit(repo .. '/renamed.txt')
   api.nvim_win_set_cursor(0, { 1, 0 })
 
-  for _, source in ipairs({ 'git_log_file', 'git_log_line' }) do
+  for _, source in ipairs({ 'git_log', 'git_log_file', 'git_log_line' }) do
     current = Snacks.picker[source]({ cwd = repo })
     wait(function()
       return not current.finder:running() and not current.matcher:running() and #current:items() > 0
     end, source .. ' finder')
     local items = current:items()
     assert(#items == (source == 'git_log_line' and 5 or 6), source .. ' count: ' .. #items)
-    local subject_start
+    local graph_start
     for _, item in ipairs(items) do
       local fixture = assert(expected[item.commit], item.commit)
       assert(item.msg == fixture[1] and item.author == fixture[2], 'field parsing')
@@ -68,52 +68,57 @@ local function run()
         assert(item.text:find(coauthor, 1, true), 'co-author is not searchable')
       end
       local chunks = current.opts.format(item, current)
-      assert(vim.fn.strdisplaywidth(chunks[2][1]) == 8, 'hash width')
-      assert(item.pushed == nil and chunks[2][2] == 'SnacksPickerGitCommit', 'no upstream must be unknown')
-      assert(vim.fn.strdisplaywidth(chunks[4][1]) >= 16, 'date width')
-      assert(vim.fn.strdisplaywidth(chunks[6][1]) == 6, 'author width')
-      assert(vim.fn.strdisplaywidth(chunks[8][1]) == 4, 'co-author width')
-      if #item.coauthors == 0 then assert(chunks[8][1] == '    ', 'empty co-author column') end
+      assert(chunks[7][1] == item.commit:sub(1, 8), 'display hash')
+      assert((item.graph == '●' or item.graph == '○' or item.graph:find('…', 1, true))
+        and chunks[9][1] == item.graph, 'linear history graph')
+      assert(not item.text:find(item.graph, 1, true), 'search includes graph')
+      assert(chunks[10][1] == item.refs, 'ref placement')
+      assert(item.pushed == nil and chunks[7][2] == 'SnacksPickerGitCommit', 'no upstream must be unknown')
+      assert(vim.fn.strdisplaywidth(chunks[1][1]) >= 16, 'date width')
+      assert(vim.fn.strdisplaywidth(chunks[3][1]) == 6, 'author width')
+      assert(vim.fn.strdisplaywidth(chunks[5][1]) == 4, 'co-author width')
+      if #item.coauthors == 0 then assert(chunks[5][1] == '    ', 'empty co-author column') end
       local prefix = ''
-      for i = 1, 9 do prefix = prefix .. chunks[i][1] end
+      for i = 1, 8 do prefix = prefix .. chunks[i][1] end
       local col = vim.fn.strdisplaywidth(prefix)
-      subject_start = subject_start or col
-      assert(col == subject_start, 'misaligned subjects')
+      graph_start = graph_start or col
+      assert(col == graph_start, 'misaligned graph lanes')
+      prefix = prefix .. item.graph .. item.refs .. ' '
       local subject = require('snacks.picker.format').commit_message(item, current)
       Snacks.picker.highlight.fix_offset(subject, #prefix)
-      assert(vim.deep_equal(vim.list_slice(chunks, 10), subject), 'subject highlighting')
+      assert(vim.deep_equal(vim.list_slice(chunks, 12), subject), 'subject highlighting')
     end
     -- Check truncation for wide names and dates longer than the minimum.
     local sample = vim.deepcopy(items[1])
     sample.author, sample.coauthors, sample.date = '张三李四王五', { '张三李四' }, string.rep('D', 20)
     local chunks = current.opts.format(sample, current)
-    assert(chunks[6][1] == '张三… ' and chunks[8][1] == '张… ', 'wide-name truncation')
-    assert(chunks[4][1] == sample.date, 'long date truncated')
+    assert(chunks[3][1] == '张三… ' and chunks[5][1] == '张… ', 'wide-name truncation')
+    assert(chunks[1][1] == sample.date, 'long date truncated')
     sample.date = os.date('%Y.%m.%d') .. ' 09:07'
-    assert(vim.trim(current.opts.format(sample, current)[4][1]) == '09:07', 'today must show only time')
+    assert(vim.trim(current.opts.format(sample, current)[1][1]) == '09:07', 'today must show only time')
     sample.date = '2001.02.03 04:05'
-    assert(current.opts.format(sample, current)[4][1] == '2001.02.03 04:05', 'older date must retain date and time')
+    assert(current.opts.format(sample, current)[1][1] == '2001.02.03 04:05', 'older date must retain date and time')
     sample.date = '2099.02.03 04:05'
-    assert(current.opts.format(sample, current)[4][1] == '2099.02.03 04:05', 'future date must retain date and time')
+    assert(current.opts.format(sample, current)[1][1] == '2099.02.03 04:05', 'future date must retain date and time')
     sample.author, sample.coauthors = 'xieby1', { 'Jane' }
     chunks = current.opts.format(sample, current)
-    assert(chunks[6][1] == 'xieby1' and chunks[8][1] == 'Jane', 'exact-width truncation')
+    assert(chunks[3][1] == 'xieby1' and chunks[5][1] == 'Jane', 'exact-width truncation')
 
     sample.author, sample.coauthors = 'DeepSeek Flash', { 'DeepSeek Flash' }
     chunks = current.opts.format(sample, current)
-    local first_color = chunks[6][2]
-    assert(first_color == chunks[8][2], 'same name differs between columns')
-    assert(chunks[6][1] ~= chunks[8][1], 'test must exercise different truncation widths')
+    local first_color = chunks[3][2]
+    assert(first_color == chunks[5][2], 'same name differs between columns')
+    assert(chunks[3][1] ~= chunks[5][1], 'test must exercise different truncation widths')
     sample.author = 'DeepSeek Other'
     local other = current.opts.format(sample, current)
-    assert(other[6][1] == chunks[6][1], 'test names must share a visible prefix')
-    assert(other[6][2] ~= first_color, 'colour was derived from truncated text')
+    assert(other[3][1] == chunks[3][1], 'test names must share a visible prefix')
+    assert(other[3][2] ~= first_color, 'colour was derived from truncated text')
     sample.author, sample.coauthors = 'Jane, Doe', { 'Jane', 'Doe' }
     chunks = current.opts.format(sample, current)
-    assert(chunks[6][2] == chunks[8][2], 'co-authors must use the joined full text')
-    local saved = chunks[6][2]
+    assert(chunks[3][2] == chunks[5][2], 'co-authors must use the joined full text')
+    local saved = chunks[3][2]
     vim.cmd('colorscheme ' .. vim.g.colors_name)
-    assert(current.opts.format(sample, current)[6][2] == saved, 'theme reload changed name mapping')
+    assert(current.opts.format(sample, current)[3][2] == saved, 'theme reload changed name mapping')
     local colors = {}
     for i = 1, 6 do
       local hl = api.nvim_get_hl(0, { name = 'SnacksGitLogAuthor' .. i, link = false })
@@ -150,9 +155,9 @@ local function run()
   local branch = git('branch', '--show-current')
   local upstream = 'refs/remotes/origin/tracked'
   local pushed = {}
-  for hash in git('rev-list', '--abbrev-commit', 'HEAD~2'):gmatch('%x+') do pushed[hash] = true end
+  for hash in git('rev-list', 'HEAD~2'):gmatch('%x+') do pushed[hash] = true end
   local function check_status(label, known, refresh)
-    for _, source in ipairs({ 'git_log_file', 'git_log_line' }) do
+    for _, source in ipairs({ 'git_log', 'git_log_file', 'git_log_line' }) do
       current = Snacks.picker[source]({ cwd = repo })
       wait(function()
         return not current.finder:running() and not current.matcher:running() and #current:items() > 0
@@ -161,7 +166,7 @@ local function run()
         local expected_status
         if known then expected_status = pushed[item.commit] == true end
         assert(item.pushed == expected_status, label .. ' ' .. item.msg .. ': ' .. tostring(item.pushed))
-        local color = current.opts.format(item, current)[2][2]
+        local color = current.opts.format(item, current)[7][2]
         assert(color == (expected_status == true and 'DiagnosticWarn'
           or expected_status == false and 'DiagnosticError' or 'SnacksPickerGitCommit'), label .. ' hash colour')
       end
@@ -221,6 +226,19 @@ local function run()
   wait(function() return exited ~= nil end, 'upstream query cancelled')
   assert(exited.code ~= 0 or exited.signal ~= 0, 'slow upstream query was not killed')
   vim.system = system
+
+  local base = git('rev-parse', 'HEAD')
+  local left = git('commit-tree', 'HEAD^{tree}', '-p', base, '-m', 'left')
+  local right = git('commit-tree', 'HEAD^{tree}', '-p', base, '-m', 'right')
+  local merge = git('commit-tree', 'HEAD^{tree}', '-p', left, '-p', right, '-m', 'merge')
+  git('checkout', '--detach', '-q', merge)
+  current = Snacks.picker.git_log({ cwd = repo })
+  wait(function() return #current:items() == 9 end, 'merge history')
+  local items = current:items()
+  for i, graph in ipairs({ '●─╮', '│ ●', '○─╯', '●' }) do
+    assert(items[i].graph == graph, 'merge row ' .. i .. ': ' .. items[i].graph)
+  end
+  assert(items[1].refs:find('HEAD', 1, true), 'missing HEAD decoration')
 end
 
 vim.schedule(function()

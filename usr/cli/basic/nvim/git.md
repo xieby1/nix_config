@@ -29,9 +29,8 @@ Rebind that before using the picker daily.
 
 ## Co-author display
 
-The lazygit co-author patch (`../git/lazygit/co-author/`) is the only non-default behaviour in that config, and it does not port to configuration.
-`snacks/picker/source/git.lua` hardcodes `--pretty=format:%h %s (%ch) <%an>` and parses exactly that shape (`^(%S+) (.*) %((.*)%) <(.*)>$`), so trailers cannot be added from picker options.
-Showing co-authors per row in `git_log` needs a patch to `source/git.lua` + `format.lua`; today they are only visible in the commit preview body.
+All three `git_log*` pickers read the compact `%(graph)` row, ref decorations and `Co-authored-by` trailers from the configured Git package.
+The shared formatter places the graph after the eight-character hash and before refs. Full names and refs are searchable.
 
 ## Recommendation
 

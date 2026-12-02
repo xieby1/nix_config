@@ -1,4 +1,4 @@
-{ pkgs, ... }: {
+{ config, ... }: {
   nixpkgs.overlays = [(final: prev: {
     vimPlugins = prev.vimPlugins // {
       snacks-nvim = prev.vimPlugins.snacks-nvim.overrideAttrs (old: {
@@ -56,32 +56,29 @@
         end
         local coauthors = table.concat(item.coauthors or {}, ", ")
         local ret = {
-          { picker.opts.icons.git.commit, "SnacksPickerGitCommit" },
-          { column(item.commit:sub(1, 8), 8), item.pushed == true and "DiagnosticWarn"
-            or item.pushed == false and "DiagnosticError" or "SnacksPickerGitCommit" },
-          { " " },
           { Snacks.picker.util.align(date, 16), "SnacksPickerGitDate" },
           { " " },
           { column(item.author, author_width), author_hl(item.author) },
           { " " },
           { column(coauthors, coauthor_width), author_hl(coauthors) },
           { " " },
+          { item.commit:sub(1, 8), item.pushed == true and "DiagnosticWarn"
+            or item.pushed == false and "DiagnosticError" or "SnacksPickerGitCommit" },
+          { " " },
+          { item.graph, "SnacksPickerGitCommit" },
+          { item.refs, "SnacksPickerGitBranch" },
+          { " " },
         }
         Snacks.picker.highlight.extend(ret, require("snacks.picker.format").commit_message(item, picker))
         return ret
       end
 
-      for _, source in ipairs({ "git_log_file", "git_log_line" }) do
+      for _, source in ipairs({ "git_log", "git_log_file", "git_log_line" }) do
         local opts = Snacks.config.picker.sources[source] or {}
+        opts.cmd = "${config.programs.git.package}/bin/git"
         opts.format = format
         Snacks.config.picker.sources[source] = opts
       end
-      local lazygit = dofile("${./lazygit/main.lua}")
-      local opts = Snacks.config.picker.sources.git_log or {}
-      opts.finder = lazygit.finder("${pkgs.lazygit}/bin/lazygit", author_width, coauthor_width)
-      opts.format = lazygit.format
-      opts.supports_live = false
-      Snacks.config.picker.sources.git_log = opts
     end
   '';
 }
