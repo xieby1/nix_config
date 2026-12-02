@@ -53,7 +53,7 @@
         local coauthors = table.concat(item.coauthors or {}, ", ")
         local ret = {
           { picker.opts.icons.git.commit, "SnacksPickerGitCommit" },
-          { column(item.commit, 8), "SnacksPickerGitCommit" },
+          { column(item.commit:sub(1, 8), 8), "SnacksPickerGitCommit" },
           { " " },
           { Snacks.picker.util.align(item.date, 16), "SnacksPickerGitDate" },
           { " " },
