@@ -1,4 +1,4 @@
-{ ... }: {
+{ pkgs, ... }: {
   nixpkgs.overlays = [(final: prev: {
     vimPlugins = prev.vimPlugins // {
       snacks-nvim = prev.vimPlugins.snacks-nvim.overrideAttrs (old: {
@@ -71,11 +71,17 @@
         return ret
       end
 
-      for _, source in ipairs({ "git_log", "git_log_file", "git_log_line" }) do
+      for _, source in ipairs({ "git_log_file", "git_log_line" }) do
         local opts = Snacks.config.picker.sources[source] or {}
         opts.format = format
         Snacks.config.picker.sources[source] = opts
       end
+      local lazygit = dofile("${./lazygit/main.lua}")
+      local opts = Snacks.config.picker.sources.git_log or {}
+      opts.finder = lazygit.finder("${pkgs.lazygit}/bin/lazygit", author_width, coauthor_width)
+      opts.format = lazygit.format
+      opts.supports_live = false
+      Snacks.config.picker.sources.git_log = opts
     end
   '';
 }

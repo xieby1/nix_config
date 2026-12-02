@@ -49,7 +49,7 @@ local function run()
   vim.cmd.edit(repo .. '/renamed.txt')
   api.nvim_win_set_cursor(0, { 1, 0 })
 
-  for _, source in ipairs({ 'git_log', 'git_log_file', 'git_log_line' }) do
+  for _, source in ipairs({ 'git_log_file', 'git_log_line' }) do
     current = Snacks.picker[source]({ cwd = repo })
     wait(function()
       return not current.finder:running() and not current.matcher:running() and #current:items() > 0
@@ -152,7 +152,7 @@ local function run()
   local pushed = {}
   for hash in git('rev-list', '--abbrev-commit', 'HEAD~2'):gmatch('%x+') do pushed[hash] = true end
   local function check_status(label, known, refresh)
-    for _, source in ipairs({ 'git_log', 'git_log_file', 'git_log_line' }) do
+    for _, source in ipairs({ 'git_log_file', 'git_log_line' }) do
       current = Snacks.picker[source]({ cwd = repo })
       wait(function()
         return not current.finder:running() and not current.matcher:running() and #current:items() > 0
@@ -211,7 +211,7 @@ local function run()
     end
     return system(cmd, opts, callback)
   end
-  current = Snacks.picker.git_log({ cwd = repo })
+  current = Snacks.picker.git_log_file({ cwd = repo })
   wait(function() return started end, 'upstream query started')
   local responsive = false
   vim.defer_fn(function() responsive = true end, 20)
