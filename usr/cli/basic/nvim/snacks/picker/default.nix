@@ -2,8 +2,7 @@
   inherit (lib.generators) mkLuaInline;
 in {
   imports = [
-    ./git/restore.nix
-    ./git-log
+    ./git
   ];
   nixpkgs.overlays = [(final: prev: {
     vimPlugins = prev.vimPlugins // {
