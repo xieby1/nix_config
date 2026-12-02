@@ -1,4 +1,6 @@
-{ lib, ... }: {
+{ lib, ... }: let
+  inherit (lib.generators) mkLuaInline;
+in {
   imports = [ ./git-log ];
   nixpkgs.overlays = [(final: prev: {
     vimPlugins = prev.vimPlugins // {
@@ -11,12 +13,12 @@
     };
   })];
   my.nvim.snacks.setupArgs = {
-    picker = lib.generators.mkLuaInline /*lua*/''{
-      -- Always open results in the invoking window. The default main.file = true
-      -- skips help and other non-file buffers, unexpectedly using another window.
-      main = { current = true },
-      ui_select = true,
-      actions = (function()
+    picker = {
+      # Always open results in the invoking window. The default main.file = true
+      # skips help and other non-file buffers, unexpectedly using another window.
+      main.current = true;
+      ui_select = true;
+      actions = mkLuaInline /*lua*/''(function()
         -- Focus the nearest picker window above (dir = -1) or below (dir = 1) by screen
         -- row, since cycle_win walks a fixed list, not screen order. Horizontal layouts
         -- have no window above or below, so there it steps through them instead. Window
@@ -137,55 +139,55 @@
           focus_down = function(picker) focus_vertical(picker, 1) end,
           git_restore = git_restore,
         }
-      end)(),
+      end)()'';
       win = {
         input = {
           keys = {
-            -- Scroll the preview without leaving the prompt.
-            ["<S-Up>"] = { "preview_scroll_line_up", mode = { "n", "i" } },
-            ["<S-Down>"] = { "preview_scroll_line_down", mode = { "n", "i" } },
-            ["<a-up>"] = { "focus_up", mode = { "n", "i" } },
-            ["<a-down>"] = { "focus_down", mode = { "n", "i" } },
-            ["<a-l>"] = { "toggle_list", mode = { "n", "i" } },
-          },
-        },
+            # Scroll the preview without leaving the prompt.
+            "<S-Up>" = mkLuaInline ''{ "preview_scroll_line_up", mode = { "n", "i" } }'';
+            "<S-Down>" = mkLuaInline ''{ "preview_scroll_line_down", mode = { "n", "i" } }'';
+            "<a-up>" = mkLuaInline ''{ "focus_up", mode = { "n", "i" } }'';
+            "<a-down>" = mkLuaInline ''{ "focus_down", mode = { "n", "i" } }'';
+            "<a-l>" = mkLuaInline ''{ "toggle_list", mode = { "n", "i" } }'';
+          };
+        };
         list = {
           keys = {
-            ["<S-Up>"] = { "list_scroll_up", mode = "n" },
-            ["<S-Down>"] = { "list_scroll_down", mode = "n" },
-            ["<a-up>"] = { "focus_up", mode = "n" },
-            ["<a-down>"] = { "focus_down", mode = "n" },
-            ["<a-l>"] = { "toggle_list", mode = "n" },
-          },
+            "<S-Up>" = mkLuaInline ''{ "list_scroll_up", mode = "n" }'';
+            "<S-Down>" = mkLuaInline ''{ "list_scroll_down", mode = "n" }'';
+            "<a-up>" = mkLuaInline ''{ "focus_up", mode = "n" }'';
+            "<a-down>" = mkLuaInline ''{ "focus_down", mode = "n" }'';
+            "<a-l>" = mkLuaInline ''{ "toggle_list", mode = "n" }'';
+          };
           wo = {
-            -- Global list window config: show ">" on cursor line as current-item indicator
-            -- for all picker layouts, not only the custom my_vertical preset.
-            statuscolumn = "%#SnacksPickerListCursorLine#%{v:relnum==0?\">\":\" \"}%*",
-            -- Current entry over all entries; the input line only has filtered/total.
-            winbar = "%=%{v:lua.snacks_picker_list_pos()} ",
-          },
-        },
-        -- The preview is a normal buffer, so these keys are normal mode only.
+            # Global list window config: show ">" on cursor line as current-item indicator
+            # for all picker layouts, not only the custom my_vertical preset.
+            statuscolumn = "%#SnacksPickerListCursorLine#%{v:relnum==0?\">\":\" \"}%*";
+            # Current entry over all entries; the input line only has filtered/total.
+            winbar = "%=%{v:lua.snacks_picker_list_pos()} ";
+          };
+        };
+        # The preview is a normal buffer, so these keys are normal mode only.
         preview = {
           keys = {
-            ["<a-up>"] = { "focus_up", mode = "n" },
-            ["<a-down>"] = { "focus_down", mode = "n" },
-            ["<a-l>"] = { "toggle_list", mode = "n" },
-          },
+            "<a-up>" = mkLuaInline ''{ "focus_up", mode = "n" }'';
+            "<a-down>" = mkLuaInline ''{ "focus_down", mode = "n" }'';
+            "<a-l>" = mkLuaInline ''{ "toggle_list", mode = "n" }'';
+          };
           wo = {
-            -- Top visible line over total, since scrolling moves the view, not the cursor
-            -- (so a percentage would stay at the cursor position).
-            winbar = "%=%{line('w0')}/%{line('$')} ",
-          },
-        },
-      },
+            # Top visible line over total, since scrolling moves the view, not the cursor
+            # (so a percentage would stay at the cursor position).
+            winbar = "%=%{line('w0')}/%{line('$')} ";
+          };
+        };
+      };
       layouts = {
-        -- custom presets
-        -- Preview and list both omit `height`, so both are flexible and split the rows that
-        -- the input leaves. A fixed child would leave rows unclaimed once the other window is
-        -- toggled off, and Snacks then shrinks the whole picker to fit.
+        # custom presets
+        # Preview and list both omit `height`, so both are flexible and split the rows that
+        # the input leaves. A fixed child would leave rows unclaimed once the other window is
+        # toggled off, and Snacks then shrinks the whole picker to fit.
         my_vertical = {
-          layout = {
+          layout = mkLuaInline /*lua*/''{
             backdrop = false,
             box = "vertical",
             border = true,
@@ -196,38 +198,36 @@
             { win = "preview", title = "{preview}", border = "bottom" },
             { win = "input", height = 1 },
             { win = "list", border = "top" },
-          },
-          fullscreen = true,
-        },
-      },
-      -- Global Config
-      -- Keep the global layout behind a named preset instead of defining the
-      -- full layout table here. Per-source layouts (e.g. ui.select below) are
-      -- deep-merged with the global layout; if the global value contains layout
-      -- children directly, source presets inherit those children and may not
-      -- resolve cleanly. A preset reference lets sources override with their own
-      -- preset, such as the built-in "select" layout.
-      layout = { preset = "my_vertical", cycle = false },
-      -- Per-source Config
+          }'';
+          fullscreen = true;
+        };
+      };
+      # Global Config
+      # Keep the global layout behind a named preset instead of defining the
+      # full layout table here. Per-source layouts (e.g. ui.select below) are
+      # deep-merged with the global layout; if the global value contains layout
+      # children directly, source presets inherit those children and may not
+      # resolve cleanly. A preset reference lets sources override with their own
+      # preset, such as the built-in "select" layout.
+      layout = { preset = "my_vertical"; cycle = false; };
+      # Per-source Config
       sources = {
         git_status = {
-          matcher = { sort_empty = true },
-          sort = { fields = { "file", "idx" } },
-        },
-        -- Config of ui.select
-        select = {
-          layout = { preset = "select" },
-        },
-        -- Snacks' LSP sources opt in to jump.reuse_win = true, which moves focus to
-        -- a window that already shows the target file instead of replacing the
-        -- current buffer. Keep jumps in the current window.
-        lsp_definitions = { jump = { reuse_win = false } },
-        lsp_declarations = { jump = { reuse_win = false } },
-        lsp_type_definitions = { jump = { reuse_win = false } },
-        lsp_implementations = { jump = { reuse_win = false } },
-        lsp_references = { jump = { reuse_win = false } },
-      },
-    }'';
+          matcher.sort_empty = true;
+          sort.fields = [ "file" "idx" ];
+        };
+        # Config of ui.select
+        select.layout.preset = "select";
+        # Snacks' LSP sources opt in to jump.reuse_win = true, which moves focus to
+        # a window that already shows the target file instead of replacing the
+        # current buffer. Keep jumps in the current window.
+        lsp_definitions.jump.reuse_win = false;
+        lsp_declarations.jump.reuse_win = false;
+        lsp_type_definitions.jump.reuse_win = false;
+        lsp_implementations.jump.reuse_win = false;
+        lsp_references.jump.reuse_win = false;
+      };
+    };
   };
   my.nvim.snacks.extraLuaConfig = /*lua*/ ''
     do
