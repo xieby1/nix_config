@@ -151,8 +151,8 @@
         },
         list = {
           keys = {
-            ["<S-Up>"] = { "preview_scroll_line_up", mode = "n" },
-            ["<S-Down>"] = { "preview_scroll_line_down", mode = "n" },
+            ["<S-Up>"] = { "list_scroll_up", mode = "n" },
+            ["<S-Down>"] = { "list_scroll_down", mode = "n" },
             ["<a-up>"] = { "focus_up", mode = "n" },
             ["<a-down>"] = { "focus_down", mode = "n" },
             ["<a-l>"] = { "toggle_list", mode = "n" },
