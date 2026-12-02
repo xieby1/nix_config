@@ -60,6 +60,8 @@ local function run()
     for _, item in ipairs(items) do
       local fixture = assert(expected[item.commit], item.commit)
       assert(item.msg == fixture[1] and item.author == fixture[2], 'field parsing')
+      assert(item.date == git('show', '-s', '--format=%cd', '--date=format-local:%Y.%m.%d %H:%M', item.commit),
+        'local committer date parsing')
       assert(vim.deep_equal(item.coauthors, fixture[4]), vim.inspect(item.coauthors))
       assert(not item.text:find('\0', 1, true), 'binary search text')
       for _, coauthor in ipairs(item.coauthors) do
@@ -87,6 +89,12 @@ local function run()
     local chunks = current.opts.format(sample, current)
     assert(chunks[6][1] == '张三… ' and chunks[8][1] == '张… ', 'wide-name truncation')
     assert(chunks[4][1] == sample.date, 'long date truncated')
+    sample.date = os.date('%Y.%m.%d') .. ' 09:07'
+    assert(vim.trim(current.opts.format(sample, current)[4][1]) == '09:07', 'today must show only time')
+    sample.date = '2001.02.03 04:05'
+    assert(current.opts.format(sample, current)[4][1] == '2001.02.03 04:05', 'older date must retain date and time')
+    sample.date = '2099.02.03 04:05'
+    assert(current.opts.format(sample, current)[4][1] == '2099.02.03 04:05', 'future date must retain date and time')
     sample.author, sample.coauthors = 'xieby1', { 'Jane' }
     chunks = current.opts.format(sample, current)
     assert(chunks[6][1] == 'xieby1' and chunks[8][1] == 'Jane', 'exact-width truncation')

@@ -50,13 +50,17 @@
       end
 
       local function format(item, picker)
+        local date = item.date
+        if date:sub(1, 10) == os.date("%Y.%m.%d") then
+          date = date:sub(12)
+        end
         local coauthors = table.concat(item.coauthors or {}, ", ")
         local ret = {
           { picker.opts.icons.git.commit, "SnacksPickerGitCommit" },
           { column(item.commit:sub(1, 8), 8), item.pushed == true and "DiagnosticWarn"
             or item.pushed == false and "DiagnosticError" or "SnacksPickerGitCommit" },
           { " " },
-          { Snacks.picker.util.align(item.date, 16), "SnacksPickerGitDate" },
+          { Snacks.picker.util.align(date, 16), "SnacksPickerGitDate" },
           { " " },
           { column(item.author, author_width), author_hl(item.author) },
           { " " },

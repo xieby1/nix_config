@@ -1,14 +1,18 @@
 --- a/lua/snacks/picker/source/git.lua
 +++ b/lua/snacks/picker/source/git.lua
-@@ -119,7 +119,7 @@
+@@ -119,10 +119,10 @@
  function M.log(opts, ctx)
    local args = M.git(
      "log",
 -    "--pretty=format:%h %s (%ch) <%an>",
-+    "--pretty=format:%h%x00%H%x00%s%x00%ch%x00%an%x00%(trailers:key=Co-authored-by,valueonly,unfold,separator=%x1f)",
++    "--pretty=format:%h%x00%H%x00%s%x00%cd%x00%an%x00%(trailers:key=Co-authored-by,valueonly,unfold,separator=%x1f)",
      "--abbrev-commit",
      "--decorate",
-     "--date=short",
+-    "--date=short",
++    "--date=format-local:%Y.%m.%d %H:%M",
+     "--color=never",
+     "--no-show-signature",
+     "--no-patch",
 @@ -162,5 +162,32 @@
    local renames = { file } ---@type string[]
    return function(cb)
