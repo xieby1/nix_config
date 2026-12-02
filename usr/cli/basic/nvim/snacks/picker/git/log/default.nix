@@ -37,16 +37,10 @@
 
       -- Snacks' truncating align counts characters, which can overflow with wide names.
       local function column(text, width)
-        if width <= 0 then return "" end
         if vim.fn.strdisplaywidth(text) > width then
-          local length = vim.fn.strchars(text)
-          repeat
-            length = length - 1
-            text = vim.fn.strcharpart(text, 0, length)
-          until vim.fn.strdisplaywidth(text) < width
-          text = text .. "…"
+          text = vim.fn.printf("%.*S", width - 1, text) .. "…"
         end
-        return text .. string.rep(" ", width - vim.fn.strdisplaywidth(text))
+        return vim.fn.printf("%-*S", width, text)
       end
 
       local function format(item, picker)
