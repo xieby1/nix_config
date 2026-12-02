@@ -25,7 +25,7 @@
       -- auto purge session after 30 days
       purge_after_minutes = 60*24*30,
     })
-    vim.keymap.set('n', '<space>s', '<cmd>AutoSession search<CR>')
+    vim.keymap.set('n', '<space>S', '<cmd>AutoSession search<CR>')
     vim.api.nvim_create_autocmd("VimLeavePre", { callback = function()
       -- close unnecessary buffers
       for _, win in ipairs(vim.api.nvim_list_wins()) do
