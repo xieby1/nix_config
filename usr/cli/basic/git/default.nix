@@ -35,6 +35,7 @@ in {
       core = {
         editor = "vim";
       };
+      commit.verbose = true;
       credential.helper = "store";
       init.defaultBranch = "main";
       alias = {
