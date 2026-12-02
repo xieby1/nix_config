@@ -18,12 +18,33 @@ in {
       # skips help and other non-file buffers, unexpectedly using another window.
       main.current = true;
       ui_select = true;
-      actions = mkLuaInline /*lua*/''(function()
-        -- Focus the nearest picker window above (dir = -1) or below (dir = 1) by screen
-        -- row, since cycle_win walks a fixed list, not screen order. Horizontal layouts
-        -- have no window above or below, so there it steps through them instead. Window
-        -- key specs only accept keymap options, so each direction needs its own name.
-        local function focus_vertical(picker, dir)
+      actions = {
+        # Snacks ships toggle_input and toggle_preview but no toggle_list, though
+        # Picker:toggle accepts "input"|"list"|"preview".
+        toggle_list = mkLuaInline /*lua*/''function(picker)
+          return picker:toggle("list")
+        end'';
+      } // (let
+        gen_preview_scroll_line = down: mkLuaInline /*lua*/ ''function(picker)
+          local win = picker.preview.win
+          if win:valid() then
+            vim.api.nvim_win_call(win.win, function()
+              vim.cmd("normal! " .. vim.keycode("${if down then "<C-e>" else "<C-y>"}"))
+            end)
+          end
+        end'';
+      in {
+        # Snacks' preview_scroll_up/down step by the preview's 'scroll' option (half a page).
+        # These move a single line, so the Shift+Up/Down keys stay fine-grained and
+        # <c-f>/<c-b> keep their half-page step.
+        preview_scroll_line_up = gen_preview_scroll_line false;
+        preview_scroll_line_down = gen_preview_scroll_line true;
+      }) // (let
+        # Focus the nearest picker window above (dir = -1) or below (dir = 1) by screen
+        # row, since cycle_win walks a fixed list, not screen order. Horizontal layouts
+        # have no window above or below, so there it steps through them instead. Window
+        # key specs only accept keymap options, so each direction needs its own name.
+        gen_focus_vertical = dir: mkLuaInline /*lua*/ ''function(picker)
           local cur = vim.api.nvim_get_current_win()
           local cur_row = vim.api.nvim_win_get_position(cur)[1]
           local rows = {}
@@ -35,7 +56,7 @@ in {
           local best, best_dist, sideways = nil, nil, true
           for win, row in pairs(rows) do
             sideways = sideways and row == cur_row
-            local dist = (row - cur_row) * dir
+            local dist = (row - cur_row) * ${dir}
             if dist > 0 and (not best_dist or dist < best_dist) then
               best, best_dist = win, dist
             end
@@ -45,44 +66,16 @@ in {
           elseif sideways then
             picker:action("cycle_win")
           end
-        end
-
-        -- Snacks' preview_scroll_up/down step by the preview's 'scroll' option (half a page).
-        -- These move a single line, so the Shift+Up/Down keys stay fine-grained and
-        -- <c-f>/<c-b> keep their half-page step.
-        local function preview_scroll_line(picker, down)
-          local win = picker.preview.win
-          if win:valid() then
-            vim.api.nvim_win_call(win.win, function()
-              vim.cmd("normal! " .. vim.keycode(down and "<C-e>" or "<C-y>"))
-            end)
-          end
-        end
-
-        -- Winbar counter for the list: its buffer is padded with blank lines, so line('$')
-        -- is not the entry count. A winbar is a statusline expression, which can only call a
-        -- global function; it evaluates with its own window current.
-        _G.snacks_picker_list_pos = function()
-          local win = vim.api.nvim_get_current_win()
-          for _, picker in ipairs(require("snacks.picker.core.picker").get()) do
-            if picker.list.win.win == win then
-              return picker.list.cursor .. "/" .. picker.list:count()
-            end
-          end
-          return ""
-        end
-
-        -- Snacks ships toggle_input and toggle_preview but no toggle_list, though
-        -- Picker:toggle accepts "input"|"list"|"preview".
-        local function toggle_list(picker)
-          return picker:toggle("list")
-        end
-
-        -- Upstream git_restore only runs `git restore <file>`, which resets just the
-        -- worktree: staged changes survive in the index and untracked entries are never
-        -- restored, so <c-r> silently does nothing for them. Discard both sides from HEAD
-        -- instead, and delete untracked entries. Hunk items from git_diff keep upstream.
-        local function git_restore(picker)
+        end'';
+      in {
+        focus_up = gen_focus_vertical "-1";
+        focus_down = gen_focus_vertical "1";
+      }) // {
+        # Upstream git_restore only runs `git restore <file>`, which resets just the
+        # worktree: staged changes survive in the index and untracked entries are never
+        # restored, so <c-r> silently does nothing for them. Discard both sides from HEAD
+        # instead, and delete untracked entries. Hunk items from git_diff keep upstream.
+        git_restore = mkLuaInline /*lua*/ ''function(picker)
           local upstream = require("snacks.picker.actions").git_restore
           local items = picker:selected({ fallback = true })
           local first = items[1]
@@ -129,17 +122,8 @@ in {
             end
             run(1)
           end)
-        end
-
-        return {
-          toggle_list = toggle_list,
-          preview_scroll_line_up = function(picker) preview_scroll_line(picker, false) end,
-          preview_scroll_line_down = function(picker) preview_scroll_line(picker, true) end,
-          focus_up = function(picker) focus_vertical(picker, -1) end,
-          focus_down = function(picker) focus_vertical(picker, 1) end,
-          git_restore = git_restore,
-        }
-      end)()'';
+        end'';
+      };
       win = {
         input = {
           keys = {
@@ -303,6 +287,19 @@ in {
       vim.keymap.set("i", "<C-x><C-w>", function()
         insert_file_path(vim.fn.getcwd())
       end, { desc = "Insert file path from cwd" })
+    end
+
+    -- Winbar counter for the list: its buffer is padded with blank lines, so line('$')
+    -- is not the entry count. A winbar is a statusline expression, which can only call a
+    -- global function; it evaluates with its own window current.
+    _G.snacks_picker_list_pos = function()
+      local win = vim.api.nvim_get_current_win()
+      for _, picker in ipairs(require("snacks.picker.core.picker").get()) do
+        if picker.list.win.win == win then
+          return picker.list.cursor .. "/" .. picker.list:count()
+        end
+      end
+      return ""
     end
   '';
 }
