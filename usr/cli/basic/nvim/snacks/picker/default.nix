@@ -96,11 +96,6 @@ in {
             "<a-down>" = "focus_down";
             "<a-l>" = "toggle_list";
           };
-          wo = {
-            # Top visible line over total, since scrolling moves the view, not the cursor
-            # (so a percentage would stay at the cursor position).
-            winbar = "%=%{line('w0')}/%{line('$')} ";
-          };
         };
       };
       config = mkLuaInline /*lua*/''function(opts)
