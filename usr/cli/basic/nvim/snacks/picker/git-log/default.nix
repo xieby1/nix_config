@@ -56,16 +56,17 @@
         end
         local coauthors = table.concat(item.coauthors or {}, ", ")
         local ret = {
+          { item.commit:sub(1, 8), item.pushed == true and "DiagnosticWarn"
+            or item.pushed == false and "DiagnosticError" or "SnacksPickerGitCommit"
+          },
+          { " " },
           { Snacks.picker.util.align(date, 16), "SnacksPickerGitDate" },
           { " " },
           { column(item.author, author_width), author_hl(item.author) },
           { " " },
           { column(coauthors, coauthor_width), author_hl(coauthors) },
           { " " },
-          { item.commit:sub(1, 8), item.pushed == true and "DiagnosticWarn"
-            or item.pushed == false and "DiagnosticError" or "SnacksPickerGitCommit" },
-          { " " },
-          { item.graph, "SnacksPickerGitCommit" },
+          { item.graph, author_hl(item.author) },
           { item.refs, "SnacksPickerGitBranch" },
           { " " },
         }
