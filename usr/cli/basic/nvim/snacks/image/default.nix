@@ -4,7 +4,7 @@
 #   * （幻灯片里）图片多了非常卡，会显示不出来
 #   * 排版有问题，总有错位，issues说解决了，我这里用的最新版，仍然部分有问题
 #   * 结论，不如用MarkdownPreview或snacks-nvim/image
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 let
   # Chromium renders draw.io HTML labels that Inkscape/librsvg replace with fallback text; see README.md.
   svgDecoder = pkgs.writeShellScript "snacks-svg-decode" ''
@@ -31,8 +31,8 @@ in {
       });
     };
   })];
-  my.nvim.snacks.setupArgs = /*lua*/ ''
-    image = {
+  my.nvim.snacks.setupArgs = {
+    image = lib.generators.mkLuaInline /*lua*/''{
       enabled = true,
       -- Ghostty at reset zoom: CSI 16 t reports 43 px tall × 22 px wide (14 pt, 2× display).
       reset_cell = { width = 22, height = 43 },
@@ -61,8 +61,8 @@ in {
           return original
         end)(), -- end of a local scope
       },
-    },
-  '';
+    }'';
+  };
   my.nvim.snacks.extraLuaConfig = /*lua*/ ''
     -- by hermes + claude opus 4.6
     vim.api.nvim_create_user_command("SnacksImageToggle", function(opts)

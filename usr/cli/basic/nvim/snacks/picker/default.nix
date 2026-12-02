@@ -1,4 +1,4 @@
-{ ... }: {
+{ lib, ... }: {
   imports = [ ./git-log ];
   nixpkgs.overlays = [(final: prev: {
     vimPlugins = prev.vimPlugins // {
@@ -10,8 +10,8 @@
       });
     };
   })];
-  my.nvim.snacks.setupArgs = /*lua*/ ''
-    picker = {
+  my.nvim.snacks.setupArgs = {
+    picker = lib.generators.mkLuaInline /*lua*/''{
       -- Always open results in the invoking window. The default main.file = true
       -- skips help and other non-file buffers, unexpectedly using another window.
       main = { current = true },
@@ -227,8 +227,8 @@
         lsp_implementations = { jump = { reuse_win = false } },
         lsp_references = { jump = { reuse_win = false } },
       },
-    },
-  '';
+    }'';
+  };
   my.nvim.snacks.extraLuaConfig = /*lua*/ ''
     do
       function get_buffer_dir()
