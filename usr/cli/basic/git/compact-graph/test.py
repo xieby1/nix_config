@@ -39,6 +39,9 @@ with tempfile.TemporaryDirectory(prefix='git-compact-') as tmp:
                 fields=line.split('\0')[1].split()
                 expected[fields[0]]=set(fields[1:2] if '--first-parent' in args else fields[1:])
                 order.append(fields[0])
+        original = git('log', '--no-walk=unsorted', '--format=%H %P', '--stdin', data='\n'.join(order))
+        merges = {fields[0] for line in original.splitlines() if len(fields := line.split()) > 2}
+        shown=set(order)
         pending, found, actual_order = {}, {}, []
         for line in raw.splitlines():
             assert '\0' in line, ('connector-only row', line)
@@ -50,12 +53,17 @@ with tempfile.TemporaryDirectory(prefix='git-compact-') as tmp:
             nodes = [i//2 for i,c in enumerate(prefix) if c in '●○◆◇-']
             assert len(nodes)==1, ('node count',prefix)
             node=nodes[0]
+            symbol = prefix[2*node]
+            if symbol != '-': assert (symbol in '●◆') == (oid in merges), ('merge fill', oid, prefix)
+            # The node conceals its downward edge. Account for every parent drawn sideways.
+            lateral = sum(c in '╭╮┬├┤┼╯' for c in prefix[::2])
             incoming = pending.pop(node,set())
             if prefix[2*node] not in '◆◇':
                 for child in incoming: found[child].add(oid)
             for i in range(0,len(prefix),2):
                 glyph=prefix[i]; lane=i//2
-                if glyph in '●◆': pending[lane]={oid}
+                if lane == node:
+                    if symbol != '-' and len(expected[oid] & shown) > lateral: pending[lane]={oid}
                 elif glyph in '╭╮┬├┤┼': pending.setdefault(lane,set()).add(oid)
                 elif glyph == '╯':
                     assert lane == node + 1 and prefix[2*node+1] == '─'
@@ -64,7 +72,6 @@ with tempfile.TemporaryDirectory(prefix='git-compact-') as tmp:
                 elif glyph in ' ○◇-─': pending.pop(lane,None)
                 else: raise AssertionError(('unexpected glyph',glyph,prefix))
         assert actual_order==order, 'commit order/count changed'
-        shown=set(order)
         for oid in order:
             assert found[oid]==expected[oid]&shown, (oid,found[oid],expected[oid]&shown,raw)
         return raw
@@ -76,7 +83,7 @@ with tempfile.TemporaryDirectory(prefix='git-compact-') as tmp:
     tip = commit('diamond', [commit('left', [a]), commit('right', [a])])
     rows = check(tip, '-4').splitlines()
     glyphs = [line.split('\0')[0] for line in rows]
-    assert glyphs == ['●─╮', '│ ●', '○─╯', '●'], glyphs
+    assert glyphs == ['●─╮', '│ ○', '○─╯', '○'], glyphs
     legacy = git('log', '--graph', '--format=%x00%h', tip, '-4').splitlines()
     combined = git('log', '--graph', '--format=%x00%h|%(graph)', tip, '-4').splitlines()
     assert [line.rsplit('|', 1)[0] if '\0' in line else line for line in combined] == legacy
@@ -95,7 +102,10 @@ with tempfile.TemporaryDirectory(prefix='git-compact-') as tmp:
         commits.append(commit('node'+str(n),parents))
     git('update-ref','refs/heads/main',commit('tip',commits[-12:]))
     git('update-ref','refs/heads/unrelated',commit('unrelated'))
-    check('--all'); check('--all','--max-count=15'); check('--first-parent','HEAD')
+    all_rows = check('--all').splitlines()
+    limited = git('log','--all','-15','--format=%(graph)%x00%H %P').splitlines()
+    assert limited == all_rows[:15]
+    check('--first-parent','HEAD')
     check('--boundary',root+'..HEAD'); check('--all','--grep=node[135]')
     # Real file/rename/line histories must use the same rewritten parent graph.
     git('checkout','--orphan','files')
@@ -110,6 +120,13 @@ with tempfile.TemporaryDirectory(prefix='git-compact-') as tmp:
     git('merge','--no-ff','-qm','file merge','file-side')
     git('mv','file','renamed'); git('commit','-qm','rename')
     check('--','renamed'); check('--follow','--','renamed'); check('-L','1,1:renamed')
+    (repo/'renamed').write_text('changed at merge\nTWO\n')
+    git('add','renamed')
+    filtered_merge = git('commit-tree', git('write-tree').strip(), '-p', 'HEAD', '-p', root, '-m', 'edit at merge').strip()
+    for args in [('--full-history','--simplify-merges',filtered_merge,'--','renamed'),
+                 (filtered_merge,'-L','1,1:renamed')]:
+        row = check(*args).splitlines()[0]
+        assert row.startswith('●\0'+filtered_merge+' ') and len(row.split()) == 2, row
     git('log','--graph=compact','-1',ok=False)
     git('log','--reverse','--format=%(graph)',ok=False)
     print('PASS: compact rows, reconstructed edges, random DAG, filters, boundaries, renames, -L, colours and option isolation')

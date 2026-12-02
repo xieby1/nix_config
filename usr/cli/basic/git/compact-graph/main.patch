@@ -56,7 +56,7 @@
  			return 1;
  	/*
  	 * If revs->boundary is set, commits whose children have
-@@ -1008,6 +1019,133 @@
+@@ -1008,6 +1019,141 @@
  	       !graph->revs->no_graph_indent;
  }
  
@@ -141,10 +141,18 @@
 +		if (i == node) {
 +			glyph = get_revision_mark(graph->revs, graph->commit);
 +			if (!*glyph || !strcmp(glyph, "*")) {
++				/* File and line history can rewrite commit->parents before rendering. */
++				const char *buf = repo_get_commit_buffer(graph->revs->repo, graph->commit, NULL);
++				size_t len;
++				const char *parent = find_commit_header(buf, "parent", &len);
++				int merge = parent && parent[len] == '\n' &&
++					starts_with(parent + len + 1, "parent ");
++				repo_unuse_commit_buffer(graph->revs->repo, graph->commit, buf);
++
 +				if (!incoming && graph->pretty_gap)
-+					glyph = edges & COMPACT_DOWN ? "◆" : "◇";
++					glyph = merge ? "◆" : "◇";
 +				else
-+					glyph = edges & COMPACT_DOWN ? "●" : "○";
++					glyph = merge ? "●" : "○";
 +			}
 +		} else if ((edges & 15) == 15 && !(edges & COMPACT_PARENT))
 +			glyph = "╪";
@@ -297,13 +305,14 @@
  	unsigned int graph_indent_set:1;
 --- a/Documentation/pretty-formats.adoc
 +++ b/Documentation/pretty-formats.adoc
-@@ -257,6 +257,11 @@
+@@ -257,6 +257,12 @@
  	`--commit-list-format` in `format-patch`
  +%(total)+:: the total number of patches in a patch series. Used only in
  	`--commit-list-format` in `format-patch`
 +`%(graph)`::
 +	The current commit's row in a compact history graph. The walk uses
 +	topological order and rewritten parents. The field has variable width.
++	Filled nodes mark commits with two or more original parents.
 +	Use fixed-width fields before it to align the lanes across rows.
 +
  ++%(decorate++`[:<option>,...]`++)++::

@@ -69,7 +69,7 @@ local function run()
       end
       local chunks = current.opts.format(item, current)
       assert(chunks[7][1] == item.commit:sub(1, 8), 'display hash')
-      assert((item.graph == '●' or item.graph == '○' or item.graph:find('…', 1, true))
+      assert((item.graph == '○' or item.graph == '◇…')
         and chunks[9][1] == item.graph, 'linear history graph')
       assert(not item.text:find(item.graph, 1, true), 'search includes graph')
       assert(chunks[10][1] == item.refs, 'ref placement')
@@ -235,7 +235,7 @@ local function run()
   current = Snacks.picker.git_log({ cwd = repo })
   wait(function() return #current:items() == 9 end, 'merge history')
   local items = current:items()
-  for i, graph in ipairs({ '●─╮', '│ ●', '○─╯', '●' }) do
+  for i, graph in ipairs({ '●─╮', '│ ○', '○─╯', '○' }) do
     assert(items[i].graph == graph, 'merge row ' .. i .. ': ' .. items[i].graph)
   end
   assert(items[1].refs:find('HEAD', 1, true), 'missing HEAD decoration')
