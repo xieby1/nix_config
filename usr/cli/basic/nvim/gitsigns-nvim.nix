@@ -86,6 +86,17 @@ let
         local hl_name = 'GitSignsStaged' .. ty .. "Ln"
         vim.api.nvim_set_hl(0, hl_name, {})
       end
+      -- The inline word-diff groups derive from TermCursor, which is a white background in
+      -- sonokai: the text becomes unreadable in the unified diff view (it always word-diffs
+      -- the deleted lines). Use the highlight diff mode shows in the split view instead.
+      -- Gitsigns re-derives its defaults on ColorScheme, so reapply there as well.
+      local function use_diff_text_inline()
+        for _, hl_name in ipairs({'GitSignsAddInline', 'GitSignsChangeInline', 'GitSignsDeleteVirtLnInLine'}) do
+          vim.api.nvim_set_hl(0, hl_name, {link = 'DiffText'})
+        end
+      end
+      use_diff_text_inline()
+      vim.api.nvim_create_autocmd('ColorScheme', {callback = use_diff_text_inline})
     '';
   };
 in {
