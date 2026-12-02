@@ -9,6 +9,7 @@
     {programs.neovim={initLua="vim.lsp.enable('html')\n";extraPackages=[pkgs.vscode-langservers-extracted];};}
     {programs.neovim={initLua = "vim.lsp.enable('nixd')\n"; extraPackages=[pkgs.nixd];};}
     # python
+    # TODO: maybe replace pyright (python) with ty (rust)? https://news.ycombinator.com/item?id=50717444
     {programs.neovim={initLua="vim.lsp.enable('pyright')\n";extraPackages=[pkgs.pyright];};}
     # typos
     {programs.neovim={initLua="vim.lsp.enable('typos_lsp')\n";extraPackages=[pkgs.typos-lsp];};}
