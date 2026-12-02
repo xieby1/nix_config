@@ -61,7 +61,7 @@
           { column(coauthors, coauthor_width), author_hl(coauthors) },
           { " " },
           { item.graph, author_hl(item.author) },
-          { item.refs, "SnacksPickerGitBranch" },
+          { item.refs, "GreenSign" },
           { " " },
         }
         Snacks.picker.highlight.extend(ret, require("snacks.picker.format").commit_message(item, picker))
