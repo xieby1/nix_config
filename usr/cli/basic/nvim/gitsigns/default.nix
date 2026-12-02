@@ -9,7 +9,7 @@ let
     plugin = pkgs.vimUtils.buildVimPlugin {
       name = "gitsigns.nvim";
       inherit src;
-      patches = [ ./gitsigns-unified.patch ];
+      patches = [ ./unified/main.patch ];
       doCheck = false;
       # Use hl_group+hl_eol instead of line_hl_group so that higher-priority
       # character-level extmarks (e.g. todo-comments) can override the line

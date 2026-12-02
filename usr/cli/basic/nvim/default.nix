@@ -30,7 +30,7 @@ in {
     ./terminal.nix
     ./rich-paste.nix
     (lib.modules.importApply ./outline-nvim.nix {src = npinsed.outline-treesitter-provider;})
-    (lib.modules.importApply ./gitsigns-nvim.nix {src = npinsed.gitsigns;})
+    (lib.modules.importApply ./gitsigns {src = npinsed.gitsigns;})
     ./color-scheme.nix
     (lib.modules.importApply ./hbac-nvim.nix {src = npinsed.hbac;})
     ./winshift-nvim.nix

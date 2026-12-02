@@ -1,6 +1,6 @@
 -- Run in a real terminal, with only the built plugin (not the activated pack tree):
 -- GS_PLUGIN=/nix/store/...-vimplugin-gitsigns.nvim GS_RESULT=/tmp/gs-result \
---   nvim --clean -n -u NONE -c 'luafile /absolute/path/gitsigns-unified.test.lua'
+--   nvim --clean -n -u NONE -c 'luafile /absolute/path/gitsigns/unified/test.lua'
 local api = vim.api
 local repo = vim.fn.tempname()
 local result = assert(vim.env.GS_RESULT)
