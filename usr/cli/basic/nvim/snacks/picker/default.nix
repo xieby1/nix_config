@@ -3,6 +3,7 @@
 in {
   imports = [
     ./git
+    ./insert_file_path.nix
   ];
   nixpkgs.overlays = [(final: prev: {
     vimPlugins = prev.vimPlugins // {
