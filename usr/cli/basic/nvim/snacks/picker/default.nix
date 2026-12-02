@@ -134,6 +134,8 @@ in {
       # Per-source Config
       sources = {
         git_status = {
+          # Normal mode as the default mode
+          on_show = mkLuaInline ''function() vim.cmd.stopinsert() end'';
           matcher.sort_empty = true;
           sort.fields = [ "file" "idx" ];
         };
