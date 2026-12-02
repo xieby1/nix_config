@@ -1,0 +1,36 @@
+--- a/lua/snacks/picker/source/git.lua
++++ b/lua/snacks/picker/source/git.lua
+@@ -119,7 +119,7 @@
+ function M.log(opts, ctx)
+   local args = M.git(
+     "log",
+-    "--pretty=format:%h %s (%ch) <%an>",
++    "--pretty=format:%h%x00%s%x00%ch%x00%an%x00%(trailers:key=Co-authored-by,valueonly,unfold,separator=%x1f)",
+     "--abbrev-commit",
+     "--decorate",
+     "--date=short",
+@@ -197,7 +197,7 @@
+         args = args,
+         ---@param item snacks.picker.finder.Item
+         transform = function(item)
+-          local commit, msg, date, author = item.text:match("^(%S+) (.*) %((.*)%) <(.*)>$")
++          local commit, msg, date, author, trailers = item.text:match("^(%x+)%z(.-)%z(.-)%z(.-)%z(.*)$")
+           if not commit then
+             Snacks.notify.error(("failed to parse log item:\n%q"):format(item.text))
+             return false
+@@ -207,6 +207,15 @@
+           item.msg = msg
+           item.date = date
+           item.author = author
++          item.coauthors = {}
++          for _, trailer in ipairs(vim.split(trailers, "\31", { plain = true, trimempty = true })) do
++            local name = vim.trim(trailer:match("^([^<]*)"))
++            if name ~= "" then
++              item.coauthors[#item.coauthors + 1] = name
++            end
++          end
++          -- Keep binary field separators out of the searchable text.
++          item.text = table.concat({ commit, msg, date, author, table.concat(item.coauthors, ", ") }, " ")
+           item.file = file
+           item.files = renames
+         end,
