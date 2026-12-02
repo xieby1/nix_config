@@ -42,31 +42,21 @@ in {
         preview_scroll_line_up = gen_preview_scroll_line false;
         preview_scroll_line_down = gen_preview_scroll_line true;
       }) // (let
-        # Focus the nearest picker window above (dir = -1) or below (dir = 1) by screen
-        # row, since cycle_win walks a fixed list, not screen order. Horizontal layouts
-        # have no window above or below, so there it steps through them instead. Window
-        # key specs only accept keymap options, so each direction needs its own name.
+        # Both my_vertical and select declare their panes in top-to-bottom order.
         gen_focus_vertical = dir: mkLuaInline /*lua*/ ''function(picker)
-          local cur = vim.api.nvim_get_current_win()
-          local cur_row = vim.api.nvim_win_get_position(cur)[1]
-          local rows = {}
-          for _, win in ipairs({ picker.input.win.win, picker.preview.win.win, picker.list.win.win }) do
-            if win ~= cur and vim.api.nvim_win_is_valid(win) then
-              rows[win] = vim.api.nvim_win_get_position(win)[1]
+          local layout = picker.resolved_layout.layout
+          local current = picker:current_win()
+          for i, child in ipairs(layout) do
+            if child.win == current then
+              for j = i + ${dir}, ${if dir == "1" then "#layout" else "1"}, ${dir} do
+                local name = layout[j].win
+                local win = picker.layout.wins[name]
+                if win and win:valid() and not picker.layout:is_hidden(name) then
+                  return win:focus()
+                end
+              end
+              return
             end
-          end
-          local best, best_dist, sideways = nil, nil, true
-          for win, row in pairs(rows) do
-            sideways = sideways and row == cur_row
-            local dist = (row - cur_row) * ${dir}
-            if dist > 0 and (not best_dist or dist < best_dist) then
-              best, best_dist = win, dist
-            end
-          end
-          if best then
-            vim.api.nvim_set_current_win(best)
-          elseif sideways then
-            picker:action("cycle_win")
           end
         end'';
       in {
