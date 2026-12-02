@@ -1,4 +1,4 @@
-{ config, ... }: {
+{ config, lib, ... }: {
   nixpkgs.overlays = [(final: prev: {
     vimPlugins = prev.vimPlugins // {
       snacks-nvim = prev.vimPlugins.snacks-nvim.overrideAttrs (old: {
@@ -6,6 +6,17 @@
       });
     };
   })];
+
+  my.nvim.snacks.setupArgs = {
+    picker = {
+      sources = {
+        git_log = {
+          # Normal mode as the default mode
+          on_show = lib.generators.mkLuaInline ''function() vim.cmd.stopinsert() end'';
+        };
+      };
+    };
+  };
 
   my.nvim.snacks.extraLuaConfig = /*lua*/ ''
     do
