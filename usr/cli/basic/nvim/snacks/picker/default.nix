@@ -76,11 +76,11 @@ in {
         };
         list = {
           keys = {
-            "<S-Up>" = mkLuaInline ''{ "list_scroll_up", mode = "n" }'';
-            "<S-Down>" = mkLuaInline ''{ "list_scroll_down", mode = "n" }'';
-            "<a-up>" = mkLuaInline ''{ "focus_up", mode = "n" }'';
-            "<a-down>" = mkLuaInline ''{ "focus_down", mode = "n" }'';
-            "<a-l>" = mkLuaInline ''{ "toggle_list", mode = "n" }'';
+            "<S-Up>" = "list_scroll_up";
+            "<S-Down>" = "list_scroll_down";
+            "<a-up>" = "focus_up";
+            "<a-down>" = "focus_down";
+            "<a-l>" = "toggle_list";
           };
           wo = {
             # Global list window config: show ">" on cursor line as current-item indicator
@@ -91,9 +91,9 @@ in {
         # The preview is a normal buffer, so these keys are normal mode only.
         preview = {
           keys = {
-            "<a-up>" = mkLuaInline ''{ "focus_up", mode = "n" }'';
-            "<a-down>" = mkLuaInline ''{ "focus_down", mode = "n" }'';
-            "<a-l>" = mkLuaInline ''{ "toggle_list", mode = "n" }'';
+            "<a-up>" = "focus_up";
+            "<a-down>" = "focus_down";
+            "<a-l>" = "toggle_list";
           };
           wo = {
             # Top visible line over total, since scrolling moves the view, not the cursor
