@@ -20,6 +20,7 @@
   };
 in {
   imports = [
+    ./compact-graph
     ./gh.nix
     ./lazygit
   ];
@@ -30,7 +31,6 @@ in {
   ];
   programs.git = {
     enable = true;
-    package = pkgs.gitFull;
     settings = {
       core = {
         editor = "vim";
@@ -42,9 +42,8 @@ in {
         # Append time and author to `--decorate --oneline` style by a customized the format
         viz = toString [
           "log"
-          ''--format="%Cblue%ad %Cgreen%<(8,trunc)%an %C(auto)%h%d %s"''
+          ''--format="%Cblue%ad %Cgreen%<(8,trunc)%an %C(auto)%h %(graph)%d %s"''
           ''--date=format:"%Y.%m.%d"''
-          "--graph"
         ];
       };
       user = {
