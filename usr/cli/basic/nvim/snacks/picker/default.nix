@@ -102,6 +102,24 @@ in {
           };
         };
       };
+      config = mkLuaInline /*lua*/''function(opts)
+        -- The source declares which input keys to advertise; the merged config says what they do.
+        local keys = opts.source and vim.tbl_get(opts.sources, opts.source, "win", "input", "keys") or {}
+        local hints = {}
+        for lhs, declared in pairs(keys) do
+          local spec = opts.win.input.keys[lhs]
+          if declared and spec and lhs ~= "?" then
+            local label = type(spec) == "table" and (spec.desc or spec[2] or spec[1]) or spec
+            if type(label) == "table" then
+              label = table.concat(vim.tbl_filter(function(v) return type(v) == "string" end, label), ", ")
+            end
+            hints[#hints + 1] = type(label) == "string" and label ~= "" and (lhs .. " " .. label) or lhs
+          end
+        end
+        table.sort(hints)
+        hints[#hints + 1] = "? All keys"
+        opts.layouts.my_vertical.layout.footer = table.concat(hints, "  ")
+      end'';
       layouts = {
         # custom presets
         # Preview and list both omit `height`, so both are flexible and split the rows that
