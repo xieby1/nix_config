@@ -25,6 +25,11 @@ in {
         # Snacks ships toggle_input and toggle_preview but no toggle_list, though
         # Picker:toggle accepts "input"|"list"|"preview".
         toggle_list = mkLuaInline /*lua*/''function(picker)
+          if picker.resolved_layout.preset == "my_vertical" then
+            local layout = picker.layout
+            -- Release the preview's fixed share while the list is hidden.
+            layout.opts.layout[1].height = layout:is_hidden("list") and picker.resolved_layout.layout[1].height or nil
+          end
           return picker:toggle("list")
         end'';
       } // (let
@@ -118,9 +123,6 @@ in {
       end'';
       layouts = {
         # custom presets
-        # Preview and list both omit `height`, so both are flexible and split the rows that
-        # the input leaves. A fixed child would leave rows unclaimed once the other window is
-        # toggled off, and Snacks then shrinks the whole picker to fit.
         my_vertical = {
           layout = mkLuaInline /*lua*/''{
             backdrop = false,
@@ -130,7 +132,7 @@ in {
             title_pos = "center",
             -- Top to bottom: preview, input, list. Without `reverse`, list items run
             -- downwards, so list_down matches the screen now that the list sits at the bottom.
-            { win = "preview", title = "{preview}", border = "bottom" },
+            { win = "preview", title = "{preview}", border = "bottom", height = 0.7 },
             { win = "input", height = 1 },
             { win = "list", border = "top" },
           }'';
