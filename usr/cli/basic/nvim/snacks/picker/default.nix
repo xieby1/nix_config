@@ -207,6 +207,10 @@
       layout = { preset = "my_vertical" },
       -- Per-source Config
       sources = {
+        git_status = {
+          matcher = { sort_empty = true },
+          sort = { fields = { "file", "idx" } },
+        },
         -- Config of ui.select
         select = {
           layout = { preset = "select" },
