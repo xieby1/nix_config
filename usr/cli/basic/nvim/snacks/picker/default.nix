@@ -96,8 +96,6 @@ in {
             # Global list window config: show ">" on cursor line as current-item indicator
             # for all picker layouts, not only the custom my_vertical preset.
             statuscolumn = "%#SnacksPickerListCursorLine#%{v:relnum==0?\">\":\" \"}%*";
-            # Current entry over all entries; the input line only has filtered/total.
-            winbar = "%=%{v:lua.snacks_picker_list_pos()} ";
           };
         };
         # The preview is a normal buffer, so these keys are normal mode only.
@@ -184,19 +182,6 @@ in {
       vim.keymap.set('n', '<space>s', function() Snacks.picker.git_status() end)
       vim.keymap.set('n', '<space>l', function() Snacks.picker.git_log() end)
       vim.keymap.set('n', '<space>p', function() Snacks.picker.pickers() end)
-    end
-
-    -- Winbar counter for the list: its buffer is padded with blank lines, so line('$')
-    -- is not the entry count. A winbar is a statusline expression, which can only call a
-    -- global function; it evaluates with its own window current.
-    _G.snacks_picker_list_pos = function()
-      local win = vim.api.nvim_get_current_win()
-      for _, picker in ipairs(require("snacks.picker.core.picker").get()) do
-        if picker.list.win.win == win then
-          return picker.list.cursor .. "/" .. picker.list:count()
-        end
-      end
-      return ""
     end
   '';
 }
