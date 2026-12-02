@@ -12,6 +12,9 @@
   })];
   my.nvim.snacks.setupArgs = /*lua*/ ''
     picker = {
+      -- Always open results in the invoking window. The default main.file = true
+      -- skips help and other non-file buffers, unexpectedly using another window.
+      main = { current = true },
       ui_select = true,
       actions = (function()
         -- Focus the nearest picker window above (dir = -1) or below (dir = 1) by screen
