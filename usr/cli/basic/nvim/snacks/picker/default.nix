@@ -20,6 +20,7 @@ in {
       # Always open results in the invoking window. The default main.file = true
       # skips help and other non-file buffers, unexpectedly using another window.
       main.current = true;
+      previewers.diff.style = "syntax";
       actions = {
         # Snacks ships toggle_input and toggle_preview but no toggle_list, though
         # Picker:toggle accepts "input"|"list"|"preview".
