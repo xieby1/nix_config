@@ -89,6 +89,29 @@ local function run()
     chunks = current.opts.format(sample, current)
     assert(chunks[6][1] == 'xieby1' and chunks[8][1] == 'Jane', 'exact-width truncation')
 
+    sample.author, sample.coauthors = 'DeepSeek Flash', { 'DeepSeek Flash' }
+    chunks = current.opts.format(sample, current)
+    local first_color = chunks[6][2]
+    assert(first_color == chunks[8][2], 'same name differs between columns')
+    assert(chunks[6][1] ~= chunks[8][1], 'test must exercise different truncation widths')
+    sample.author = 'DeepSeek Other'
+    local other = current.opts.format(sample, current)
+    assert(other[6][1] == chunks[6][1], 'test names must share a visible prefix')
+    assert(other[6][2] ~= first_color, 'colour was derived from truncated text')
+    sample.author, sample.coauthors = 'Jane, Doe', { 'Jane', 'Doe' }
+    chunks = current.opts.format(sample, current)
+    assert(chunks[6][2] == chunks[8][2], 'co-authors must use the joined full text')
+    local saved = chunks[6][2]
+    vim.cmd('colorscheme ' .. vim.g.colors_name)
+    assert(current.opts.format(sample, current)[6][2] == saved, 'theme reload changed name mapping')
+    local colors = {}
+    for i = 1, 6 do
+      local hl = api.nvim_get_hl(0, { name = 'SnacksGitLogAuthor' .. i, link = false })
+      assert(hl.fg and not hl.bg and not hl.reverse, 'author colour must be foreground-only')
+      colors[hl.fg] = true
+    end
+    assert(vim.tbl_count(colors) > 1, 'palette has no distinct colours')
+
     wait(function() return current.shown and current.preview.item ~= nil end, source .. ' shown')
     current.list:move(#items, true)
     wait(function() return current:current().msg == 'fix: plain' end, source .. ' selection')

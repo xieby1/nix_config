@@ -11,6 +11,29 @@
     do
       local author_width = 6
       local coauthor_width = 4
+      local palette = { "String", "Function", "Identifier", "Type", "Statement", "Special" }
+
+      local function author_colors()
+        local normal = vim.api.nvim_get_hl(0, { name = "Normal", link = false })
+        for i, name in ipairs(palette) do
+          local hl = vim.api.nvim_get_hl(0, { name = name, link = false })
+          vim.api.nvim_set_hl(0, "SnacksGitLogAuthor" .. i, {
+            fg = hl.fg or normal.fg,
+            ctermfg = hl.ctermfg or normal.ctermfg,
+          })
+        end
+      end
+      author_colors()
+      vim.api.nvim_create_autocmd("ColorScheme", {
+        group = vim.api.nvim_create_augroup("SnacksGitLogAuthors", { clear = true }),
+        callback = author_colors,
+      })
+
+      local function author_hl(name)
+        -- Hash the full text, so truncation and column placement never change its colour.
+        local hash = tonumber(vim.fn.sha256(name):sub(1, 8), 16)
+        return "SnacksGitLogAuthor" .. (hash % #palette + 1)
+      end
 
       -- Snacks' truncating align counts characters, which can overflow with wide names.
       local function column(text, width)
@@ -27,15 +50,16 @@
       end
 
       local function format(item, picker)
+        local coauthors = table.concat(item.coauthors or {}, ", ")
         local ret = {
           { picker.opts.icons.git.commit, "SnacksPickerGitCommit" },
           { column(item.commit, 8), "SnacksPickerGitCommit" },
           { " " },
           { Snacks.picker.util.align(item.date, 16), "SnacksPickerGitDate" },
           { " " },
-          { column(item.author, author_width), "SnacksPickerGitAuthor" },
+          { column(item.author, author_width), author_hl(item.author) },
           { " " },
-          { column(table.concat(item.coauthors or {}, ", "), coauthor_width), "SnacksPickerGitAuthor" },
+          { column(coauthors, coauthor_width), author_hl(coauthors) },
           { " " },
         }
         Snacks.picker.highlight.extend(ret, require("snacks.picker.format").commit_message(item, picker))
