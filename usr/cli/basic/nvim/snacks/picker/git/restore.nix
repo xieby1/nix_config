@@ -36,11 +36,11 @@
               local paths = item.rename and { item.file, item.rename } or { item.file }
               local cmd
               if item.status:sub(1, 2) == "??" then
-                cmd = { "git", "clean", "-fd", "--" }
+                cmd = { "git", "--literal-pathspecs", "clean", "-fd", "--" }
               elseif not has_head then
-                cmd = { "git", "rm", "-f", "--" }
+                cmd = { "git", "--literal-pathspecs", "rm", "-f", "--" }
               else
-                cmd = { "git", "restore", "--source=HEAD", "--staged", "--worktree", "--" }
+                cmd = { "git", "--literal-pathspecs", "restore", "--source=HEAD", "--staged", "--worktree", "--" }
               end
               vim.list_extend(cmd, paths)
               -- Sequential: parallel `git` calls in one repo fight over index.lock.
