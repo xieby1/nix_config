@@ -1,0 +1,225 @@
+--- a/pkg/app/entry_point.go
++++ b/pkg/app/entry_point.go
+@@ -27,6 +27,7 @@
+ )
+ 
+ type cliArgs struct {
++	Commits            *commitsOptions
+ 	RepoPath           string
+ 	FilterPath         string
+ 	GitArg             string
+@@ -52,6 +53,12 @@
+ 
+ func Start(buildInfo *BuildInfo, integrationTest integrationTypes.IntegrationTest) {
+ 	cliArgs := parseCliArgsAndEnvVars()
++	output := os.Stdout
++	if cliArgs.Commits != nil {
++		// Configuration migration notices must not contaminate JSON output.
++		os.Stdout = os.Stderr
++		defer func() { os.Stdout = output }()
++	}
+ 	mergeBuildInfo(buildInfo)
+ 
+ 	if cliArgs.RepoPath != "" {
+@@ -165,6 +172,13 @@
+ 		log.Fatal(err)
+ 	}
+ 
++	if cliArgs.Commits != nil {
++		if err := printCommits(appConfig, common, *cliArgs.Commits, cliArgs.FilterPath, output); err != nil {
++			log.Fatal(err)
++		}
++		return
++	}
++
+ 	if cliArgs.Profile {
+ 		go utils.Safe(func() {
+ 			if err := http.ListenAndServe("localhost:6060", nil); err != nil {
+@@ -188,7 +202,7 @@
+ 	flaggy.String(&filterPath, "f", "filter", "Path to filter on in `git log -- <path>`. When in filter mode, the commits, reflog, and stash are filtered based on the given path, and some operations are restricted")
+ 
+ 	gitArg := ""
+-	flaggy.AddPositionalValue(&gitArg, "git-arg", 1, false, "Panel to focus upon opening lazygit. Accepted values (based on git terminology): status, branch, log, stash. Ignored if --filter arg is passed.")
++	flaggy.AddPositionalValue(&gitArg, "git-arg", 1, false, "Panel to focus upon opening lazygit: status, branch, log, stash; or commits to print static rows as JSON Lines and exit. Panel selection is ignored if --filter is passed.")
+ 
+ 	printVersionInfo := false
+ 	flaggy.Bool(&printVersionInfo, "v", "version", "Print the current version")
+@@ -223,13 +237,25 @@
+ 	screenMode := ""
+ 	flaggy.String(&screenMode, "sm", "screen-mode", "The initial screen-mode, which determines the size of the focused panel. Valid options: 'normal' (default), 'half', 'full'")
+ 
++	commits := commitsOptions{HashWidth: -1, AuthorWidth: -1, CoauthorWidth: -1}
++	flaggy.Int(&commits.HashWidth, "", "hash-width", "Commit hash width (default: gui.commitHashLength)")
++	flaggy.Int(&commits.AuthorWidth, "", "author-width", "Author width (default: gui.commitAuthorLongLength)")
++	flaggy.Int(&commits.CoauthorWidth, "", "coauthor-width", "Co-author width (default: gui.commitCoAuthorLongLength)")
++	flaggy.String(&commits.DateFormat, "", "date-format", "Go layout for older dates (default: gui.timeFormat)")
++	flaggy.String(&commits.TodayFormat, "", "today-format", "Go layout for today's dates (default: gui.shortTimeFormat)")
++	flaggy.String(&commits.ColorScheme, "", "color-scheme", "dark or light (default: gui.colorScheme, auto uses dark)")
+ 	flaggy.Parse()
++	var export *commitsOptions
++	if gitArg == "commits" {
++		export = &commits
++	}
+ 
+ 	if os.Getenv("DEBUG") == "TRUE" {
+ 		debug = true
+ 	}
+ 
+ 	return &cliArgs{
++		Commits:            export,
+ 		RepoPath:           repoPath,
+ 		FilterPath:         filterPath,
+ 		GitArg:             gitArg,
+--- /dev/null
++++ b/pkg/app/commits.go
+@@ -0,0 +1,150 @@
++package app
++
++import (
++	"encoding/json"
++	"fmt"
++	"io"
++	"path/filepath"
++	"strings"
++	"time"
++
++	"github.com/gookit/color"
++	"github.com/jesseduffield/generics/set"
++	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
++	"github.com/jesseduffield/lazygit/pkg/commands/git_config"
++	"github.com/jesseduffield/lazygit/pkg/commands/models"
++	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
++	"github.com/jesseduffield/lazygit/pkg/common"
++	"github.com/jesseduffield/lazygit/pkg/config"
++	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
++	"github.com/jesseduffield/lazygit/pkg/gui/presentation/authors"
++	"github.com/jesseduffield/lazygit/pkg/gui/presentation/graph"
++	"github.com/jesseduffield/lazygit/pkg/gui/presentation/icons"
++	"github.com/jesseduffield/lazygit/pkg/theme"
++	"github.com/jesseduffield/lazygit/pkg/utils"
++	"github.com/xo/terminfo"
++)
++
++type commitsOptions struct {
++	HashWidth, AuthorWidth, CoauthorWidth int
++	DateFormat, TodayFormat, ColorScheme  string
++}
++
++// Commit rows deliberately contain no TUI selection state. Columns contain SGR
++// escapes; text is untruncated searchable metadata, not a terminal transcript.
++type commitRow struct {
++	Version int      `json:"version"`
++	Commit  string   `json:"commit"`
++	Text    string   `json:"text"`
++	Columns []string `json:"columns"`
++	Line    string   `json:"line"`
++}
++
++func printCommits(appConfig config.AppConfigurer, cmn *common.Common, opts commitsOptions, filterPath string, out io.Writer) error {
++	if opts.HashWidth < -1 || opts.AuthorWidth < -1 || opts.CoauthorWidth < -1 {
++		return fmt.Errorf("column widths must be nonnegative (-1 uses configuration)")
++	}
++	if opts.ColorScheme != "" && opts.ColorScheme != "dark" && opts.ColorScheme != "light" {
++		return fmt.Errorf("--color-scheme must be dark or light")
++	}
++	osCommand := oscommands.NewOSCommand(cmn, appConfig, oscommands.GetPlatform(), oscommands.NewNullGuiIO(cmn.Log))
++	version, err := git_commands.GetGitVersion(osCommand)
++	if err != nil {
++		return err
++	}
++	paths, err := git_commands.GetRepoPaths(osCommand.Cmd, version)
++	if err != nil {
++		return err
++	}
++	// Match the TUI's per-repository configuration lookup without initializing it.
++	files := []*config.ConfigFile{{Path: filepath.Join(paths.RepoGitDirPath(), "lazygit.yml"), Policy: config.ConfigFilePolicySkipIfMissing}}
++	for previous, dir := paths.RepoPath(), filepath.Dir(paths.RepoPath()); dir != previous; previous, dir = dir, filepath.Dir(dir) {
++		files = append([]*config.ConfigFile{{Path: filepath.Join(dir, ".lazygit.yml"), Policy: config.ConfigFilePolicySkipIfMissing}}, files...)
++	}
++	if err := appConfig.ReloadUserConfigForRepo(files); err != nil {
++		return err
++	}
++	cmn.SetUserConfig(appConfig.GetUserConfig())
++	cfg := cmn.UserConfig()
++	if opts.HashWidth >= 0 {
++		cfg.Gui.CommitHashLength = opts.HashWidth
++	}
++	if opts.AuthorWidth >= 0 {
++		cfg.Gui.CommitAuthorLongLength = opts.AuthorWidth
++	}
++	if opts.CoauthorWidth >= 0 {
++		cfg.Gui.CommitCoAuthorLongLength = opts.CoauthorWidth
++	}
++	if opts.DateFormat != "" {
++		cfg.Gui.TimeFormat = opts.DateFormat
++	}
++	if opts.TodayFormat != "" {
++		cfg.Gui.ShortTimeFormat = opts.TodayFormat
++	}
++	if opts.ColorScheme != "" {
++		cfg.Gui.ColorScheme = opts.ColorScheme
++	}
++
++	gitConfig := git_commands.NewConfigCommands(cmn, git_config.NewStdCachedGitConfig(cmn.Log))
++	gitCommon := git_commands.NewGitCommon(cmn, version, osCommand.Cmd, osCommand, paths, gitConfig, nil)
++	branchCommands := git_commands.NewBranchCommands(gitCommon)
++	mainBranches := git_commands.NewMainBranches(cmn, osCommand.Cmd)
++	branches, err := git_commands.NewBranchLoader(cmn, gitCommon, osCommand.Cmd,
++		branchCommands.CurrentBranchInfo, branchCommands.HasLocalOnlyCommits, gitConfig).Load(nil, mainBranches, nil, false, nil, nil)
++	if err != nil {
++		return err
++	}
++	var head *models.Branch
++	for _, branch := range branches {
++		if branch.Head {
++			head = branch
++			break
++		}
++	}
++	if head == nil {
++		return fmt.Errorf("could not determine current branch")
++	}
++	if head.CommitHash == "" && !head.DetachedHead {
++		return nil // An unborn branch has no rows.
++	}
++	commits, err := git_commands.NewCommitLoader(cmn, osCommand.Cmd, func() models.WorkingTreeState { return models.WorkingTreeState{} }, gitCommon).GetCommits(git_commands.GetCommitsOptions{
++		RefName: "HEAD", RefForPushedStatus: head, FilterPath: filterPath,
++		MainBranches: mainBranches, HashPool: &utils.StringPool{},
++	})
++	if err != nil {
++		return err
++	}
++
++	oldColorLevel := color.ForceSetColorLevel(terminfo.ColorLevelMillions)
++	defer color.ForceSetColorLevel(oldColorLevel)
++	light := cfg.Gui.ColorScheme == "light"
++	themeConfig := cfg.Gui.ThemeForBackground(light, "")
++	theme.UpdateTheme(themeConfig)
++	authors.SetCustomAuthors(themeConfig.AuthorColors)
++	authors.SetLightBackground(light)
++	presentation.SetCustomBranches(themeConfig.BranchColorPatterns)
++	icons.SetNerdFontsVersion(cfg.Gui.NerdFontsVersion)
++	if cfg.Gui.NerdFontsVersion == "" && cfg.Gui.ShowIcons {
++		icons.SetNerdFontsVersion("2")
++	}
++	symbols := graph.BoxDrawingSymbols
++	if cfg.Gui.CommitGraphStyle == "detailed" {
++		symbols = graph.BranchDrawingSymbols
++	}
++	now := time.Now()
++	rows := presentation.GetCommitListDisplayStrings(cmn, commits, branches, head.Name, false, true,
++		set.New[string](), "", "", cfg.Gui.TimeFormat, cfg.Gui.ShortTimeFormat, now, cfg.Git.ParseEmoji,
++		nil, 0, len(commits), filterPath == "" && cfg.Git.Log.ShowGraph != "never", symbols, git_commands.NewNullBisectInfo())
++	lines, _ := utils.RenderDisplayStrings(rows, nil)
++	encoder := json.NewEncoder(out)
++	for i, columns := range rows {
++		commit := commits[i]
++		row := commitRow{Version: 1, Commit: commit.Hash(), Columns: columns, Line: lines[i],
++			Text: strings.Join([]string{commit.Hash(), commit.Name, commit.AuthorName, commit.CoAuthors, commit.ExtraInfo,
++				utils.UnixToDateSmart(now, commit.UnixTimestamp, cfg.Gui.TimeFormat, cfg.Gui.ShortTimeFormat)}, " ")}
++		if err := encoder.Encode(row); err != nil {
++			return err
++		}
++	}
++	return nil
++}
