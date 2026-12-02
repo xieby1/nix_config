@@ -1,5 +1,18 @@
 {
   "pins": {
+    "gitsigns": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "lewis6991",
+        "repo": "gitsigns.nvim"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "8ea60d7e3a4379bc1700231d4e5c8869175a6967",
+      "url": "https://github.com/lewis6991/gitsigns.nvim/archive/8ea60d7e3a4379bc1700231d4e5c8869175a6967.tar.gz",
+      "hash": "sha256-jnfmrvtxXDeDoyGbFUILEyD4suhCA5MHRXLNhYAQAGs="
+    },
     "hbac": {
       "type": "Git",
       "repository": {

@@ -1,17 +1,24 @@
 #MC # gitsigns-nvim: git support
+{src}: # local-args
 { config, pkgs, stdenv, lib, ... }:
 let
+  # TODO: npins tracks gitsigns.nvim main only for the unified diff view
+  # (`:Gitsigns diffthis unified=true`), which no released version has yet. Switch back to
+  # pkgs.vimPlugins.gitsigns-nvim once nixpkgs ships something newer than this pin.
   my-gitsigns-nvim = {
-    plugin = pkgs.vimPlugins.gitsigns-nvim.overrideAttrs (old: {
+    plugin = pkgs.vimUtils.buildVimPlugin {
+      name = "gitsigns.nvim";
+      inherit src;
+      doCheck = false;
       # Use hl_group+hl_eol instead of line_hl_group so that higher-priority
       # character-level extmarks (e.g. todo-comments) can override the line
       # background. Workaround for neovim/neovim#31151.
-      postPatch = (old.postPatch or "") + ''
+      postPatch = ''
         substituteInPlace lua/gitsigns/signs.lua \
           --replace-fail "line_hl_group = self:hl(ty, 'linehl')," \
                          "hl_group = self:hl(ty, 'linehl'), hl_eol = true, end_row = lnum, end_col = 0,"
       '';
-    });
+    };
     type = "lua";
     config = /*lua*/ ''
       require('gitsigns').setup {
@@ -65,8 +72,8 @@ let
           map('n', '<leader>hp', gs.preview_hunk)
           map('n', '<leader>hb', gs.blame)
           -- map('n', '<leader>tb', gs.toggle_current_line_blame)
-          map('n', '<leader>hd', gs.diffthis)
-          map('n', '<leader>hD', function() gs.diffthis('~') end)
+          map('n', '<leader>hd', function() gs.diffthis(nil, { unified = true }) end)
+          map('n', '<leader>hD', function() gs.diffthis(nil, { unified = false }) end)
           -- map('n', '<leader>td', gs.toggle_deleted)
 
           -- Text object
