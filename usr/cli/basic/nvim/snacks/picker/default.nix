@@ -19,7 +19,6 @@ in {
       # Always open results in the invoking window. The default main.file = true
       # skips help and other non-file buffers, unexpectedly using another window.
       main.current = true;
-      ui_select = true;
       actions = {
         # Snacks ships toggle_input and toggle_preview but no toggle_list, though
         # Picker:toggle accepts "input"|"list"|"preview".
@@ -125,7 +124,7 @@ in {
       };
       # Global Config
       # Keep the global layout behind a named preset instead of defining the
-      # full layout table here. Per-source layouts (e.g. ui.select below) are
+      # full layout table here. Per-source layouts (e.g. ui.select) are
       # deep-merged with the global layout; if the global value contains layout
       # children directly, source presets inherit those children and may not
       # resolve cleanly. A preset reference lets sources override with their own
@@ -137,8 +136,6 @@ in {
           matcher.sort_empty = true;
           sort.fields = [ "file" "idx" ];
         };
-        # Config of ui.select
-        select.layout.preset = "select";
         # Snacks' LSP sources opt in to jump.reuse_win = true, which moves focus to
         # a window that already shows the target file instead of replacing the
         # current buffer. Keep jumps in the current window.
