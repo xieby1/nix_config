@@ -5,20 +5,56 @@
    local args = M.git(
      "log",
 -    "--pretty=format:%h %s (%ch) <%an>",
-+    "--pretty=format:%h%x00%s%x00%ch%x00%an%x00%(trailers:key=Co-authored-by,valueonly,unfold,separator=%x1f)",
++    "--pretty=format:%h%x00%H%x00%s%x00%ch%x00%an%x00%(trailers:key=Co-authored-by,valueonly,unfold,separator=%x1f)",
      "--abbrev-commit",
      "--decorate",
      "--date=short",
-@@ -197,7 +197,7 @@
+@@ -162,5 +162,32 @@
+   local renames = { file } ---@type string[]
+   return function(cb)
++    -- Use full object IDs and the current branch's locally cached upstream history.
++    local result
++    ctx.async:schedule(function()
++      if ctx.async:aborted() then
++        return
++      end
++      local process = vim.system({ "git", "rev-list", "@{upstream}" }, { cwd = cwd, text = true }, function(out)
++        result = out
++        ctx.async:resume()
++      end)
++      ctx.async:on("abort", function()
++        if not result then
++          process:kill(15)
++        end
++      end)
++    end)
++    while not result do
++      ctx.async:suspend()
++    end
++    local pushed
++    if result.code == 0 then
++      pushed = {}
++      for hash in result.stdout:gmatch("%x+") do
++        pushed[hash] = true
++      end
++    end
++
+     if file then
+       -- detect renames
+       local is_rename = false
+@@ -197,16 +224,26 @@
          args = args,
          ---@param item snacks.picker.finder.Item
          transform = function(item)
 -          local commit, msg, date, author = item.text:match("^(%S+) (.*) %((.*)%) <(.*)>$")
-+          local commit, msg, date, author, trailers = item.text:match("^(%x+)%z(.-)%z(.-)%z(.-)%z(.*)$")
++          local commit, full_commit, msg, date, author, trailers = item.text:match("^(%x+)%z(%x+)%z(.-)%z(.-)%z(.-)%z(.*)$")
            if not commit then
              Snacks.notify.error(("failed to parse log item:\n%q"):format(item.text))
              return false
-@@ -207,6 +207,15 @@
+           end
+           item.cwd = cwd
+           item.commit = commit
++          item.pushed = pushed and (pushed[full_commit] == true)
            item.msg = msg
            item.date = date
            item.author = author
@@ -34,3 +70,17 @@
            item.file = file
            item.files = renames
          end,
+--- a/lua/snacks/picker/core/finder.lua
++++ b/lua/snacks/picker/core/finder.lua
+@@ -174,9 +174,9 @@
+       yield = yield or Async.yielder(YIELD_FIND)
+       yield()
+     end)
+-  end):on("done", function()
++  end):on("done", function(_, task)
+     collectgarbage("restart")
+-    if not self.task:aborted() then
++    if not task:aborted() then
+       picker.matcher.task:resume()
+       picker:update()
+     end

@@ -4,6 +4,7 @@ local api = vim.api
 local repo = vim.fn.tempname()
 local result = assert(vim.env.SNACKS_GIT_LOG_RESULT)
 local current
+local system = vim.system
 
 local function git(...)
   local args = { 'git', '-C', repo, '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false' }
@@ -66,6 +67,7 @@ local function run()
       end
       local chunks = current.opts.format(item, current)
       assert(vim.fn.strdisplaywidth(chunks[2][1]) == 8, 'hash width')
+      assert(item.pushed == nil and chunks[2][2] == 'SnacksPickerGitCommit', 'no upstream must be unknown')
       assert(vim.fn.strdisplaywidth(chunks[4][1]) >= 16, 'date width')
       assert(vim.fn.strdisplaywidth(chunks[6][1]) == 6, 'author width')
       assert(vim.fn.strdisplaywidth(chunks[8][1]) == 4, 'co-author width')
@@ -136,11 +138,87 @@ local function run()
     current = nil
     vim.wait(50)
   end
+
+  local branch = git('branch', '--show-current')
+  local upstream = 'refs/remotes/origin/tracked'
+  local pushed = {}
+  for hash in git('rev-list', '--abbrev-commit', 'HEAD~2'):gmatch('%x+') do pushed[hash] = true end
+  local function check_status(label, known, refresh)
+    for _, source in ipairs({ 'git_log', 'git_log_file', 'git_log_line' }) do
+      current = Snacks.picker[source]({ cwd = repo })
+      wait(function()
+        return not current.finder:running() and not current.matcher:running() and #current:items() > 0
+      end, label .. ' ' .. source)
+      for _, item in ipairs(current:items()) do
+        local expected_status
+        if known then expected_status = pushed[item.commit] == true end
+        assert(item.pushed == expected_status, label .. ' ' .. item.msg .. ': ' .. tostring(item.pushed))
+        local color = current.opts.format(item, current)[2][2]
+        assert(color == (expected_status == true and 'DiagnosticWarn'
+          or expected_status == false and 'DiagnosticError' or 'SnacksPickerGitCommit'), label .. ' hash colour')
+      end
+      if refresh then
+        git('update-ref', upstream, 'HEAD')
+        current:find({ refresh = true })
+        wait(function()
+          return not current.finder:running() and not current.matcher:running() and #current:items() > 0
+            and vim.iter(current:items()):all(function(item) return item.pushed == true end)
+        end, source .. ' upstream refresh')
+        git('update-ref', upstream, 'HEAD~2')
+      end
+      current:close()
+      current = nil
+      vim.wait(50)
+    end
+  end
+  -- No network operations: these refs stand in for the last fetched remote state.
+  git('remote', 'add', 'origin', repo .. '/unused-remote')
+  git('config', 'branch.' .. branch .. '.remote', 'origin')
+  git('config', 'branch.' .. branch .. '.merge', 'refs/heads/tracked')
+  git('update-ref', upstream, 'HEAD~2')
+  git('update-ref', 'refs/remotes/other/main', 'HEAD')
+  check_status('ahead of selected upstream', true, true)
+  local diverged = git('commit-tree', 'HEAD^{tree}', '-p', 'HEAD~2', '-m', 'remote-only commit')
+  git('update-ref', upstream, diverged)
+  check_status('diverged upstream', true)
+  local ahead = git('commit-tree', 'HEAD^{tree}', '-p', 'HEAD', '-m', 'remote ahead')
+  git('update-ref', upstream, ahead)
+  for hash in pairs(expected) do pushed[hash] = true end
+  check_status('behind upstream', true)
+  git('update-ref', '-d', upstream)
+  check_status('missing upstream ref', false)
+  git('update-ref', upstream, 'HEAD')
+  git('checkout', '--detach', '-q')
+  check_status('detached HEAD', false)
+
+  -- Closing a picker must cancel a slow upstream query without blocking the UI.
+  local started, exited
+  vim.system = function(cmd, opts, callback)
+    if cmd[1] == 'git' and cmd[2] == 'rev-list' then
+      started = true
+      return system({ 'sleep', '30' }, opts, function(out)
+        exited = out
+        callback(out)
+      end)
+    end
+    return system(cmd, opts, callback)
+  end
+  current = Snacks.picker.git_log({ cwd = repo })
+  wait(function() return started end, 'upstream query started')
+  local responsive = false
+  vim.defer_fn(function() responsive = true end, 20)
+  wait(function() return responsive end, 'responsive during upstream query')
+  current:close()
+  current = nil
+  wait(function() return exited ~= nil end, 'upstream query cancelled')
+  assert(exited.code ~= 0 or exited.signal ~= 0, 'slow upstream query was not killed')
+  vim.system = system
 end
 
 vim.schedule(function()
   local ok, err = xpcall(run, debug.traceback)
   if current then current:close() end
+  vim.system = system
   vim.fn.writefile(vim.split(ok and 'PASS' or err, '\n'), result)
   vim.fn.delete(repo, 'rf')
   vim.cmd(ok and 'qa!' or 'cquit 1')
