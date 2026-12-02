@@ -118,7 +118,7 @@ in {
         end
         table.sort(hints)
         hints[#hints + 1] = "? All keys"
-        opts.layouts.my_vertical.layout.footer = table.concat(hints, "  ")
+        opts.layouts.my_vertical.layout.footer = { { table.concat(hints, "  "), "NonText" } }
       end'';
       layouts = {
         # custom presets
