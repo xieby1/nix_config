@@ -13,6 +13,10 @@
         git_log = {
           # Normal mode as the default mode
           on_show = lib.generators.mkLuaInline ''function() vim.cmd.stopinsert() end'';
+          win.input.keys = {
+            P = lib.generators.mkLuaInline ''{ "git_push", desc = "Push" }'';
+            p = lib.generators.mkLuaInline ''{ "git_pull_ff", desc = "Pull (ff-only)" }'';
+          };
         };
       };
     };

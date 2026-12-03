@@ -7,6 +7,9 @@
           on_show = lib.generators.mkLuaInline ''function() vim.cmd.stopinsert() end'';
           matcher.sort_empty = true;
           sort.fields = [ "file" "idx" ];
+          win.input.keys = {
+            C = lib.generators.mkLuaInline ''{ "git_commit", desc = "Commit" }'';
+          };
         };
       };
     };
