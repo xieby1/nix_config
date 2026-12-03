@@ -2,6 +2,7 @@
   inherit (lib.generators) mkLuaInline;
 in {
   imports = [
+    ./commit-message
     ./git
     ./insert_file_path.nix
   ];
