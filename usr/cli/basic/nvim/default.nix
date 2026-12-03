@@ -16,7 +16,8 @@ in {
       veryl-src = npinsed.tree-sitter-veryl;
       merman-src = npinsed.merman;
     })
-    ./nvim-config-local.nix
+    # TODO: remove
+    # ./nvim-config-local.nix
     ./leap-nvim.nix
     ./git-wip.nix
     ./rich-paste.nix
@@ -25,16 +26,19 @@ in {
     ./color-scheme.nix
     (lib.modules.importApply ./hbac-nvim.nix {src = npinsed.hbac;})
     ./winshift-nvim.nix
-    ./smartyank-nvim.nix
+    # TODO: remove
+    # ./smartyank-nvim.nix
     ./mini-nvim.nix
     ./vim-easy-align.nix
     ./close-windows.nix
     ./nvim-window-picker.nix
     # TODO: remove/replace vim-matchup, which make nvim very laggy when edit/view large markdown (1k sloc)
     # ./vim-matchup.nix
-    ./nvim-nav.nix
+    # TODO: remove, its functionality can be covered by outline-nvim
+    # ./nvim-nav.nix
     ./venn-nvim.nix
     ./snacks
+    # TODO: remove
     ./minuet-ai-nvim.nix
     ./auto-session.nix
     ./nvim-treesitter-context.nix
@@ -76,10 +80,12 @@ in {
     plugins = with pkgs.vimPlugins; [
       vim-fugitive
       vim-nix
-      vim-markdown-toc
+      # TODO: remove
+      # vim-markdown-toc
       vim-commentary
       vim-surround
-      otter-nvim
+      # TODO: remove
+      # otter-nvim
     ];
 
     #MC Vim config
