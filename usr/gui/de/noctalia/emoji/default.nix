@@ -4,6 +4,9 @@
 { iconCatalogs, ... }: {
   nixpkgs.overlays = [
     (final: prev: {
+      noctalia = prev.noctalia.overrideAttrs (old: {
+        patches = (old.patches or []) ++ [ ./fuzzy-search.patch ];
+      });
       noctalia-wrapped = prev.noctalia-wrapped.overrideAttrs (old: {
         nativeBuildInputs = (old.nativeBuildInputs or []) ++ [ final.makeWrapper ];
         # symlinkJoin has already folded postBuild into buildCommand at this point.
