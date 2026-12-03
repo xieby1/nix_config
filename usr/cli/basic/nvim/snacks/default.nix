@@ -4,6 +4,7 @@
     ./picker
     ./scroll.nix
     ./terminal.nix
+    ./lazygit.nix
   ];
   options = {
     my.nvim.snacks.setupArgs = lib.mkOption {
