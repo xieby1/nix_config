@@ -82,7 +82,6 @@ in {
       vim-nix
       # TODO: remove
       # vim-markdown-toc
-      vim-commentary
       vim-surround
       # TODO: remove
       # otter-nvim
