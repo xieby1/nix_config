@@ -1,0 +1,14 @@
+{ lib, ... }: {
+  my.nvim.snacks.setupArgs = {
+    picker = {
+      sources = {
+        git_status = {
+          # Normal mode as the default mode
+          on_show = lib.generators.mkLuaInline ''function() vim.cmd.stopinsert() end'';
+          matcher.sort_empty = true;
+          sort.fields = [ "file" "idx" ];
+        };
+      };
+    };
+  };
+}

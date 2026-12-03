@@ -149,12 +149,6 @@ in {
       layout = { preset = "my_vertical"; cycle = false; };
       # Per-source Config
       sources = {
-        git_status = {
-          # Normal mode as the default mode
-          on_show = mkLuaInline ''function() vim.cmd.stopinsert() end'';
-          matcher.sort_empty = true;
-          sort.fields = [ "file" "idx" ];
-        };
         # Snacks' LSP sources opt in to jump.reuse_win = true, which moves focus to
         # a window that already shows the target file instead of replacing the
         # current buffer. Keep jumps in the current window.
