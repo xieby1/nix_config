@@ -2,15 +2,7 @@
 # TODO: niri like buffer width/height adjust
 { pkgs, config, lib, ... }:let
   npinsed = import <npins> {input=./sources.json;};
-  my-neovim-unwrapped = pkgs.neovim-unwrapped.overrideAttrs (old: {
-    patches = old.patches ++ [
-      # [:terminal - enable folding #5682](https://github.com/neovim/neovim/issues/5682)
-      ./enable-folding-in-terminal.patch
-    ];
-  });
 in {
-  cachix_packages = [ my-neovim-unwrapped ];
-
   #MC Plugins with customizations:
   imports = [
     ./fold.nix
@@ -76,7 +68,6 @@ in {
     # With EDITOR=nvim, main is viins from startup,
     # so Forge's bindkey targets the right keymap immediately and survives.
     defaultEditor = true;
-    package = my-neovim-unwrapped;
     viAlias = true;
     vimAlias = true;
     vimdiffAlias = true;
