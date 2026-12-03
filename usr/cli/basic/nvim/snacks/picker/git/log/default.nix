@@ -61,7 +61,7 @@
       local function format(item, picker)
         local date = item.date
         if date:sub(1, 10) == os.date("%Y.%m.%d") then
-          date = date:sub(12)
+          date = string.rep(" ", 11) .. date:sub(12)
         end
         local coauthors = table.concat(item.coauthors or {}, ", ")
         local ret = {
