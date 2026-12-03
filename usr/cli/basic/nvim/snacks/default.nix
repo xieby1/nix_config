@@ -3,6 +3,7 @@
     ./image
     ./picker
     ./scroll.nix
+    ./terminal.nix
   ];
   options = {
     my.nvim.snacks.setupArgs = lib.mkOption {
