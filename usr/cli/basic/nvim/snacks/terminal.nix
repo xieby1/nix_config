@@ -2,9 +2,8 @@
   my.nvim.snacks.setupArgs = {
     styles = {
       terminal = {
-        # Match normal buffers: SnacksNormal/SnacksNormalNC link to NormalFloat,
-        # whose background may differ from Normal. Preserve Snacks' other highlights.
-        wo.winhighlight = "Normal:Normal,NormalNC:Normal,WinBar:SnacksWinBar,WinBarNC:SnacksWinBarNC,FloatTitle:SnacksTitle,FloatFooter:SnacksFooter,WinSeparator:SnacksWinSeparator";
+        # Ordinary terminal windows match ordinary buffers.
+        wo.winhighlight = "Normal:Normal,NormalNC:Normal";
       };
       terminal_current = {
         position = "current";
@@ -14,6 +13,8 @@
         width = 0; # full
         height = 0; # full
         border = "rounded";
+        # Match Sonokai's native Snacks picker appearance.
+        wo.winhighlight = "Normal:SnacksPicker,NormalNC:SnacksPicker,FloatBorder:SnacksPickerBorder,FloatTitle:SnacksPickerTitle,FloatFooter:SnacksPickerFooter";
       };
     };
   };
