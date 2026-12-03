@@ -25,16 +25,7 @@
           let str = indentation . startLineText . " …… " . endLineText . spaces
           return str
       endfunction
-      "" toggle foldmethod between manual and indent
       set foldmethod=indent
-      :function ToggleFoldmethod()
-      : if (&foldmethod == "manual")
-      :   set foldmethod=indent
-      : else
-      :   set foldmethod=manual
-      : endif
-      :endfunction
-      nnoremap <Leader>z :call ToggleFoldmethod()<CR>:echo &foldmethod<CR>
       "" Custom display for text when folding
       set foldtext=MyFoldText()
       """ Set the foldlevel to a high setting,
