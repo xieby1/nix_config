@@ -26,4 +26,10 @@
       });
     })
   ];
+
+  xdg.desktopEntries.noctalia-emo = {
+    name = "Noctalia Emo (icons, glyphs, symbols, characters)";
+    exec = ''noctalia msg panel-open launcher "/emo "'';
+    icon = "noctalia";
+  };
 }
