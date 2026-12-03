@@ -27,7 +27,6 @@ in {
     ./nvim-config-local.nix
     ./leap-nvim.nix
     ./git-wip.nix
-    ./terminal.nix
     ./rich-paste.nix
     (lib.modules.importApply ./outline-nvim.nix {src = npinsed.outline-treesitter-provider;})
     (lib.modules.importApply ./gitsigns {src = npinsed.gitsigns;})
