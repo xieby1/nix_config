@@ -1,4 +1,6 @@
 { iconCatalogs, ... }: {
+  my.nvim.snacks.setupArgs.picker.sources.icons.custom_sources.latex =
+    iconCatalogs.julia-latex-symbols-json;
   my.nvim.snacks.extraLuaConfig = /*lua*/ ''
     do
       -- Keep the built-in parsers: custom_sources expects a different JSON format.

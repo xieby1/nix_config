@@ -1,5 +1,11 @@
 {
   "pins": {
+    "julia-latex-symbols": {
+      "type": "Url",
+      "url": "https://raw.githubusercontent.com/JuliaLang/julia/5555946256c033aac717d2ca12e3aa94cd3de335/stdlib/REPL/src/latex_symbols.jl",
+      "unpack": false,
+      "hash": "sha256-vUKz8kR+g4elNEOp8tzwsDrMKzR1Shy5VWqCgg4DPfc="
+    },
     "nerd-fonts-glyphs": {
       "type": "Url",
       "url": "https://raw.githubusercontent.com/ryanoasis/nerd-fonts/adbd16ab7ca911eaca7ce3b0f2b7994207c7ecae/glyphnames.json",

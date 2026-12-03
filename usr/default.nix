@@ -25,6 +25,16 @@
     iconCatalogs = let pins = import <npins> { input = ./sources.json; }; in {
       nerd-fonts-glyphs = pins.nerd-fonts-glyphs.outPath;
       unicode-emoji = pins.unicode-emoji.outPath;
+      # Snacks requires JSON; Julia escapes TeX's leading backslash in its source.
+      julia-latex-symbols-json = let
+        parse = line: let match = builtins.match "^ *\"(\\\\\\\\[^\"]+)\" *=> *\"([^\"\\\\]+)\",.*$" line; in
+          if match == null then [] else [{
+            name = lib.removePrefix "\\" (builtins.elemAt match 0);
+            icon = builtins.elemAt match 1;
+            category = "Symbols";
+          }];
+      in builtins.toFile "julia-latex-symbols.json" (builtins.toJSON
+        (lib.unique (lib.concatMap parse (lib.splitString "\n" (builtins.readFile pins.julia-latex-symbols.outPath)))));
     };
     isNixOnDroid = (builtins.getEnv "USER") == "nix-on-droid";
   };

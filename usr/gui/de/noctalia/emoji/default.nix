@@ -11,6 +11,7 @@
           assets="$out/share/noctalia/assets"
           ${final.python3}/bin/python ${./merge.py} "$assets/emoji.json" \
             ${iconCatalogs.unicode-emoji} ${iconCatalogs.nerd-fonts-glyphs} \
+            ${iconCatalogs.julia-latex-symbols-json} \
             > "$assets/emoji.json.new"
           mv -f "$assets/emoji.json.new" "$assets/emoji.json"
 
