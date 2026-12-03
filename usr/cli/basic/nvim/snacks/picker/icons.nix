@@ -5,6 +5,10 @@
       local sources = require("snacks.picker.source.icons").sources
       sources.nerd_fonts.url = "${iconCatalogs.nerd-fonts-glyphs}"
       sources.emoji.url = "${iconCatalogs.unicode-emoji}"
+
+      vim.keymap.set({'n', 'i'}, '<a-i>', function() Snacks.picker.icons({
+        layout = { preset = "select" },
+      }) end)
     end
   '';
 }
