@@ -1,4 +1,4 @@
-{ config, lib, ... }: {
+{ lib, ... }: {
   nixpkgs.overlays = [(final: prev: {
     vimPlugins = prev.vimPlugins // {
       snacks-nvim = prev.vimPlugins.snacks-nvim.overrideAttrs (old: {
@@ -74,8 +74,6 @@
           { column(item.author, author_width), author_hl(item.author) },
           { " " },
           { column(coauthors, coauthor_width), author_hl(coauthors) },
-          { " " },
-          { item.graph, author_hl(item.author) },
           { item.refs, "GreenSign" },
           { " " },
         }
@@ -85,7 +83,6 @@
 
       for _, source in ipairs({ "git_log", "git_log_file", "git_log_line" }) do
         local opts = Snacks.config.picker.sources[source] or {}
-        opts.cmd = "${config.programs.git.package}/bin/git"
         opts.format = format
         Snacks.config.picker.sources[source] = opts
       end

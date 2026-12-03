@@ -20,7 +20,6 @@
   };
 in {
   imports = [
-    ./compact-graph
     ./gh.nix
     ./lazygit
   ];
@@ -31,6 +30,7 @@ in {
   ];
   programs.git = {
     enable = true;
+    package = pkgs.gitFull;
     settings = {
       core = {
         editor = "vim";

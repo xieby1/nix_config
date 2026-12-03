@@ -29,8 +29,8 @@ Rebind that before using the picker daily.
 
 ## Co-author display
 
-All three `git_log*` pickers read the compact `%(graph)` row, ref decorations and `Co-authored-by` trailers from the configured Git package.
-The shared formatter places the graph after the eight-character hash and before refs. Full names and refs are searchable.
+All three `git_log*` pickers use standard Git. Full author and co-author names and ref decorations are searchable.
+Use `Snacks.lazygit()` for the commit graph.
 
 ## Recommendation
 

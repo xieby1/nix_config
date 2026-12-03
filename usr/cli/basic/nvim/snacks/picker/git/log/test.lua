@@ -5,7 +5,7 @@ local repo = vim.fn.tempname()
 local result = assert(vim.env.SNACKS_GIT_LOG_RESULT)
 local current
 local system = vim.system
-local col = { hash = 1, date = 3, author = 5, coauthor = 7, graph = 9, refs = 10, subject = 12 }
+local col = { hash = 1, date = 3, author = 5, coauthor = 7, refs = 8, subject = 10 }
 
 local function git(...)
   local args = { 'git', '-C', repo, '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false' }
@@ -57,7 +57,7 @@ local function run()
     end, source .. ' finder')
     local items = current:items()
     assert(#items == (source == 'git_log_line' and 5 or 6), source .. ' count: ' .. #items)
-    local graph_start
+    if source == 'git_log' then assert(items[1].refs:find('HEAD', 1, true), 'missing HEAD decoration') end
     for _, item in ipairs(items) do
       local fixture = assert(expected[item.commit], item.commit)
       assert(item.msg == fixture[1] and item.author == fixture[2], 'field parsing')
@@ -70,9 +70,6 @@ local function run()
       end
       local chunks = current.opts.format(item, current)
       assert(chunks[col.hash][1] == item.commit:sub(1, 8), 'display hash')
-      assert((item.graph == '○' or item.graph == '◇…')
-        and chunks[col.graph][1] == item.graph, 'linear history graph')
-      assert(not item.text:find(item.graph, 1, true), 'search includes graph')
       assert(chunks[col.refs][1] == item.refs, 'ref placement')
       assert(item.pushed == nil and chunks[col.hash][2] == 'SnacksPickerGitCommit', 'no upstream must be unknown')
       assert(vim.fn.strdisplaywidth(chunks[col.date][1]) >= 16, 'date width')
@@ -80,11 +77,7 @@ local function run()
       assert(vim.fn.strdisplaywidth(chunks[col.coauthor][1]) == 4, 'co-author width')
       if #item.coauthors == 0 then assert(chunks[col.coauthor][1] == '    ', 'empty co-author column') end
       local prefix = ''
-      for i = 1, col.graph - 1 do prefix = prefix .. chunks[i][1] end
-      local offset = vim.fn.strdisplaywidth(prefix)
-      graph_start = graph_start or offset
-      assert(offset == graph_start, 'misaligned graph lanes')
-      prefix = prefix .. item.graph .. item.refs .. ' '
+      for i = 1, col.subject - 1 do prefix = prefix .. chunks[i][1] end
       local subject = require('snacks.picker.format').commit_message(item, current)
       Snacks.picker.highlight.fix_offset(subject, #prefix)
       assert(vim.deep_equal(vim.list_slice(chunks, col.subject), subject), 'subject highlighting')
@@ -227,19 +220,6 @@ local function run()
   wait(function() return exited ~= nil end, 'upstream query cancelled')
   assert(exited.code ~= 0 or exited.signal ~= 0, 'slow upstream query was not killed')
   vim.system = system
-
-  local base = git('rev-parse', 'HEAD')
-  local left = git('commit-tree', 'HEAD^{tree}', '-p', base, '-m', 'left')
-  local right = git('commit-tree', 'HEAD^{tree}', '-p', base, '-m', 'right')
-  local merge = git('commit-tree', 'HEAD^{tree}', '-p', left, '-p', right, '-m', 'merge')
-  git('checkout', '--detach', '-q', merge)
-  current = Snacks.picker.git_log({ cwd = repo })
-  wait(function() return #current:items() == 9 end, 'merge history')
-  local items = current:items()
-  for i, graph in ipairs({ '●─╮', '│ ○', '○─╯', '○' }) do
-    assert(items[i].graph == graph, 'merge row ' .. i .. ': ' .. items[i].graph)
-  end
-  assert(items[1].refs:find('HEAD', 1, true), 'missing HEAD decoration')
 end
 
 vim.schedule(function()
