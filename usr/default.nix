@@ -22,6 +22,10 @@
   ]
   ++ lib.optional enableGraphics ./gui;
   _module.args = {
+    iconCatalogs = let pins = import <npins> { input = ./sources.json; }; in {
+      nerd-fonts-glyphs = pins.nerd-fonts-glyphs.outPath;
+      unicode-emoji = pins.unicode-emoji.outPath;
+    };
     isNixOnDroid = (builtins.getEnv "USER") == "nix-on-droid";
   };
 }

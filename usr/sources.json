@@ -1,0 +1,17 @@
+{
+  "pins": {
+    "nerd-fonts-glyphs": {
+      "type": "Url",
+      "url": "https://raw.githubusercontent.com/ryanoasis/nerd-fonts/adbd16ab7ca911eaca7ce3b0f2b7994207c7ecae/glyphnames.json",
+      "unpack": false,
+      "hash": "sha256-0vpmFaOOtSdGLLcf8XqkSx1kU9Q37SY6uNW0WDk2aeg="
+    },
+    "unicode-emoji": {
+      "type": "Url",
+      "url": "https://raw.githubusercontent.com/muan/unicode-emoji-json/321f2ca82f8c635109da3c8e57494fe674e08747/data-by-emoji.json",
+      "unpack": false,
+      "hash": "sha256-Lr1E1cZkWbSKrbs0rSEWGFDabJt0A23OkJeyv62bLCM="
+    }
+  },
+  "version": 8
+}

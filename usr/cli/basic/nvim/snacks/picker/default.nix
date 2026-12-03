@@ -4,6 +4,7 @@ in {
   imports = [
     ./commit-message
     ./git
+    ./icons.nix
     ./insert_file_path.nix
   ];
   nixpkgs.overlays = [(final: prev: {
@@ -185,6 +186,8 @@ in {
       vim.keymap.set('n', '<space>p', function() Snacks.picker.pickers() end)
 
       vim.keymap.set('n', '<space>u', function() Snacks.picker.undo() end)
+
+      vim.keymap.set({'n', 'i'}, '<a-i>', function() Snacks.picker.icons() end)
     end
   '';
 }
