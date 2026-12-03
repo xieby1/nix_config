@@ -6,13 +6,8 @@
         # whose background may differ from Normal. Preserve Snacks' other highlights.
         wo.winhighlight = "Normal:Normal,NormalNC:Normal,WinBar:SnacksWinBar,WinBarNC:SnacksWinBarNC,FloatTitle:SnacksTitle,FloatFooter:SnacksFooter,WinSeparator:SnacksWinSeparator";
       };
-      terminal_top = {
-        position = "top";
-        # relative to the current window, not the whole editor
-        relative = "win";
-        height = 0.3;
-        border = "bottom";
-        stack = false;
+      terminal_current = {
+        position = "current";
       };
       terminal_float = {
         position = "float";
@@ -24,8 +19,9 @@
   };
   my.nvim.snacks.extraLuaConfig = /*lua*/ ''
     vim.keymap.set("n", "<leader>tt", function()
+      vim.cmd('horizontal new')
       Snacks.terminal(nil, {
-        win = { style = "terminal_top" },
+        win = { style = "terminal_current" },
       })
     end, { desc = "Terminal above current window" })
 
