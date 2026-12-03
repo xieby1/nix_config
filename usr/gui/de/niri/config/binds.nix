@@ -5,6 +5,7 @@
       "Ctrl+Alt+T".spawn = "ghostty";
       "Mod+D".spawn-sh = "noctalia msg panel-toggle launcher";
       "Mod+W".spawn-sh = "noctalia msg panel-open launcher '/win '";
+      "Mod+I".spawn-sh = "noctalia msg panel-open launcher '/emo '";
       "Mod+Alt+L".spawn-sh = "noctalia msg session lock";
       "Mod+N".spawn-sh = "noctalia msg panel-toggle control-center notifications";
       "Mod+C".spawn-sh = "noctalia msg panel-toggle control-center calendar";

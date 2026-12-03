@@ -1,0 +1,25 @@
+# Noctalia's /emo launcher reads a single bundled emoji.json.
+# Extend it with the same pinned emoji and Nerd Font catalogs as Snacks,
+# keeping Noctalia's original emoji order, categories, and search keywords.
+{ iconCatalogs, ... }: {
+  nixpkgs.overlays = [
+    (final: prev: {
+      noctalia-wrapped = prev.noctalia-wrapped.overrideAttrs (old: {
+        nativeBuildInputs = (old.nativeBuildInputs or []) ++ [ final.makeWrapper ];
+        # symlinkJoin has already folded postBuild into buildCommand at this point.
+        buildCommand = old.buildCommand + ''
+          assets="$out/share/noctalia/assets"
+          ${final.python3}/bin/python ${./merge.py} "$assets/emoji.json" \
+            ${iconCatalogs.unicode-emoji} ${iconCatalogs.nerd-fonts-glyphs} \
+            > "$assets/emoji.json.new"
+          mv -f "$assets/emoji.json.new" "$assets/emoji.json"
+
+          # Noctalia resolves /proc/self/exe, not the symlink used to launch it.
+          rm "$out/bin/noctalia"
+          makeWrapper ${final.noctalia}/bin/noctalia "$out/bin/noctalia" \
+            --set NOCTALIA_ASSETS_DIR "$assets"
+        '';
+      });
+    })
+  ];
+}
