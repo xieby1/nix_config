@@ -1,7 +1,6 @@
 { lib, ... }: {
   imports = [
     ./log
-    ./restore.nix
     ./status.nix
   ];
   my.nvim.snacks.setupArgs.picker = {
