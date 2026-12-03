@@ -1,4 +1,4 @@
-{ ai, ... }: {
+{ ai, config, ... }: {
   imports = [
     (import ./models-dev-to-custom-provider ai.jw2-openai)
     (import ./models-dev-to-custom-provider ai.jw2-kimi)
@@ -21,7 +21,7 @@
   home.file = {
     ".pi/agent/extensions/jw2-sub2api-pi-codex".source =
       if builtins.pathExists ~/Gist/Vault/AI/jw2/sub2api-pi-codex then
-        ~/Gist/Vault/AI/jw2/sub2api-pi-codex
+        config.lib.file.mkOutOfStoreSymlink ~/Gist/Vault/AI/jw2/sub2api-pi-codex
       else null;
   };
 }
