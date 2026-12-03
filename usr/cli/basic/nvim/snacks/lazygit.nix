@@ -1,5 +1,11 @@
 { ... }: {
   my.nvim.snacks.setupArgs = {
+    styles = {
+      lazygit = {
+        width = 0; # full
+        height = 0; # full
+      };
+    };
     lazygit.config.os = {
       # From the file list, quit LazyGit and open the file in the current window instead of a new tab.
       edit = ''nvim --server "$NVIM" --remote-send "q" && nvim --server "$NVIM" --remote {{filename}}'';
@@ -7,4 +13,8 @@
       editAtLine = ''nvim --server "$NVIM" --remote-send "q" && nvim --server "$NVIM" --remote {{filename}} && nvim --server "$NVIM" --remote-send ":{{line}}<CR>"'';
     };
   };
+  my.nvim.snacks.extraLuaConfig = /*lua*/ ''
+    vim.keymap.set('n', '<leader>l', function() Snacks.lazygit() end)
+    vim.keymap.set('n', '<leader>L', function() Snacks.lazygit.log_file() end)
+  '';
 }
