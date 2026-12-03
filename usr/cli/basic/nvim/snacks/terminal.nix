@@ -7,6 +7,7 @@
       };
       terminal_current = {
         position = "current";
+        wo.winbar = "";
       };
       terminal_float = {
         position = "float";
