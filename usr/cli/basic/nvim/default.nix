@@ -28,7 +28,7 @@ in {
     ./winshift-nvim.nix
     # TODO: remove
     # ./smartyank-nvim.nix
-    ./mini-nvim.nix
+    ./mini
     ./vim-easy-align.nix
     ./close-windows.nix
     ./nvim-window-picker.nix
