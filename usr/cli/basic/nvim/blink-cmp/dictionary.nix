@@ -5,7 +5,7 @@
   config.my.nvim.blink-cmp.setupArgs = {
     sources = {
       # A large order makes dictionary last source
-      default = lib.mkOrder (1000 * 1000) [ "dictionary" ];
+      default = [ "dictionary" ];
       providers = {
         # Unlike blink-cmp-dat-word, blink-cmp-dictionary handles capitalization.
         dictionary = {
