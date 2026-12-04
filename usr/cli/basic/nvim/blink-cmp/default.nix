@@ -18,10 +18,9 @@
   };
   imports = [
     ./match-alphabet-only.nix
+    ./dictionary.nix
   ];
-  config.programs.neovim.plugins = [
-  pkgs.vimPlugins.blink-cmp-dictionary
-  {
+  config.programs.neovim.plugins = [{
     plugin = pkgs.vimPlugins.blink-cmp;
     type = "lua";
     config = /*lua*/ ''
@@ -68,7 +67,7 @@
       list.selection.preselect = false;
     };
     sources = {
-      default = ["lsp" "path" "cwd_path" "buffer" "snippets" "minuet" "dictionary"];
+      default = ["lsp" "path" "cwd_path" "buffer" "snippets" "minuet"];
       providers = {
         # The default { 'buffer' } only shows buffer completions when LSP returns no items.
         # Clear the fallback list so buffer completions always participate.
@@ -112,21 +111,6 @@
           # Should match minuet.config.request_timeout (seconds) * 1000.
           timeout_ms = 3000;
           score_offset = -1;
-        };
-        # Unlike blink-cmp-dat-word, blink-cmp-dictionary handles capitalization.
-        dictionary = {
-          name = "dict";
-          module = "blink-cmp-dictionary";
-          min_keyword_length = 3;
-          score_offset = -4; # Lower priority than buffer's -3.
-          opts = {
-            # TODO: remove words shorter than 3 characters.
-            dictionary_files = [ "${pkgs.fetchurl {
-              url = "https://github.com/dwyl/english-words/raw/8179fe68775df3f553ef19520db065228e65d1d3/words_alpha.txt";
-              sha256 = "sha256-PtDJRhDYvPfBG7tJxWqknHI00ytmgk35H1VBaeVy2kg=";
-            }}" ];
-            dictionary_directories = [(mkLuaInline "vim.fn.expand('~/Gist/dicts/blink-cmp')")];
-          };
         };
       };
     };
