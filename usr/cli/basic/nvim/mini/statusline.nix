@@ -13,8 +13,8 @@
             local severity = vim.diagnostic.severity
             local sections = {}
             for _, item in ipairs({
-              { severity.ERROR, '%#DiagnosticError#%#StatusLine#' },
-              { severity.WARN, '%#DiagnosticWarn#%#StatusLine#' },
+              { severity.ERROR, '%#DiagnosticError#%*' },
+              { severity.WARN, '%#DiagnosticWarn#%*' },
             }) do
               local count = counts[item[1]] or 0
               if count > 0 then table.insert(sections, item[2] .. count) end
