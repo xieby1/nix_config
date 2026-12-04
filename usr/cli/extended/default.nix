@@ -33,7 +33,6 @@ in
 
   home.packages = with pkgs; [
     # tools
-    parallel
     comma
     python3Packages.qrcode
     ## archive
@@ -41,7 +40,6 @@ in
     ## manage
     (import (import <npins> {input=../server/sources.json;}).circle {inherit pkgs;})
     # htop search in intuitive
-    btop
     witr
     nix-tree
     ## text
@@ -54,8 +52,6 @@ in
     clipboard-jh
     ## compile
     gnumake
-    makefile2graph
-    remake
     ## draw
     graphviz
     ## - Pros
@@ -65,8 +61,6 @@ in
     ##   - Cannot control the flowchart rank by edge.
     ##     e.g. a <-- b is same as b --> a. Thus, the layout is fragile.
     mermaid-cli
-    figlet
-    nyancat
     d2
     ## file system
     file
@@ -74,21 +68,10 @@ in
     tree
     ## network
     wget
-    axel
-    bind.dnsutils # nslookup
-    netcat
-    nload
-    nmap
-    nethogs
-    browser-sync
     ## x11
     xdotool
 
     # programming
-    inotify-tools
-    clang-tools
-    cmake
-    capstone
     scc
     ## https://stackoverflow.com/questions/40165650/how-to-list-all-files-tracked-by-git-excluding-submodules
     (writeShellScriptBin "scc-git" "${scc}/bin/scc $(git grep --cached -l '')")
@@ -98,24 +81,9 @@ in
       pydot
       networkx
     ]))
-    ## c
-    (lib.setPrio # make bintools less prior
-      (bintools-unwrapped.meta.priority + 1)
-      bintools-unwrapped
-    )
-    (if builtins.currentSystem == "x86_64-linux"
-      then gcc_multi
-      else gcc
-    )
     ### docs
     stdmanpages
     man-pages
-    #gccStdenv
-    bear
-    ## xml
-    libxml2
-    ## bash
-    bc
     ## nix
     nixos-option
     nix-output-monitor
