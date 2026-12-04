@@ -7,7 +7,9 @@
 
     ./sidebery.nix
     ./darkreader.nix
-    ./zeroomega.nix
+    # TODO: remove zeroomega as it often cannot route traffic correctly based on gfw rules
+    #       while mihomo can route based on rules very well today.
+    # ./zeroomega.nix
     (import ./smart-toc.nix "xieby1")
     ./vimium.nix
     ./chrome-mask.nix
