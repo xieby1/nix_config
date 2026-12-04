@@ -3,6 +3,7 @@
     ./config
     ./win_align.nix
     ./focus-shrink
+    ./shm-sharing
   ];
   wayland.windowManager.niri.enable = true;
   cachix_packages = [ config.wayland.windowManager.niri.package ];
