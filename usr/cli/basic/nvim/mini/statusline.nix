@@ -3,7 +3,7 @@
     local mini_statusline = function()
       return (MiniStatusline.combine_groups({
         { strings = {
-          MiniStatusline.section_filename({ trunc_width = 70 }),
+          "%<%{expand('%:p:.')}%h%w%m%r",
           MiniStatusline.section_git({}),
           MiniStatusline.section_diff({}),
           ( function()
