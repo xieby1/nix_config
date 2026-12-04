@@ -1,5 +1,4 @@
 { enableExtendedCLI }: # local args
-# TODO: niri like buffer width/height adjust
 { pkgs, config, lib, ... }:let
   npinsed = import <npins> {input=./sources.json;};
 in {
@@ -27,6 +26,7 @@ in {
     ./mini
     ./vim-easy-align.nix
     ./close-windows.nix
+    ./resize-windows.nix
     ./nvim-window-picker.nix
     ./venn-nvim.nix
     ./snacks
