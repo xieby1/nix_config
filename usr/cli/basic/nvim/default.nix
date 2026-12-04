@@ -46,7 +46,6 @@ in {
     ./treesitter-injections
     ./lz-n
     ./todo-comments.nix
-    ./lualine.nix
     ./conform.nix
   ] ++ lib.optionals enableExtendedCLI [
     ./markdown-preview.nix

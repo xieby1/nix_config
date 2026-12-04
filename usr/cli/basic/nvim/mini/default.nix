@@ -8,6 +8,7 @@
 { pkgs, ... }: {
   imports = [
     ./surround.nix
+    ./statusline.nix
   ];
   programs.neovim = {
     plugins = [{
