@@ -13,7 +13,6 @@ in
     ./gdb.nix
     ./fzf.nix
     ./tldr.nix
-    ./zellij.nix
 
     ./extra.nix
   ] ++ [{ # functions & attrs

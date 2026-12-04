@@ -1,4 +1,9 @@
-#MC # tmux
+# Comparison:
+# - zellij
+#   - Cons:
+#     - does not support kitty image protocol.
+#     - does not auto naming tab
+#     - 1k+ open issues on github
 { config, pkgs, stdenv, lib, ... }: {
   home.packages = [pkgs.tmux];
   #MC ## bash config for tmux
