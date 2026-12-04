@@ -26,7 +26,6 @@ in {
     ./mini
     ./vim-easy-align.nix
     ./windows
-    ./nvim-window-picker.nix
     ./venn-nvim.nix
     ./snacks
     ./which-key.nix
