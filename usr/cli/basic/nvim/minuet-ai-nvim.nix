@@ -36,4 +36,22 @@
       update_minuet_statusline()
     '';
   }];
+  my.nvim.blink-cmp.setupArgs = {
+    keymap = {
+      "<A-a>" = lib.generators.mkLuaInline "require('minuet').make_blink_map()";
+    };
+    sources = {
+      default = [ "minuet" ];
+      providers = {
+        minuet = {
+          name = "minuet";
+          module = "minuet.blink";
+          async = true;
+          # Should match minuet.config.request_timeout (seconds) * 1000.
+          timeout_ms = 3000;
+          score_offset = -1;
+        };
+      };
+    };
+  };
 }

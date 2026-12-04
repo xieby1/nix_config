@@ -48,7 +48,6 @@
       "<A-8>" = acceptIndex 8;
       "<A-9>" = acceptIndex 9;
       "<A-0>" = acceptIndex 10;
-      "<A-a>" = mkLuaInline "require('minuet').make_blink_map()";
     };
     completion = {
       documentation.auto_show = true;
@@ -67,7 +66,7 @@
       list.selection.preselect = false;
     };
     sources = {
-      default = ["lsp" "path" "cwd_path" "buffer" "snippets" "minuet"];
+      default = ["lsp" "path" "cwd_path" "buffer" "snippets"];
       providers = {
         # The default { 'buffer' } only shows buffer completions when LSP returns no items.
         # Clear the fallback list so buffer completions always participate.
@@ -104,14 +103,6 @@
             -- :filter(function(buf) return vim.bo[buf].buftype ~= 'nofile' end)
             :totable()
         end'';
-        minuet = {
-          name = "minuet";
-          module = "minuet.blink";
-          async = true;
-          # Should match minuet.config.request_timeout (seconds) * 1000.
-          timeout_ms = 3000;
-          score_offset = -1;
-        };
       };
     };
     cmdline = {
