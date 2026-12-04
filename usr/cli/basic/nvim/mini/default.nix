@@ -5,7 +5,10 @@
 #MC indent-blankline.nvim is too complex.
 #MC However, it does not support basic functionality like highlight current indentation
 #MC See: https://github.com/lukas-reineke/indent-blankline.nvim/issues/649
-{ pkgs, lib, ... }: {
+{ pkgs, ... }: {
+  imports = [
+    ./surround.nix
+  ];
   programs.neovim = {
     plugins = [{
       plugin = pkgs.vimPlugins.mini-nvim;
@@ -25,23 +28,7 @@
         -- require('mini.animate').setup()
 
         require('mini.icons').setup()
-
-        require('mini.surround').setup({
-          mappings = {
-            add = '<a-s>a',
-            delete = '<a-s>d',
-            find = '<a-s>f',
-            find_left = '<a-s>F',
-            highlight = '<a-s>h',
-            replace = '<a-s>r',
-          },
-        })
       '';
     }];
-  };
-  my.nvim.which-key.setupArgs = {
-    triggers = [
-      (lib.generators.mkLuaInline /*lua*/''{"<a-s>", mode = {"n", "v", "i"}}'')
-    ];
   };
 }
