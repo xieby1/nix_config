@@ -22,7 +22,6 @@ in {
     (lib.modules.importApply ./gitsigns {src = npinsed.gitsigns;})
     ./color-scheme.nix
     (lib.modules.importApply ./hbac-nvim.nix {src = npinsed.hbac;})
-    ./winshift-nvim.nix
     ./mini
     ./vim-easy-align.nix
     ./windows

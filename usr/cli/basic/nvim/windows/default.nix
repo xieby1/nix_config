@@ -4,5 +4,6 @@
     ./navigation.nix
     ./resize.nix
     ./picker.nix
+    ./move.nix
   ];
 }
