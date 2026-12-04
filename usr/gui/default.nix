@@ -5,13 +5,10 @@
     ./xdot.nix
     ./firefox
     ./warpd.nix
-    ./rustdesk.nix
     ./terminal
     ./fonts.nix
     ./cheatsheet_edit.nix
-    ./xcolor.nix
     ./drawio.nix
-    ./flameshot.nix
     ./fcitx5
     ./de
     ./low-battery-notify.nix
@@ -61,13 +58,8 @@
     libreoffice
     # pi-attachments reads copied files via wl-paste on Wayland
     wl-clipboard
-    # draw
-    #aseprite-unfree
-    inkscape
-    gimp
     # viewer
     evince
-    gnome-characters
     nautilus
     loupe
     gnome-calculator
@@ -77,7 +69,5 @@
     obsidian
   ] ++ [
     keepassxc
-    # entertainment
-    antimicrox
   ];
 }
