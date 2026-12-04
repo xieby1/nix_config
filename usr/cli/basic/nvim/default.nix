@@ -26,6 +26,7 @@ in {
     ./mini
     ./vim-easy-align.nix
     ./close-windows.nix
+    ./window-navigation.nix
     ./resize-windows.nix
     ./nvim-window-picker.nix
     ./venn-nvim.nix
@@ -144,29 +145,6 @@ in {
       cnoremap <expr> <Down>  pumvisible() ? "\<Right>" : "\<Down>"
       cnoremap <expr> <Left>  pumvisible() ? "\<Up>"    : "\<Left>"
       cnoremap <expr> <Right> pumvisible() ? "\<Down>"  : "\<Right>"
-
-      " prevent resizing other windows when splitting/closing a window
-      set noequalalways
-      nnoremap <C-W><C-Left>  <C-W><Left>
-      nnoremap <C-W><C-Right> <C-W><Right>
-      nnoremap <C-W><C-Up>    <C-W><Up>
-      nnoremap <C-W><C-Down>  <C-W><Down>
-      nnoremap <A-Left>  <C-W><Left>
-      nnoremap <A-Right> <C-W><Right>
-      nnoremap <A-Up>    <C-W><Up>
-      nnoremap <A-Down>  <C-W><Down>
-      nnoremap <A-S-Left>  <Cmd>aboveleft vsplit<CR>
-      nnoremap <A-S-Right> <Cmd>belowright vsplit<CR>
-      nnoremap <A-S-Up>    <Cmd>aboveleft split<CR>
-      nnoremap <A-S-Down>  <Cmd>belowright split<CR>
-
-      " Browsers reserve Ctrl-W (closes the tab) in web terminals/SSH-in-browser,
-      " so window commands are unreachable there. Add a parallel prefix whose keys
-      " the browser does not grab; it expands to <C-w>.
-      " MUST be `nmap` (recursive), not `nnoremap`: with noremap the key typed after
-      " the expansion skips mapping lookup, so it reaches only built-in <C-w>v/s but
-      " NOT plugin/user <C-w>x maps (nvim-window-picker <C-w>j, winshift <C-W>m).
-      nmap <leader>w <C-w>
     '';
   };
 
