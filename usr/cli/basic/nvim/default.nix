@@ -38,6 +38,7 @@ in {
     # ./nvim-nav.nix
     ./venn-nvim.nix
     ./snacks
+    ./which-key.nix
     # TODO: remove
     ./minuet-ai-nvim.nix
     ./auto-session.nix
