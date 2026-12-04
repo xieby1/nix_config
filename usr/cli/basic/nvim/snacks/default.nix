@@ -9,7 +9,7 @@
   options = {
     my.nvim.snacks.setupArgs = lib.mkOption {
       default = {};
-      type = lib.types.attrsOf lib.types.anything;
+      type = (pkgs.formats.lua {}).type;
     };
     my.nvim.snacks.extraLuaConfig = lib.mkOption {
       default = "";

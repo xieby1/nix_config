@@ -2,7 +2,7 @@
   options = {
     my.nvim.which-key.setupArgs = lib.mkOption {
       default = {};
-      type = lib.types.attrsOf lib.types.anything;
+      type = (pkgs.formats.lua {}).type;
     };
     my.nvim.which-key.extraLuaConfig = lib.mkOption {
       default = "";
