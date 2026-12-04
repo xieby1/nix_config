@@ -151,6 +151,10 @@ in {
       nnoremap <C-W><C-Right> <C-W><Right>
       nnoremap <C-W><C-Up>    <C-W><Up>
       nnoremap <C-W><C-Down>  <C-W><Down>
+      nnoremap <A-Left>  <C-W><Left>
+      nnoremap <A-Right> <C-W><Right>
+      nnoremap <A-Up>    <C-W><Up>
+      nnoremap <A-Down>  <C-W><Down>
 
       " Browsers reserve Ctrl-W (closes the tab) in web terminals/SSH-in-browser,
       " so window commands are unreachable there. Add a parallel prefix whose keys
