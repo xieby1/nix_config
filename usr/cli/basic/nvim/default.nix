@@ -40,7 +40,7 @@ in {
     ./snacks
     ./which-key.nix
     # TODO: remove
-    ./minuet-ai-nvim.nix
+    # ./minuet-ai-nvim.nix
     ./auto-session.nix
     ./nvim-treesitter-context.nix
     ./treesitter-injections
