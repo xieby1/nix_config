@@ -25,9 +25,7 @@ in {
     ./winshift-nvim.nix
     ./mini
     ./vim-easy-align.nix
-    ./close-windows.nix
-    ./window-navigation.nix
-    ./resize-windows.nix
+    ./windows
     ./nvim-window-picker.nix
     ./venn-nvim.nix
     ./snacks
