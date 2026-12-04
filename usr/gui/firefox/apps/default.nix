@@ -1,24 +1,24 @@
-#MC # firefox-apps
-#MC
-#MC ## Comparison of chromium-based browsers and firefox
-#MC
-#MC * list windows: `wmctrl -l`
-#MC * list windows properties: `xprop -name <WIN_NAME> [PROP]`
-#MC
-#MC second instance of chrome ignores `--class`
-#MC * bing: chrome wm_class new instance
-#MC   * https://superuser.com/questions/1457060/how-can-you-start-two-chrome-windows-with-different-wm-class-attributes
-#MC     * https://issues.chromium.org/issues/40172351
-#MC     * 目前看来最好的方法：--user-data-dir
-#MC     * firefox类似，用不同的profile
-#MC
-#MC https://superuser.com/questions/1770285/custom-firefox-profiles-with-different-wm-class-and-icons
-#MC
-#MC set WM_CLASS
-#MC * https://stackoverflow.com/questions/36650865/set-wm-class-with-wnck-xprop-or-something-else
-#MC 能正常设置kitty的WM_CLASS，但是为什么chrome不行？
-#MC
-#MC 所以选择firefox！
+# # firefox-apps
+#
+# ## Comparison of chromium-based browsers and firefox
+#
+# * list windows: `wmctrl -l`
+# * list windows properties: `xprop -name <WIN_NAME> [PROP]`
+#
+# second instance of chrome ignores `--class`
+# * bing: chrome wm_class new instance
+#   * https://superuser.com/questions/1457060/how-can-you-start-two-chrome-windows-with-different-wm-class-attributes
+#     * https://issues.chromium.org/issues/40172351
+#     * 目前看来最好的方法：--user-data-dir
+#     * firefox类似，用不同的profile
+#
+# https://superuser.com/questions/1770285/custom-firefox-profiles-with-different-wm-class-and-icons
+#
+# set WM_CLASS
+# * https://stackoverflow.com/questions/36650865/set-wm-class-with-wnck-xprop-or-something-else
+# 能正常设置kitty的WM_CLASS，但是为什么chrome不行？
+#
+# 所以选择firefox！
 { config, pkgs, ... }: {
   imports = [
     ./module.nix
@@ -90,24 +90,6 @@
       icon = "${metacubexd}/pwa-192x192.png";
     };
   }){
-    name = "ai";
-    url = "https://web.chatboxai.app";
-    desktopEntryExtras = {
-      name = "AI Chatbox";
-    };
-  }{
-    name = "deepseek";
-    url = "https://chat.deepseek.com";
-    desktopEntryExtras = {
-      name = "DeepSeek";
-    };
-  }{
-    name = "doubao";
-    url = "https://www.doubao.com/chat";
-    desktopEntryExtras = {
-      name = "豆包";
-    };
-  }{
     name = "spotify";
     url = "https://open.spotify.com/search";
     desktopEntryExtras = {
