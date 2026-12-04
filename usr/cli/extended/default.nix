@@ -13,8 +13,6 @@ in
     ./gdb.nix
     ./fzf.nix
     ./tldr.nix
-
-    ./extra.nix
   ] ++ [{ # functions & attrs
     home.packages = [pkgs.nix-index];
     home.file.nix_index_database = {
@@ -47,6 +45,8 @@ in
     witr
     nix-tree
     ## text
+    ### pdfcrop
+    (texliveMinimal.withPackages (p: [p.pdfcrop]))
     pandoc
     poppler-utils # pdftotext
     pdfgrep
@@ -125,6 +125,8 @@ in
     sysconfig.system.build.manual.nixos-configuration-reference-manpage
     nurl
     npins
+    # runXonY
+    qemu
   ];
 
   programs.eza.enable = true;
@@ -171,4 +173,6 @@ in
     target = ".config/npins/nur";
     source = pkgs.npinsed.nur;
   };
+
+  services.podman.enable = true;
 }
