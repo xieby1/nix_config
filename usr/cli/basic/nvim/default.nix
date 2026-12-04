@@ -6,7 +6,7 @@ in {
   #MC Plugins with customizations:
   imports = [
     ./fold.nix
-    ./blink-cmp.nix
+    ./blink-cmp
     (lib.modules.importApply ./vim-mark {
       mark-src = npinsed.vim-mark;
       ingo-src = npinsed.vim-ingo-library;
