@@ -1,9 +1,6 @@
-{ pkgs, ... }: let
-  mihomo-tui = pkgs.callPackage ./package.nix {};
-in {
+{ pkgs, ... }: {
   home.packages = [
-    pkgs.mihomo
-    mihomo-tui
+    pkgs.mihomo-tui
     (let
       class = "cn.xieby1.mihomo-tui";
     in pkgs.makeDesktopItem {
@@ -14,9 +11,6 @@ in {
       icon = pkgs.mihomo.src + /Meta.png;
       startupWMClass = class;
     })
-  ];
-  cachix_packages = [
-    mihomo-tui
   ];
   yq-merge.".config/mihomo-tui/config.yaml" = {
     generator = builtins.toJSON;
