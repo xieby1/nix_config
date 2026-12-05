@@ -21,7 +21,7 @@
           # Noctalia resolves /proc/self/exe, not the symlink used to launch it.
           rm "$out/bin/noctalia"
           makeWrapper ${final.noctalia}/bin/noctalia "$out/bin/noctalia" \
-            --set NOCTALIA_ASSETS_DIR "$assets"
+            --set NOCTALIA_APP_ASSETS_DIR "$assets"
         '';
       });
     })
