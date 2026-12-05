@@ -1,4 +1,6 @@
-{ pkgs, lib, ... }: {
+{ pkgs, lib, config, ... }: {
+  home.packages = [ pkgs.angrr ];
+
   home.file.".config/angrr/config.toml".source = let
     example-config_toml = pkgs.runCommand "angrr-example-config.toml" {} ''
       ${pkgs.angrr}/bin/angrr example-config > $out
@@ -17,4 +19,27 @@
     };
     config_toml = (pkgs.formats.toml {}).generate "config.toml" config;
   in config_toml;
+
+  systemd.user.services.angrr = {
+    Unit.Description = "Auto Nix GC root retention";
+    Service = {
+      Type = "oneshot";
+      ExecStart = lib.escapeShellArgs [
+        "${pkgs.angrr}/bin/angrr"
+        "--config"
+        "${config.home.homeDirectory}/.config/angrr/config.toml"
+        "run"
+        "--no-prompt"
+      ];
+    };
+  };
+
+  systemd.user.timers.angrr = {
+    Unit.Description = "Clean stale Nix GC roots weekly";
+    Timer = {
+      OnCalendar = "weekly";
+      Persistent = true;
+    };
+    Install.WantedBy = [ "timers.target" ];
+  };
 }
