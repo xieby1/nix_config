@@ -9,9 +9,9 @@
       },
       "branch": "master",
       "submodules": false,
-      "revision": "4d7065ba0805a821a14d9830fc8fcf260c718189",
-      "url": "https://github.com/NixOS/nixpkgs/archive/4d7065ba0805a821a14d9830fc8fcf260c718189.tar.gz",
-      "hash": "sha256-MzRDGQ3Cdj9CYE6iuQS5HIitNYfXF6QPfStyfFFRhyo="
+      "revision": "25a31267023faa5a7c78716a8c6b8ba474a2cad0",
+      "url": "https://github.com/NixOS/nixpkgs/archive/25a31267023faa5a7c78716a8c6b8ba474a2cad0.tar.gz",
+      "hash": "sha256-Gf4mKFmXrneAOTkplfJJQqsc0l7DwwaYZRLkuc6NFvM="
     },
     "pi-context-view": {
       "type": "GitRelease",
@@ -38,9 +38,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "1d47daee818c24c0ed5266780edb5dedcd932226",
-      "url": "https://github.com/bacnh85/pi-extensions/archive/1d47daee818c24c0ed5266780edb5dedcd932226.tar.gz",
-      "hash": "sha256-0t68B6SoCslCMwPWJQ94HVHmv+AKbUcvw4njVTBzplI="
+      "revision": "d36c6ace11d5969577c6d014e2d52ad97c51a4e4",
+      "url": "https://github.com/bacnh85/pi-extensions/archive/d36c6ace11d5969577c6d014e2d52ad97c51a4e4.tar.gz",
+      "hash": "sha256-Tzf4TVS/gAmRvQEPK7beQYhaAoJZOz5voDyYHvDMfWE="
     },
     "pi-hermes-memory": {
       "type": "Git",
@@ -176,10 +176,10 @@
       "version_upper_bound": null,
       "release_prefix": null,
       "submodules": false,
-      "version": "v1.202611.6",
-      "revision": "d2216cb4bd67e59c9a18716064f793ef8416e5a0",
-      "url": "https://api.github.com/repos/jmfederico/pi-web/tarball/refs/tags/v1.202611.6",
-      "hash": "sha256-nOiJCdDpcVs/eRpBCqZaPbHxWv6HrfdT1gMKOAlj754="
+      "version": "v1.202612.1",
+      "revision": "52ee97472fb032bb0317207473c7516900471544",
+      "url": "https://api.github.com/repos/jmfederico/pi-web/tarball/refs/tags/v1.202612.1",
+      "hash": "sha256-5BMGaCf6tybIOiPDE97umtnraX5sCvb12w6BZ8UPkM4="
     },
     "pi-web-access": {
       "type": "GitRelease",
@@ -219,9 +219,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "f03d396d866d8bf1dbee68b0f8659a299d554b96",
-      "url": "https://github.com/shelken/pi-extensions/archive/f03d396d866d8bf1dbee68b0f8659a299d554b96.tar.gz",
-      "hash": "sha256-u88pa9nwn6okhp97bZqnRTWRmBlsBldZXZ8VBsThfPc="
+      "revision": "1f0f3d53b884392948cda99366c2a2a0f7bd13e2",
+      "url": "https://github.com/shelken/pi-extensions/archive/1f0f3d53b884392948cda99366c2a2a0f7bd13e2.tar.gz",
+      "hash": "sha256-yR6A28nOHqxZWn9RJqg3oe6B+thuSkj5Ewz0yJXRrk8="
     }
   },
   "version": 8

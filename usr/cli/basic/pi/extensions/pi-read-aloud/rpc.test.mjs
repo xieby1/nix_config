@@ -66,7 +66,9 @@ test('actual Pi RPC commands, session replacement and stdin shutdown reap speech
   proc.stdin.end();
   assert.equal(await exited, 0);
   for (const pid of descendants) await assert.rejects(readFile(`/proc/${pid}/stat`), { code: 'ENOENT' });
-  assert.equal(client.getStderr(), '');
+  // Pi 1.8 reports the intentionally empty test model catalog on stderr.
+  const noModelsWarning = `Warning: No models available. Use /login to log into a provider via OAuth or API key. See:\n  ${PI_ROOT}/docs/providers.md\n  ${PI_ROOT}/docs/models.md\n`;
+  assert.equal(client.getStderr().replace(noModelsWarning, ''), '');
   for (const line of Buffer.concat(stdout).toString('utf8').trim().split('\n')) JSON.parse(line);
   assert.match(await readFile(join(agent, 'read-aloud.log'), 'utf8'), /Unknown token/);
   assert(!events.some(event => event.type === 'agent_start'), 'Speech commands must not start an LLM run');
