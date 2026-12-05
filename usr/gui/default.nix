@@ -66,7 +66,6 @@
     surfer
   ] ++ [
     vlc
-    obsidian
   ] ++ [
     keepassxc
   ];
