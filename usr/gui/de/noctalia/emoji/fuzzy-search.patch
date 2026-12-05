@@ -1,0 +1,100 @@
+--- a/src/launcher/emoji_provider.cpp
++++ b/src/launcher/emoji_provider.cpp
+@@ -2,6 +2,7 @@
+ 
+ #include "core/files/resource_paths.h"
+ #include "i18n/i18n.h"
++#include "launcher/fuzzy_match.h"
+ #include "shell/wayland/clipboard_service.h"
+ #include "util/string_utils.h"
+ 
+@@ -118,7 +119,7 @@
+ std::vector<LauncherResult> EmojiProvider::query(std::string_view text) const {
+   ensureLoaded();
+ 
+-  const auto makeResult = [](const EmojiEntry& e, int score) {
++  const auto makeResult = [](const EmojiEntry& e, double score) {
+     LauncherResult r;
+     r.id = "emoji-" + e.emoji;
+     r.title = e.name;
+@@ -142,7 +143,7 @@
+   const std::uint32_t queryCodepoint = parseCodepointQuery(query);
+ 
+   struct ScoredEntry {
+-    int score;
++    double score;
+     std::size_t index;
+   };
+ 
+@@ -150,38 +151,19 @@
+ 
+   for (std::size_t i = 0; i < m_entries.size(); ++i) {
+     const auto& e = m_entries[i];
+-    int bestScore = 0;
+-
+-    // Exact name match
+-    if (e.nameLower == query) {
+-      bestScore = 1000;
++    double bestScore = FuzzyMatch::score(query, e.nameLower) * 5.0;
++    if (FuzzyMatch::isMatch(bestScore) && e.nameLower.starts_with(query)) {
++      bestScore += 500.0;
+     }
+-    // Name prefix
+-    else if (e.nameLower.size() >= query.size() && e.nameLower.starts_with(query)) {
+-      bestScore = 500;
+-    }
+-    // Name contains
+-    else if (e.nameLower.contains(query)) {
+-      bestScore = 200;
+-    }
+-    // Keyword match
+-    else {
+-      for (const auto& kw : e.keywords) {
+-        if (kw == query) {
+-          bestScore = std::max(bestScore, 150);
+-        } else if (kw.size() >= query.size() && kw.starts_with(query)) {
+-          bestScore = std::max(bestScore, 100);
+-        } else if (kw.contains(query)) {
+-          bestScore = std::max(bestScore, 50);
+-        }
+-      }
++    for (const auto& kw : e.keywords) {
++      bestScore = std::max(bestScore, FuzzyMatch::score(query, kw) * 0.8);
+     }
+ 
+     if (queryCodepoint != 0 && e.codepoint == queryCodepoint) {
+       bestScore = 1000;
+     }
+ 
+-    if (bestScore > 0) {
++    if (FuzzyMatch::isMatch(bestScore)) {
+       scored.push_back({bestScore, i});
+     }
+   }
+--- a/tests/launcher_category_state_test.cpp
++++ b/tests/launcher_category_state_test.cpp
+@@ -61,6 +61,24 @@
+     }));
+     TEST_CHECK(panel.m_query == "/emo");
+ 
++    panel.onInputChanged("/emo gfc");
++    TEST_CHECK(std::ranges::any_of(panel.m_results, [](const LauncherResult& result) {
++      return result.title == "grinning face";
++    }));
++
++    panel.onInputChanged("/emo hpp");
++    TEST_CHECK(std::ranges::any_of(panel.m_results, [](const LauncherResult& result) {
++      return result.title == "grinning face";
++    }));
++
++    panel.onInputChanged("/emo grinning face");
++    TEST_CHECK(!panel.m_results.empty());
++    TEST_CHECK(panel.m_results.front().title == "grinning face");
++
++    panel.onInputChanged("/emo grinning");
++    TEST_CHECK(!panel.m_results.empty());
++    TEST_CHECK(panel.m_results.front().title.starts_with("grinning"));
++
+     // Refining a provider query retains its selected category.
+     panel.onInputChanged("/emo face");
+     TEST_CHECK(!panel.m_results.empty());
