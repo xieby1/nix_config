@@ -105,4 +105,9 @@
   services.upower.enable = true;
   # TODO: remove, currently home-manager switch needs
   programs.dconf.enable = true;
+
+  nix.gc = {
+    automatic = true;
+    dates = "weekly";
+  };
 }
