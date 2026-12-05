@@ -10,6 +10,9 @@
       profile-policies.user = {
         enable = true;
         keep-since = "14d";
+        profile-paths = example-config.profile-policies.user.profile-paths ++ [
+          "~/.local/state/nix/profiles/home-manager"
+        ];
       };
     };
     config_toml = (pkgs.formats.toml {}).generate "config.toml" config;
