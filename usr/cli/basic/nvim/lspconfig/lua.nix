@@ -10,5 +10,4 @@
     extraPackages = [ pkgs.emmylua-ls ];
   };
   home.packages = [ pkgs.emmylua-check ];
-  cachix_packages = [ pkgs.emmylua-ls pkgs.emmylua-check ];
 }
