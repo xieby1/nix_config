@@ -1,15 +1,24 @@
-diff -ruN a/src/launcher/emoji_provider.cpp b/src/launcher/emoji_provider.cpp
 --- a/src/launcher/emoji_provider.cpp
 +++ b/src/launcher/emoji_provider.cpp
-@@ -3,5 +3,6 @@
+@@ -2,6 +2,7 @@
+ 
  #include "core/files/resource_paths.h"
  #include "i18n/i18n.h"
 +#include "launcher/fuzzy_match.h"
  #include "shell/wayland/clipboard_service.h"
  #include "util/string_utils.h"
  
-@@ -94,7 +95,7 @@
-   }
+@@ -118,7 +119,7 @@
+ std::vector<LauncherResult> EmojiProvider::query(std::string_view text) const {
+   ensureLoaded();
+ 
+-  const auto makeResult = [](const EmojiEntry& e, int score) {
++  const auto makeResult = [](const EmojiEntry& e, double score) {
+     LauncherResult r;
+     r.id = "emoji-" + e.emoji;
+     r.title = e.name;
+@@ -142,7 +143,7 @@
+   const std::uint32_t queryCodepoint = parseCodepointQuery(query);
  
    struct ScoredEntry {
 -    int score;
@@ -17,7 +26,7 @@ diff -ruN a/src/launcher/emoji_provider.cpp b/src/launcher/emoji_provider.cpp
      std::size_t index;
    };
  
-@@ -102,34 +103,15 @@
+@@ -150,38 +151,19 @@
  
    for (std::size_t i = 0; i < m_entries.size(); ++i) {
      const auto& e = m_entries[i];
@@ -26,7 +35,10 @@ diff -ruN a/src/launcher/emoji_provider.cpp b/src/launcher/emoji_provider.cpp
 -    // Exact name match
 -    if (e.nameLower == query) {
 -      bestScore = 1000;
--    }
++    double bestScore = FuzzyMatch::score(query, e.nameLower) * 5.0;
++    if (FuzzyMatch::isMatch(bestScore) && e.nameLower.starts_with(query)) {
++      bestScore += 500.0;
+     }
 -    // Name prefix
 -    else if (e.nameLower.size() >= query.size() && e.nameLower.starts_with(query)) {
 -      bestScore = 500;
@@ -46,12 +58,12 @@ diff -ruN a/src/launcher/emoji_provider.cpp b/src/launcher/emoji_provider.cpp
 -          bestScore = std::max(bestScore, 50);
 -        }
 -      }
-+    double bestScore = FuzzyMatch::score(query, e.nameLower) * 5.0;
-+    if (FuzzyMatch::isMatch(bestScore) && e.nameLower.starts_with(query)) {
-+      bestScore += 500.0;
-+    }
 +    for (const auto& kw : e.keywords) {
 +      bestScore = std::max(bestScore, FuzzyMatch::score(query, kw) * 0.8);
+     }
+ 
+     if (queryCodepoint != 0 && e.codepoint == queryCodepoint) {
+       bestScore = 1000;
      }
  
 -    if (bestScore > 0) {
@@ -59,12 +71,11 @@ diff -ruN a/src/launcher/emoji_provider.cpp b/src/launcher/emoji_provider.cpp
        scored.push_back({bestScore, i});
      }
    }
-diff -ruN a/tests/launcher_category_state_test.cpp b/tests/launcher_category_state_test.cpp
 --- a/tests/launcher_category_state_test.cpp
 +++ b/tests/launcher_category_state_test.cpp
-@@ -68,6 +68,24 @@
-       return result.category == emojiCategories[0].label;
+@@ -61,6 +61,24 @@
      }));
+     TEST_CHECK(panel.m_query == "/emo");
  
 +    panel.onInputChanged("/emo gfc");
 +    TEST_CHECK(std::ranges::any_of(panel.m_results, [](const LauncherResult& result) {
@@ -84,6 +95,6 @@ diff -ruN a/tests/launcher_category_state_test.cpp b/tests/launcher_category_sta
 +    TEST_CHECK(!panel.m_results.empty());
 +    TEST_CHECK(panel.m_results.front().title.starts_with("grinning"));
 +
-     categories.setSelectedIndex(0);
-     TEST_CHECK(panel.m_results.size() == panel.m_allResults.size());
-     panel.onInputChanged("");
+     // Refining a provider query retains its selected category.
+     panel.onInputChanged("/emo face");
+     TEST_CHECK(!panel.m_results.empty());
