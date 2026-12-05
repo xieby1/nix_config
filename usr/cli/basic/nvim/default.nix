@@ -35,7 +35,6 @@ in {
     ./todo-comments.nix
     ./conform.nix
   ] ++ lib.optionals enableExtendedCLI [
-    ./markdown-preview.nix
     ./lspconfig
     ./rustowl.nix
   ];
