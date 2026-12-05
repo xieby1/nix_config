@@ -12,6 +12,7 @@
     (lib.modules.importApply ./nvim {inherit enableExtendedCLI;})
     (lib.modules.importApply ./pi {inherit enableExtendedCLI;})
     ./syncthing.nix
+    ./gc.nix
   ];
   home.stateVersion = "25.05";
 
