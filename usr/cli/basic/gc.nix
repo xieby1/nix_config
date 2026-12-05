@@ -1,11 +1,22 @@
-{ pkgs, lib, config, ... }: {
-  home.packages = [ pkgs.angrr ];
+{ pkgs, lib, config, ... }: let
+  angrr-with-config = pkgs.symlinkJoin {
+    name = "angrr-with-config";
+    paths = [ pkgs.angrr ];
+    meta.mainProgram = "angrr";
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      rm $out/bin/angrr
+      makeWrapper ${pkgs.angrr}/bin/angrr $out/bin/angrr --append-flags '-c ${config.home.homeDirectory}/.config/angrr/config.toml'
+    '';
+  };
+in {
+  home.packages = [ angrr-with-config ];
 
   home.file.".config/angrr/config.toml".source = let
     example-config_toml = pkgs.runCommand "angrr-example-config.toml" {} ''
       ${pkgs.angrr}/bin/angrr example-config > $out
     '';
-    example-config = builtins.fromTOML (builtins.readFile example-config_toml);
+    example-config = fromTOML (builtins.readFile example-config_toml);
     config = lib.recursiveUpdate example-config {
       # The [profile-policies.system].enable is false by default. which is good
 
@@ -25,7 +36,7 @@
     Service = {
       Type = "oneshot";
       ExecStart = lib.escapeShellArgs [
-        "${pkgs.angrr}/bin/angrr"
+        "${angrr-with-config}/bin/angrr"
         "--config"
         "${config.home.homeDirectory}/.config/angrr/config.toml"
         "run"
