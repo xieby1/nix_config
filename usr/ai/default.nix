@@ -27,12 +27,6 @@ in {
       api_key = lib.trim (builtins.readFile ~/Gist/Vault/AI/moonshot-cn.txt);
     };
     tavily.api_key = lib.trim (builtins.readFile ~/Gist/Vault/AI/tavily.txt);
-    jw2-openai = models-dev-providers.openai // {
-      id = "jw2-openai";
-      name = "JW2 OpenAI";
-      api = lib.trim (builtins.readFile ~/Gist/Vault/AI/jw2-url.txt);
-      api_key = lib.trim (builtins.readFile ~/Gist/Vault/AI/jw2-openai.txt);
-    };
     jw2-sub2api-pi-codex = models-dev-providers.openai // {
       id = "jw2-sub2api-pi-codex";
       name = "JW2 sub2api-pi-codex";
