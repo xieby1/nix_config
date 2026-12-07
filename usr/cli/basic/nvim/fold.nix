@@ -20,7 +20,7 @@
       function! MyFoldText()
           let startLineText = getline(v:foldstart)
           let endLineText = trim(getline(v:foldend))
-          let indentation = GetSpaces(foldlevel("."))
+          let indentation = GetSpaces(v:foldlevel)
           let spaces = repeat(" ", 200)
           let str = indentation . startLineText . " …… " . endLineText . spaces
           return str
@@ -28,6 +28,24 @@
       set foldmethod=indent
       "" Custom display for text when folding
       set foldtext=MyFoldText()
+
+      function! FoldNumberColumn()
+        if !&number && !&relativenumber
+          return ""
+        endif
+        if &signcolumn ==# 'number' && v:virtnum == 0 && foldclosed(v:lnum) == v:lnum
+          " Keep Neovim's native sign when it occupies the number slot.
+          let row = v:lnum - 1
+          for mark in nvim_buf_get_extmarks(0, -1, [row, 0], [row, -1], #{type: 'sign', details: v:true})
+            if has_key(mark[3], 'sign_text')
+              return '%l '
+            endif
+          endfor
+          return '… '
+        endif
+        return '%l '
+      endfunction
+      let &statuscolumn = '%C%s%=%{%FoldNumberColumn()%}'
       """ Set the foldlevel to a high setting,
       """ files are always loaded with opened folds.
       set foldlevel=20
