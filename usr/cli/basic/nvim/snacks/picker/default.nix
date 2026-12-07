@@ -106,6 +106,7 @@ in {
         };
       };
       config = mkLuaInline /*lua*/''function(opts)
+        opts.jump.reuse_win = false
         -- The source declares which input keys to advertise; the merged config says what they do.
         local keys = opts.source and vim.tbl_get(opts.sources, opts.source, "win", "input", "keys") or {}
         local hints = {}
@@ -149,17 +150,6 @@ in {
       # resolve cleanly. A preset reference lets sources override with their own
       # preset, such as the built-in "select" layout.
       layout = { preset = "my_vertical"; cycle = false; };
-      # Per-source Config
-      sources = {
-        # Snacks' LSP sources opt in to jump.reuse_win = true, which moves focus to
-        # a window that already shows the target file instead of replacing the
-        # current buffer. Keep jumps in the current window.
-        lsp_definitions.jump.reuse_win = false;
-        lsp_declarations.jump.reuse_win = false;
-        lsp_type_definitions.jump.reuse_win = false;
-        lsp_implementations.jump.reuse_win = false;
-        lsp_references.jump.reuse_win = false;
-      };
     };
   };
   my.nvim.snacks.extraLuaConfig = /*lua*/ ''

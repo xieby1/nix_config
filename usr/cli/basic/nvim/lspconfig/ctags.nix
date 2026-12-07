@@ -37,7 +37,7 @@
         Snacks.picker.tags({
           search = vim.fn.expand("<cword>"),
           auto_confirm = true,
-          jump = { tagstack = true, reuse_win = true },
+          jump = { tagstack = true },
         })
       end
 
