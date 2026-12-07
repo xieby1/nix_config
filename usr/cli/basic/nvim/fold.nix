@@ -1,56 +1,40 @@
 #MC # fold
 { ... }: {
   programs.neovim = {
-    # TODO: rewrite in lua
-    extraConfig = ''
-      "" Fold
-      """ fold text to be the first and last line
-      """ refer to sbernheim4's reply at
-      """ https://github.com/nvim-treesitter/nvim-treesitter/pull/390
-      function! GetSpaces(foldLevel)
-          if &expandtab == 1
-              " Indenting with spaces
-              let str = repeat(" ", a:foldLevel / (&shiftwidth + 1) - 1)
-              return str
-          elseif &expandtab == 0
-              " Indenting with tabs
-              return repeat(" ", indent(v:foldstart) - (indent(v:foldstart) / &shiftwidth))
-          endif
-      endfunction
-      function! MyFoldText()
-          let startLineText = getline(v:foldstart)
-          let endLineText = trim(getline(v:foldend))
-          let indentation = GetSpaces(v:foldlevel)
-          let spaces = repeat(" ", 200)
-          let str = indentation . startLineText . " …… " . endLineText . spaces
-          return str
-      endfunction
-      set foldmethod=indent
-      "" Custom display for text when folding
-      set foldtext=MyFoldText()
-
-      function! FoldNumberColumn()
-        if !&number && !&relativenumber
-          return ""
-        endif
-        if &signcolumn ==# 'number' && v:virtnum == 0 && foldclosed(v:lnum) == v:lnum
-          " Keep Neovim's native sign when it occupies the number slot.
-          let row = v:lnum - 1
-          for mark in nvim_buf_get_extmarks(0, -1, [row, 0], [row, -1], #{type: 'sign', details: v:true})
-            if has_key(mark[3], 'sign_text')
-              return '%l '
-            endif
-          endfor
-          return '… '
-        endif
-        return '%l '
-      endfunction
-      let &statuscolumn = '%C%s%=%{%FoldNumberColumn()%}'
-      """ Set the foldlevel to a high setting,
-      """ files are always loaded with opened folds.
-      set foldlevel=20
-    '';
     initLua = /*lua*/''
+      function _G.MyFoldText()
+        local first, last = vim.v.foldstart, vim.v.foldend
+        local width = vim.bo.shiftwidth
+        local padding = 0
+        if vim.bo.expandtab then
+          padding = math.floor(vim.v.foldlevel / (width + 1)) - 1
+        elseif width > 0 then
+          local indent = vim.fn.indent(first)
+          padding = indent - math.floor(indent / width)
+        end
+        return string.rep(' ', padding) .. vim.fn.getline(first) .. ' …… '
+          .. vim.fn.trim(vim.fn.getline(last)) .. string.rep(' ', 200)
+      end
+      vim.o.foldmethod = 'indent'
+      vim.o.foldlevel = 20
+      vim.o.foldtext = 'v:lua.MyFoldText()'
+
+      function _G.FoldNumberColumn()
+        if not vim.wo.number and not vim.wo.relativenumber then return "" end
+        local line = vim.v.lnum
+        if vim.wo.signcolumn == 'number' and vim.v.virtnum == 0 and vim.fn.foldclosed(line) == line then
+          -- Keep Neovim's native sign when it occupies the number slot.
+          local row = line - 1
+          local signs = vim.api.nvim_buf_get_extmarks(0, -1, { row, 0 }, { row, -1 }, { type = 'sign', details = true })
+          for _, mark in ipairs(signs) do
+            if mark[4].sign_text then return '%l ' end
+          end
+          return '… '
+        end
+        return '%l '
+      end
+      vim.o.statuscolumn = '%C%s%=%{%v:lua.FoldNumberColumn()%}'
+
       local function jump_closed_fold(step)
         local line = vim.fn.line('.')
         local last = vim.fn.line('$')
