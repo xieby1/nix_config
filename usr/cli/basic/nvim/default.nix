@@ -68,6 +68,19 @@ in {
       vim-nix
     ];
 
+    initLua = /*lua*/ ''
+      -- Ctrl-U/Ctrl-D scroll half a page and move the cursor by the same number of
+      -- buffer lines, generally preserving its screen row. These expression mappings
+      -- instead emit count * 'scroll' Ctrl-Y/Ctrl-E keys, which scroll the viewport
+      -- while preserving the cursor's text line until it must move to stay visible.
+      vim.keymap.set('n', '<S-Up>', function()
+        return (vim.v.count1 * vim.wo.scroll) .. '<C-y>'
+      end, { expr = true })
+      vim.keymap.set('n', '<S-Down>', function()
+        return (vim.v.count1 * vim.wo.scroll) .. '<C-e>'
+      end, { expr = true })
+    '';
+
     #MC Vim config
     extraConfig = /*vim*/ ''
       " vim
