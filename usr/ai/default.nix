@@ -27,6 +27,8 @@ in {
       api_key = lib.trim (builtins.readFile ~/Gist/Vault/AI/moonshot-cn.txt);
     };
     minimax-cn = models-dev-providers.minimax-cn // {
+      # Pi appends /v1/messages for anthropic-messages; models.dev's AI-SDK URL already ends in /v1.
+      api = lib.removeSuffix "/v1" models-dev-providers.minimax-cn.api;
       api_key = lib.trim (builtins.readFile ~/Gist/Vault/AI/minimax-cn.txt);
     };
     tavily.api_key = lib.trim (builtins.readFile ~/Gist/Vault/AI/tavily.txt);
