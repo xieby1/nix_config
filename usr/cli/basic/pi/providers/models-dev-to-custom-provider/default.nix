@@ -1,5 +1,6 @@
 provider: let
   apiByNpm = {
+    "@ai-sdk/anthropic" = "anthropic-messages";
     "@ai-sdk/openai" = "openai-responses";
     "@ai-sdk/openai-compatible" = "openai-completions";
   };
