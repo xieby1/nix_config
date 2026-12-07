@@ -69,16 +69,19 @@ in {
     ];
 
     initLua = /*lua*/ ''
-      -- Ctrl-U/Ctrl-D scroll half a page and move the cursor by the same number of
-      -- buffer lines, generally preserving its screen row. These expression mappings
-      -- instead emit count * 'scroll' Ctrl-Y/Ctrl-E keys, which scroll the viewport
-      -- while preserving the cursor's text line until it must move to stay visible.
+      -- Ctrl-U/Ctrl-D scroll half the window and move the cursor by the same number
+      -- of buffer lines, generally preserving its screen row. These mappings instead
+      -- feed Ctrl-Y/Ctrl-E with a third of the window height, preserving the cursor's
+      -- text line until it must move to stay visible; a count repeats thirds. The keys
+      -- are fed directly because an <expr> mapping prepends the typed count to its own.
       vim.keymap.set('n', '<S-Up>', function()
-        return (vim.v.count1 * vim.wo.scroll) .. '<C-y>'
-      end, { expr = true })
+        local lines = vim.v.count1 * math.ceil(vim.fn.winheight(0) / 3)
+        vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(lines .. '<C-y>', true, false, true), 'n', false)
+      end)
       vim.keymap.set('n', '<S-Down>', function()
-        return (vim.v.count1 * vim.wo.scroll) .. '<C-e>'
-      end, { expr = true })
+        local lines = vim.v.count1 * math.ceil(vim.fn.winheight(0) / 3)
+        vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(lines .. '<C-e>', true, false, true), 'n', false)
+      end)
     '';
 
     #MC Vim config
