@@ -4,20 +4,13 @@
     initLua = /*lua*/''
       function _G.MyFoldText()
         local first, last = vim.v.foldstart, vim.v.foldend
-        local width = vim.bo.shiftwidth
-        local padding = 0
-        if vim.bo.expandtab then
-          padding = math.floor(vim.v.foldlevel / (width + 1)) - 1
-        elseif width > 0 then
-          local indent = vim.fn.indent(first)
-          padding = indent - math.floor(indent / width)
-        end
-        return string.rep(' ', padding) .. vim.fn.getline(first) .. ' …… '
-          .. vim.fn.trim(vim.fn.getline(last)) .. string.rep(' ', 200)
+        local text = vim.fn.getline(first):gsub('^[ \t]+', "")
+        return string.rep(' ', vim.fn.indent(first)) .. text .. ' …… ' .. vim.fn.trim(vim.fn.getline(last))
       end
       vim.o.foldmethod = 'indent'
       vim.o.foldlevel = 20
       vim.o.foldtext = 'v:lua.MyFoldText()'
+      vim.opt.fillchars:append({ fold = ' ' })
 
       function _G.FoldNumberColumn()
         if not vim.wo.number and not vim.wo.relativenumber then return "" end
@@ -63,7 +56,7 @@
       -- Increase foldcolumn
       vim.keymap.set('n', 'z=', function()
         local value = tonumber(vim.o.foldcolumn) or 0
-        vim.o.foldcolumn = tostring(value + 1)
+        vim.o.foldcolumn = tostring(math.min(value + 1, 9))
       end, { desc = 'Increase foldcolumn' })
     '';
   };
