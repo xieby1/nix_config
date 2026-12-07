@@ -86,6 +86,8 @@
         opts.format = format
         Snacks.config.picker.sources[source] = opts
       end
+
+      vim.keymap.set('n', '<space>l', function() Snacks.picker.git_log() end)
     end
   '';
 }

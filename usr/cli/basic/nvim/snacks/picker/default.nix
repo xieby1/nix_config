@@ -181,8 +181,6 @@ in {
       vim.keymap.set('n', '<space>c', function() Snacks.picker.command_history() end)
       vim.keymap.set('n', '<space>C', function() Snacks.picker.commands() end)
 
-      vim.keymap.set('n', '<space>s', function() Snacks.picker.git_status() end)
-      vim.keymap.set('n', '<space>l', function() Snacks.picker.git_log() end)
       vim.keymap.set('n', '<space>p', function() Snacks.picker.pickers() end)
 
       vim.keymap.set('n', '<space>u', function() Snacks.picker.undo() end)

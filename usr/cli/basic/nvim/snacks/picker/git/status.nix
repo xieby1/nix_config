@@ -14,4 +14,7 @@
       };
     };
   };
+  my.nvim.snacks.extraLuaConfig = /*lua*/ ''
+    vim.keymap.set('n', '<space>s', function() Snacks.picker.git_status() end)
+  '';
 }
