@@ -51,6 +51,24 @@
       set foldlevel=20
     '';
     initLua = /*lua*/''
+      local function jump_closed_fold(step)
+        local line = vim.fn.line('.')
+        local last = vim.fn.line('$')
+        local boundary = step > 0 and vim.fn.foldclosedend or vim.fn.foldclosed
+        for _ = 1, vim.v.count1 do
+          local edge = boundary(line)
+          line = (edge == -1 and line or edge) + step
+          while line >= 1 and line <= last and vim.fn.foldclosed(line) == -1 do
+            line = line + step
+          end
+          if line < 1 or line > last then return end
+          line = vim.fn.foldclosed(line)
+          vim.api.nvim_win_set_cursor(0, { line, 0 })
+        end
+      end
+      vim.keymap.set('n', '[z', function() jump_closed_fold(-1) end, { desc = 'Previous closed fold' })
+      vim.keymap.set('n', ']z', function() jump_closed_fold(1) end, { desc = 'Next closed fold' })
+
       -- Decrease foldcolumn
       vim.keymap.set('n', 'z-', function()
         local value = tonumber(vim.o.foldcolumn) or 0
