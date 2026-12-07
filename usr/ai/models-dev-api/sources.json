@@ -9,9 +9,9 @@
       },
       "branch": "dev",
       "submodules": false,
-      "revision": "888c250133b38839c2018d66fe687cb03c03a8f2",
-      "url": "https://github.com/anomalyco/models.dev/archive/888c250133b38839c2018d66fe687cb03c03a8f2.tar.gz",
-      "hash": "sha256-XMGKBBWYEBDsPVP+/ZU0nTXWMllsDHR5u/H20LhzQuE="
+      "revision": "1f43f18388828fd7a1f7732e9af55a55fa3574ca",
+      "url": "https://github.com/anomalyco/models.dev/archive/1f43f18388828fd7a1f7732e9af55a55fa3574ca.tar.gz",
+      "hash": "sha256-XQ05RQAwgi1b6JL27F1Lq1nnL13r/lea0rUCPC2dZH0="
     }
   },
   "version": 8
