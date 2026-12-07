@@ -88,6 +88,7 @@
       end
 
       vim.keymap.set('n', '<space>l', function() Snacks.picker.git_log() end)
+      vim.keymap.set('n', '<space>L', function() Snacks.picker.git_log_file() end)
     end
   '';
 }
