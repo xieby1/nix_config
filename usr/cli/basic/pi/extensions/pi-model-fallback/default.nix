@@ -36,6 +36,15 @@
             model = ai.moonshot-cn.models."kimi-k3.1-pro".id;
           };
         }
+        {
+          name = "minimax-unavailable";
+          matchProviders = [ "jw2-minimax" ];
+          statuses = [ 503 ];
+          fallback = {
+            provider = ai.minimax-cn.id;
+            model = ai.minimax-cn.models.MiniMax-M4.id;
+          };
+        }
       ];
     };
   };

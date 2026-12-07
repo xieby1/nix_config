@@ -26,6 +26,9 @@ in {
     moonshot-cn = models-dev-providers.moonshotai-cn // {
       api_key = lib.trim (builtins.readFile ~/Gist/Vault/AI/moonshot-cn.txt);
     };
+    minimax-cn = models-dev-providers.minimax-cn // {
+      api_key = lib.trim (builtins.readFile ~/Gist/Vault/AI/minimax-cn.txt);
+    };
     tavily.api_key = lib.trim (builtins.readFile ~/Gist/Vault/AI/tavily.txt);
     jw2-sub2api-pi-codex = models-dev-providers.openai // {
       id = "jw2-sub2api-pi-codex";
