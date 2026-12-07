@@ -43,6 +43,12 @@ in {
       api = lib.trim (builtins.readFile ~/Gist/Vault/AI/jw2-url.txt);
       api_key = lib.trim (builtins.readFile ~/Gist/Vault/AI/jw2-kimi.txt);
     };
+    jw2-minimax = models-dev-providers.minimax-cn // {
+      id = "jw2-minimax";
+      name = "JW2 MiniMax";
+      api = lib.trim (builtins.readFile ~/Gist/Vault/AI/jw2-url.txt);
+      api_key = lib.trim (builtins.readFile ~/Gist/Vault/AI/jw2/minimax.txt);
+    };
     acc-gpt = models-dev-providers.openai // {
       id = "acc-openai";
       name = "ACC OpenAI";
