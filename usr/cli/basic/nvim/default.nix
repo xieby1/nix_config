@@ -30,7 +30,7 @@ in {
     ./which-key.nix
     ./auto-session.nix
     ./nvim-treesitter-context.nix
-    ./treesitter-injections
+    ./comments-as
     ./lz-n
     ./todo-comments.nix
     ./conform.nix
