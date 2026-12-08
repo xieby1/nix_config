@@ -54,6 +54,10 @@
       bindkey -M viins "^[[H" beginning-of-line
       bindkey -M viins "^[[F" end-of-line
 
+      # zsh binds only cursor keys from terminfo by default; Del sends kdch1 (^[[3~).
+      bindkey -M viins "$terminfo[kdch1]" delete-char
+      bindkey -M vicmd "$terminfo[kdch1]" vi-delete-char
+
       # Ctrl+arrows use vi small-word motions, stopping at punctuation.
       bindkey -M viins  "^[[1;5C" vi-forward-word
       bindkey -M viins  "^[[1;5D" vi-backward-word
