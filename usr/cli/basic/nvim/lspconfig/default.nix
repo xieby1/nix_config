@@ -32,6 +32,7 @@
     ./vue.nix
     # zig
     {programs.neovim={initLua="vim.lsp.enable('zls')\n";extraPackages=[pkgs.zls pkgs.zig];};}
+    ./slang-server.nix
     # veryl
     {programs.neovim = {initLua = "vim.lsp.enable('veryl_ls')\n";extraPackages = [pkgs.veryl];};}
   ];
