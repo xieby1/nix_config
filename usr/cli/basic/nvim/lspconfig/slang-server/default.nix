@@ -42,4 +42,5 @@
       end
     '';
   };
+  programs.git.ignores = [ ".slang/" ];
 }
