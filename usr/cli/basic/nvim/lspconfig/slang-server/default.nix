@@ -1,14 +1,18 @@
-# Verilog / SystemVerilog: slang_server is the default for navigating elaborated RTL.
-# Server       | Distinguishing features                                      | Maintenance as of Dec 2026
-# ------------ | ------------------------------------------------------------ | --------------------------
-# slang_server | Instance-specific widths/parameters, references, completion  | v0.3.1 Oct 2026; feature work in Dec
-# verible      | Formatting, lint fixes; cross-file navigation via filelist   | Formatter/linter updates Nov 2026
-# veridian     | Completion/navigation with Verible, Verilator or Slang tools | Last commit Nov 2025
-# svlangserver | Port definitions, hierarchy, Icarus or Verilator lint        | npm release May 2022; last commit Nov 2025
-# svls         | Editor diagnostics using the project's svlint rules          | v0.2.14 Nov 2025; dependency updates Nov 2026
-# hdl_checker  | Mixed VHDL/Verilog dependencies and ModelSim diagnostics     | v0.7.5 Sep 2026; previous release in 2021
+# See COMPARISON.md for the Verilog and SystemVerilog language server comparison.
 { pkgs, ... }: {
+  nixpkgs.overlays = [
+    (final: prev: {
+      slang-server = prev.slang-server.overrideAttrs (old: {
+        # In v0.3.1, saving an unchanged RTL file in a large design resent 169,262 warnings
+        # in 990 LSP notifications. Send the initial list, then only changed lists per file.
+        # Keep upstream's fix for clearing a file's last warning: https://github.com/hudson-trading/slang-server/pull/341
+        patches = (old.patches or []) ++ [ ./deduplicate-diagnostics.patch ];
+      });
+    })
+  ];
+  cachix_packages = [ pkgs.slang-server ];
   programs.neovim = {
+    plugins = [ pkgs.vimPlugins.slang-server-nvim ];
     extraPackages = [ pkgs.slang-server ];
     initLua = /* lua */ ''
       do
