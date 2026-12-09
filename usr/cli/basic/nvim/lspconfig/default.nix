@@ -24,8 +24,7 @@
         markdown.file_extensions = ["md", "markdown", "mdx"]
       '';
     }
-    # language checker
-    {programs.neovim={initLua="vim.lsp.enable('harper_ls')\n";extraPackages=[pkgs.harper];};}
+    ./harper.nix
     ./rust
     ./scala.nix
     ./typst.nix
