@@ -1,10 +1,11 @@
 { ... }: { programs.neovim.initLua = /*lua*/ ''
-  vim.keymap.set('n', '<A-->', '<C-w>-', { desc = 'Shrink height by one row' })
-  vim.keymap.set('n', '<A-=>', '<C-w>+', { desc = 'Grow height by one row' })
-  vim.keymap.set('n', '<A-9>', '<C-w><', { desc = 'Shrink width by one column' })
-  vim.keymap.set('n', '<A-0>', '<C-w>>', { desc = 'Grow width by one column' })
-  vim.keymap.set('n', '<A-S-->', '<C-w>_', { desc = 'Maximize height' })
-  vim.keymap.set('n', '<A-S-9>', '<C-w>|', { desc = 'Maximize width' })
+  -- <Cmd> instead of <C-w>, which deletes the previous word in insert mode.
+  vim.keymap.set({'n', 'v', 'i'}, '<A-->', '<Cmd>wincmd -<CR>', { desc = 'Shrink height by one row' })
+  vim.keymap.set({'n', 'v', 'i'}, '<A-=>', '<Cmd>wincmd +<CR>', { desc = 'Grow height by one row' })
+  vim.keymap.set({'n', 'v', 'i'}, '<A-9>', '<Cmd>wincmd <<CR>', { desc = 'Shrink width by one column' })
+  vim.keymap.set({'n', 'v', 'i'}, '<A-0>', '<Cmd>wincmd ><CR>', { desc = 'Grow width by one column' })
+  vim.keymap.set({'n', 'v', 'i'}, '<A-S-->', '<Cmd>wincmd _<CR>', { desc = 'Maximize height' })
+  vim.keymap.set({'n', 'v', 'i'}, '<A-S-9>', '<Cmd>wincmd |<CR>', { desc = 'Maximize width' })
 
   local function equalize(back, forward, size, move_border)
     local origin = vim.api.nvim_get_current_win()
@@ -40,10 +41,10 @@
     end
   end
 
-  vim.keymap.set('n', '<A-S-=>', function()
+  vim.keymap.set({'n', 'v', 'i'}, '<A-S-=>', function()
     equalize('k', 'j', vim.api.nvim_win_get_height, vim.fn.win_move_statusline)
   end, { desc = 'Equalize heights in this column' })
-  vim.keymap.set('n', '<A-S-0>', function()
+  vim.keymap.set({'n', 'v', 'i'}, '<A-S-0>', function()
     equalize('h', 'l', vim.api.nvim_win_get_width, vim.fn.win_move_separator)
   end, { desc = 'Equalize widths in this row' })
 ''; }

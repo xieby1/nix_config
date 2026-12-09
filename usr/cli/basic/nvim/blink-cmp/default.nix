@@ -46,8 +46,10 @@
       "<A-6>" = acceptIndex 6;
       "<A-7>" = acceptIndex 7;
       "<A-8>" = acceptIndex 8;
-      "<A-9>" = acceptIndex 9;
-      "<A-0>" = acceptIndex 10;
+      # <A-9>/<A-0> are window width resize keys (see ../windows/resize.nix);
+      # blink's buffer-local insert maps would shadow them.
+      # "<A-9>" = acceptIndex 9;
+      # "<A-0>" = acceptIndex 10;
     };
     completion = {
       documentation.auto_show = true;
