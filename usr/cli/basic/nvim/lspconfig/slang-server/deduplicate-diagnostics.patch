@@ -1,0 +1,66 @@
+--- a/include/lsp/JsonRpc.h
++++ b/include/lsp/JsonRpc.h
+@@ -53,14 +53,17 @@
+     RpcError error;
+ };
+ 
+-template<typename T>
+-void sendMessage(const T& message) {
+-    auto message_str = rfl::json::write<rfl::UnderlyingEnums>(message);
++inline void sendSerializedMessage(const std::string& message_str) {
+     std::cout << "Content-Length: " << message_str.length() << "\r\n\r\n";
+     std::cout << message_str;
+     std::cout.flush();
+ }
+ 
++template<typename T>
++void sendMessage(const T& message) {
++    sendSerializedMessage(rfl::json::write<rfl::UnderlyingEnums>(message));
++}
++
+ inline void sendNotification(const std::string& method, const rfl::Generic& params) {
+     sendMessage(RpcNotification{
+         .jsonrpc = "2.0",
+--- a/include/lsp/LspClient.h
++++ b/include/lsp/LspClient.h
+@@ -17,9 +17,14 @@
+ #include <variant>
+ #include <vector>
+ 
++#include <unordered_map>
++
+ namespace lsp {
+ 
+ class LspClient {
++    // The client retains the last non-empty list for each URI until we replace or clear it.
++    std::unordered_map<URI, std::string> publishedDiagnostics;
++
+ public:
+     void showInfo(const std::string& message) {
+         std::cerr << "Info Notif: " << message << '\n';
+@@ -154,8 +159,23 @@
+     /// Diagnostics notification are sent from the server to the client to signal
+     /// results of validation runs.
+     virtual void onDocPublishDiagnostics(const PublishDiagnosticsParams& params) {
+-        sendNotification("textDocument/publishDiagnostics",
+-                         rfl::to_generic<rfl::UnderlyingEnums>(params));
++        if (params.diagnostics.empty()) {
++            if (publishedDiagnostics.erase(params.uri))
++                sendNotification("textDocument/publishDiagnostics",
++                                 rfl::to_generic<rfl::UnderlyingEnums>(params));
++            return;
++        }
++
++        auto message = rfl::json::write<rfl::UnderlyingEnums>(RpcNotification{
++            .jsonrpc = "2.0",
++            .method = "textDocument/publishDiagnostics",
++            .params = rfl::to_generic<rfl::UnderlyingEnums>(params),
++        });
++        auto& previous = publishedDiagnostics[params.uri];
++        if (previous != message) {
++            sendSerializedMessage(message);
++            previous = std::move(message);
++        }
+     };
+ 
+     virtual void onTextDocumentInactiveRegions(const InactiveRegionsParams& params) {
