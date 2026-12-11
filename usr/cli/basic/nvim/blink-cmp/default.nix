@@ -61,7 +61,7 @@
           ["source_name"]
         ];
         components.item_idx = {
-          text = mkLuaInline "function(ctx) return ctx.idx == 10 and '0' or ctx.idx >= 10 and ' ' or tostring(ctx.idx) end";
+          text = mkLuaInline "function(ctx) return ctx.idx >= 9 and ' ' or tostring(ctx.idx) end";
           highlight = "BlinkCmpSource"; # Optional: only changes the item number's color.
         };
       };
