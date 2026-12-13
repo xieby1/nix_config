@@ -28,8 +28,10 @@
         universal = {
           rangeSelectDown = "";
           rangeSelectUp = "";
-          scrollUpMain-alt1 = "<s-up>";
-          scrollDownMain-alt1 = "<s-down>";
+          prevPage = "<pgup>";
+          nextPage = "<pgdown>";
+          scrollUpMain = "<s-up>";
+          scrollDownMain = "<s-down>";
         };
       };
       promptToReturnFromSubprocess = false;
