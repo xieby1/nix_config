@@ -31,7 +31,11 @@
     ./lua.nix
     ./vue.nix
     # zig
-    {programs.neovim={initLua="vim.lsp.enable('zls')\n";extraPackages=[pkgs.zls pkgs.zig];};}
+    {programs.neovim={
+      initLua="vim.lsp.enable('zls')\n";
+      # Why comment out this? Because zls is paired with zig, so the zls needed to be installed alongside the nix-shell.
+      # extraPackages=[pkgs.zls pkgs.zig];
+    };}
     ./slang-server
     # veryl
     {programs.neovim = {initLua = "vim.lsp.enable('veryl_ls')\n";extraPackages = [pkgs.veryl];};}
