@@ -28,21 +28,29 @@
       version = 1;
       rules = [
         {
-          name = "kimi-unavailable";
-          matchProviders = [ "jw2-kimi" ];
+          name = "jw2-kimi-unavailable";
+          matchProviders = [ ai.jw2-kimi.id ];
           statuses = [ 503 ];
           fallback = {
-            provider = ai.moonshot-cn.id;
-            model = ai.moonshot-cn.models."kimi-k3.1-pro".id;
+            provider = ai.jw2-minimax.id;
+            model = ai.jw2-minimax.models.MiniMax-M4.id;
           };
         }
         {
-          name = "minimax-unavailable";
-          matchProviders = [ "jw2-minimax" ];
+          name = "jw2-minimax-unavailable";
+          matchProviders = [ ai.jw2-minimax.id ];
           statuses = [ 503 ];
           fallback = {
             provider = ai.minimax-cn.id;
             model = ai.minimax-cn.models.MiniMax-M4.id;
+          };
+        }
+        {
+          name = "minimax-cn-unavailable";
+          matchProviders = [ ai.minimax-cn.id ];
+          fallback = {
+            provider = ai.moonshot-cn.id;
+            model = ai.moonshot-cn.models."kimi-k3.1-pro".id;
           };
         }
       ];
