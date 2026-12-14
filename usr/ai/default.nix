@@ -13,24 +13,24 @@
   });
   modelSelections = {
     openai = {
-      large = "gpt-6.2-astra";
+      large = "gpt-6.3-astra";
       small = "gpt-6-luna";
     };
     deepseek = {
-      large = "deepseek-v4-pro";
+      large = "deepseek-flash";
       small = "deepseek-flash";
     };
     minimax-cn = {
       large = "MiniMax-M4";
       small = "MiniMax-M3.1-Flash";
     };
-    moonshotai-cn = rec {
+    moonshotai-cn = {
       large = "kimi-k3.1-pro";
-      small = large; # No lightweight variant on Moonshot CN.
+      small = "kimi-k3.1-pro";
     };
     kimi-code-plan-cn = {
       large = "k3.1-pro";
-      small = "k3-256k";
+      small = "k3.1-pro";
     };
   };
   withModelSelections = builtins.mapAttrs (id: provider:
