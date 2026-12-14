@@ -33,7 +33,7 @@
           statuses = [ 503 ];
           fallback = {
             provider = ai.jw2-minimax.id;
-            model = ai.jw2-minimax.models.MiniMax-M4.id;
+            model = ai.jw2-minimax.large.id;
           };
         }
         {
@@ -42,7 +42,7 @@
           statuses = [ 503 ];
           fallback = {
             provider = ai.minimax-cn.id;
-            model = ai.minimax-cn.models.MiniMax-M4.id;
+            model = ai.minimax-cn.large.id;
           };
         }
         {
@@ -50,7 +50,7 @@
           matchProviders = [ ai.minimax-cn.id ];
           fallback = {
             provider = ai.moonshot-cn.id;
-            model = ai.moonshot-cn.models."kimi-k3.1-pro".id;
+            model = ai.moonshot-cn.large.id;
           };
         }
       ];

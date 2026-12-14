@@ -1,6 +1,8 @@
 { pkgs, lib, ... }: let
   models-dev-api_json = pkgs.callPackage ./models-dev-api {};
-  models-dev-providers = withWorkingContext (builtins.fromJSON (builtins.readFile models-dev-api_json));
+  models-dev-providers = withModelSelections (
+    withWorkingContext (builtins.fromJSON (builtins.readFile models-dev-api_json))
+  );
   # Conservative Pi budget, not the advertised limit or a measured effective length.
   withWorkingContext = builtins.mapAttrs (_: provider: provider // {
     models = builtins.mapAttrs (_: model: model // {
@@ -9,17 +11,45 @@
         (builtins.div model.limit.context 3);
     }) provider.models;
   });
+  modelSelections = {
+    openai = {
+      large = "gpt-6.2-astra";
+      small = "gpt-6-luna";
+    };
+    deepseek = {
+      large = "deepseek-v4-pro";
+      small = "deepseek-flash";
+    };
+    minimax-cn = {
+      large = "MiniMax-M4";
+      small = "MiniMax-M3.1-Flash";
+    };
+    moonshotai-cn = rec {
+      large = "kimi-k3.1-pro";
+      small = large; # No lightweight variant on Moonshot CN.
+    };
+    kimi-code-plan-cn = {
+      large = "k3.1-pro";
+      small = "k3-256k";
+    };
+  };
+  withModelSelections = builtins.mapAttrs (id: provider:
+    provider // builtins.mapAttrs (_: modelId: provider.models.${modelId}) (modelSelections.${id} or {})
+  );
 in {
   cachix_packages = [
     models-dev-api_json
   ];
   _module.args.ai = rec {
     inherit models-dev-providers;
-    default_small = {
+    default_small = rec {
       provider = jw2-deepseek;
-      model = jw2-deepseek.models.deepseek-flash;
+      model = provider.small;
     };
-    # default_large_model = jw2-openai.models."gpt-6.1-sol";
+    default_large = rec {
+      provider = jw2-kimi;
+      model = provider.large;
+    };
     deepseek = models-dev-providers.deepseek // {
       api_key = lib.trim (builtins.readFile ~/Gist/Vault/deepseek_api_key_nvim.txt);
     };
