@@ -1,3 +1,6 @@
+// From this directory, against the installed Pi:
+// pi=$(readlink -f "$(command -v pi)")
+// PI_ROOT="${pi%/bin/pi}/lib/node_modules/pi-monorepo" nix-shell -p nodejs --run 'node --test test.mjs'
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -5,6 +8,7 @@ import { test } from 'node:test';
 import { stripVTControlCharacters as plain } from 'node:util';
 
 const root = process.env.PI_ROOT;
+assert.ok(root, 'PI_ROOT must point to the built pi-monorepo package');
 const { SessionManager } = await import(`${root}/dist/core/session-manager.js`);
 const { KeybindingsManager } = await import(`${root}/dist/core/keybindings.js`);
 const { setKeybindings } = await import(`${root}/node_modules/@earendil-works/pi-tui/dist/index.js`);

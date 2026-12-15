@@ -2,13 +2,15 @@
 { config, lib, ... }:
 let
   npinsed = import <npins> {input=./sources.json;};
-  pipkgs = import ./pkgs.nix {src = npinsed.nixpkgs;};
+  # Pi updates independently of the main Nixpkgs pin.
+  pipkgs = import npinsed.nixpkgs {};
 in {
   imports = [
     ./footer-session-size
     ./tree-prune
     ./fullscreen-scrollable-widgets
     ./fullscreen-focus-propagation
+    ./native-retry
 
     (lib.modules.importApply ./extensions {
       inherit enableExtendedCLI pipkgs;
