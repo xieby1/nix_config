@@ -7,6 +7,12 @@
     syntaxHighlighting.enable = true;
     plugins = [
       {
+        name = "zsh-vi-mode";
+        # TODO: Replace this npins pin with pkgs.zsh-vi-mode once nixpkgs includes the Ctrl-W fix (jeffreytse/zsh-vi-mode#488).
+        src = (import <npins> { input = ./sources.json; }).zsh-vi-mode;
+        file = "zsh-vi-mode.plugin.zsh";
+      }
+      {
         name = "zsh-completion-sync";
         src = pkgs.zsh-completion-sync;
         file = "share/zsh-completion-sync/zsh-completion-sync.plugin.zsh";
@@ -48,15 +54,15 @@
       bindkey -M menuselect "$terminfo[kcbt]" reverse-menu-complete
     '';
     initContent = ''
-      # Ghostty sends CSI Home/End in normal keypad mode; terminfo supplies SS3 forms.
-      bindkey -M viins "$terminfo[khome]" beginning-of-line
-      bindkey -M viins "$terminfo[kend]" end-of-line
-      bindkey -M viins "^[[H" beginning-of-line
-      bindkey -M viins "^[[F" end-of-line
+      # Keep stock viins bindings instead of zsh-vi-mode history shortcuts.
+      zvm_after_init() {
+        bindkey -M viins '^S' self-insert '^P' self-insert '^N' self-insert
+      }
 
-      # zsh binds only cursor keys from terminfo by default; Del sends kdch1 (^[[3~).
-      bindkey -M viins "$terminfo[kdch1]" delete-char
-      bindkey -M vicmd "$terminfo[kdch1]" vi-delete-char
+      # zsh-vi-mode binds Del to delete-char on first entering normal mode.
+      zvm_after_lazy_keybindings() {
+        bindkey -M vicmd "$terminfo[kdch1]" vi-delete-char
+      }
 
       # Ctrl+arrows use vi small-word motions, stopping at punctuation.
       bindkey -M viins  "^[[1;5C" vi-forward-word
