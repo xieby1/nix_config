@@ -5,24 +5,14 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { children, players, until } from './process-probe.mjs';
 
 const { PI_ROOT, READ_ALOUD_PACKAGE: root, READ_ALOUD_MODEL: model, READ_ALOUD_TEST_HOME: home } = process.env;
 assert(PI_ROOT && root && model && home && homedir() === home, 'Run in the disposable check.nix environment');
 await mkdir(join(home, '.pi/models/tts'), { recursive: true });
 await symlink(model, join(home, '.pi/models/tts/kokoro-multi-lang-v1_1'));
 const { discoverAndLoadExtensions } = await import(pathToFileURL(join(PI_ROOT, 'dist/core/extensions/loader.js')));
-const children = async () => (await readFile(`/proc/${process.pid}/task/${process.pid}/children`, 'utf8')).trim().split(/\s+/).filter(Boolean);
-async function players() {
-  const result = [];
-  for (const pid of await children()) {
-    try { if ((await readFile(`/proc/${pid}/cmdline`, 'utf8')).includes('--demuxer=rawaudio')) result.push(pid); } catch (e) { if (e.code !== 'ENOENT') throw e; }
-  }
-  return result;
-}
-async function until(check) {
-  for (let i = 0; i < 400; i++) { const value = await check(); if (value) return value; await sleep(25); }
-  throw new Error('Timed out waiting for speech state');
-}
+
 async function load(t) {
   const agent = await mkdtemp(join(home, 'agent-'));
   const cwd = join(home, 'project');

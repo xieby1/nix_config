@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, symlink, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { setTimeout as sleep } from 'node:timers/promises';
+import { children, players, until } from './process-probe.mjs';
 
 const { PI_ROOT, READ_ALOUD_PACKAGE: root, READ_ALOUD_MODEL: model } = process.env;
 assert(PI_ROOT && root && model, 'Run through check.nix');
@@ -31,34 +31,26 @@ test('actual Pi RPC commands, session replacement and stdin shutdown reap speech
   const proc = client.process;
   const stdout = [];
   proc.stdout.on('data', data => { stdout.push(data); });
-  const children = async () => (await readFile(`/proc/${proc.pid}/task/${proc.pid}/children`, 'utf8')).trim().split(/\s+/).filter(Boolean);
-  const players = async () => {
-    const result = [];
-    for (const pid of await children()) {
-      try { if ((await readFile(`/proc/${pid}/cmdline`, 'utf8')).includes('--demuxer=rawaudio')) result.push(pid); } catch (e) { if (e.code !== 'ENOENT') throw e; }
-    }
-    return result;
-  };
-  const until = async check => {
-    for (let i = 0; i < 400; i++) { if (await check()) return; await sleep(25); }
-    throw new Error(`RPC speech timed out: ${JSON.stringify(events)} ${client.getStderr()}`);
-  };
+  const waitForPlayer = () => until(
+    async () => (await players(proc.pid)).length === 1,
+    () => `RPC speech timed out: ${JSON.stringify(events)} ${client.getStderr()}`,
+  );
   const commands = (await client.getCommands()).map(command => command.name);
   assert(commands.includes('voice-speak') && commands.includes('voice-speak-stop'));
   assert.equal(await client.prompt('/voice-speak'), 'handled');
-  assert.deepEqual(await children(), []);
+  assert.deepEqual(await children(proc.pid), []);
   assert.equal(await client.prompt('/voice-speak 你好，server 已经准备好了。This is a real Pi speech test.'), 'handled');
-  await until(async () => (await players()).length === 1);
+  await waitForPlayer();
   assert.equal(await client.prompt('/voice-speak-stop'), 'handled');
-  assert.deepEqual(await players(), []);
+  assert.deepEqual(await players(proc.pid), []);
 
   await client.prompt('/voice-speak Change sessions while this sentence is being spoken.');
-  await until(async () => (await players()).length === 1);
+  await waitForPlayer();
   await client.newSession();
-  assert.deepEqual(await children(), []);
+  assert.deepEqual(await children(proc.pid), []);
   await client.prompt('/voice-speak Close the input stream while this sentence is being spoken.');
-  await until(async () => (await players()).length === 1);
-  const descendants = await children();
+  await waitForPlayer();
+  const descendants = await children(proc.pid);
   const exited = new Promise((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error('Pi did not shut down')), 10000);
     proc.once('close', code => { clearTimeout(timeout); resolve(code); });

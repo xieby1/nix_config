@@ -23,17 +23,18 @@ in pkgs.runCommand "pi-read-aloud-check" {
     fi
     cat $report
   }
-  check_silent backend ${./backend.test.mjs}
-  node --test ${./player.test.mjs} > $out/player.log 2>&1 || { cat $out/player.log; exit 1; }
+  tests=${./.}
+  check_silent backend $tests/backend.test.mjs
+  node --test $tests/player.test.mjs > $out/player.log 2>&1 || { cat $out/player.log; exit 1; }
   cat $out/player.log
-  node --test ${./text.test.mjs} ${./reader.test.mjs} > $out/controls.log 2>&1 || { cat $out/controls.log; exit 1; }
+  node --test $tests/text.test.mjs $tests/reader.test.mjs > $out/controls.log 2>&1 || { cat $out/controls.log; exit 1; }
   cat $out/controls.log
   export READ_ALOUD_TEST_HOME=$HOME
   mkdir -p test-bin
   ln -s $READ_ALOUD_MPV test-bin/mpv
   export PATH=$PWD/test-bin:$PATH
-  check_silent index ${./index.test.mjs}
-  if ! node --test ${./rpc.test.mjs} > $out/rpc.log 2> $out/rpc-stderr.log; then
+  check_silent index $tests/index.test.mjs
+  if ! node --test $tests/rpc.test.mjs > $out/rpc.log 2> $out/rpc-stderr.log; then
     cat $out/rpc.log $out/rpc-stderr.log
     exit 1
   fi

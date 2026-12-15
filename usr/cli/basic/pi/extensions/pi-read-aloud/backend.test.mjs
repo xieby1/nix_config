@@ -4,11 +4,10 @@ import { mkdtemp, readFile, realpath, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { setTimeout as sleep } from 'node:timers/promises';
+import { children, until } from './process-probe.mjs';
 
 const root = process.env.READ_ALOUD_PACKAGE ?? new URL('.', import.meta.url).pathname;
 const { Kokoro } = await import(pathToFileURL(join(root, 'backend.mjs')));
-const children = () => readFile(`/proc/${process.pid}/task/${process.pid}/children`, 'utf8');
 const modelDir = process.env.READ_ALOUD_MODEL;
 assert(modelDir, 'Run through check.nix or set READ_ALOUD_MODEL');
 
@@ -30,13 +29,14 @@ function valid(audio) {
 test('native synthesis stays outside the parent and writes only to its private log', { timeout: 60000 }, async t => {
   const { backend, logPath } = await fixture(t);
   valid(await backend.synthesize('你好，语音准备好了。'));
-  const pid = (await children()).trim();
-  assert.match(pid, /^\d+$/, 'Expected one speech worker');
+  const workers = await children();
+  assert.equal(workers.length, 1, 'Expected one speech worker');
+  const [pid] = workers;
   for (const fd of [1, 2]) assert.equal(await realpath(`/proc/${pid}/fd/${fd}`), await realpath(logPath));
   // A mixed sentence can still produce audio when the engine silently drops unknown words.
   for (const text of ['The server manager drinks water.', '检查 tokenizer 和 server。', 'tokenizer', 'NixOS', 'Alt+R']) {
     valid(await backend.synthesize(text));
-    assert.equal((await children()).trim(), pid, 'Reuse the warm worker');
+    assert.deepEqual(await children(), workers, 'Reuse the warm worker');
   }
   assert(!(await readFile('/proc/self/maps', 'utf8')).includes('libsherpa-onnx'));
   assert.equal((await stat(logPath)).mode & 0o777, 0o600);
@@ -68,19 +68,17 @@ test('bad model paths produce a normal error instead of killing the caller', { t
 
 test('native worker crashes reject promptly and the next request restarts it', { timeout: 60000 }, async t => {
   const { backend } = await fixture(t);
-  const childrenFile = `/proc/${process.pid}/task/${process.pid}/children`;
-  const before = new Set((await readFile(childrenFile, 'utf8')).trim().split(/\s+/));
+  const before = await children();
   const pending = backend.synthesize('This request will be interrupted.');
   const rejected = assert.rejects(pending, /exited|disconnected/);
   await assert.rejects(backend.synthesize('Do not queue unlimited work.'), /busy/);
-  const children = (await readFile(childrenFile, 'utf8')).trim().split(/\s+/);
-  const pid = children.find(pid => pid && !before.has(pid));
+  const pid = (await children()).find(pid => !before.includes(pid));
   assert(pid, 'A separate worker must exist');
   process.kill(Number(pid), 'SIGKILL');
   await rejected;
   valid(await backend.synthesize('Recovered.'));
   await backend.close();
-  assert.equal((await readFile(childrenFile, 'utf8')).trim(), [...before].join(' ').trim());
+  assert.deepEqual(await children(), before);
 });
 
 test('five idle minutes reap the worker, but never interrupt synthesis or prevent reuse', { timeout: 60000 }, async t => {
@@ -89,16 +87,16 @@ test('five idle minutes reap the worker, but never interrupt synthesis or preven
   t.mock.timers.enable({ apis: ['setTimeout'] });
   valid(await backend.synthesize('First.'));
   const warm = await children();
-  assert.notEqual(warm, before);
+  assert.notDeepEqual(warm, before);
   t.mock.timers.tick(299_999);
   const pending = backend.synthesize('Still speaking.');
   t.mock.timers.tick(300_000);
   valid(await pending);
   t.mock.timers.tick(299_999);
-  assert.equal(await children(), warm);
+  assert.deepEqual(await children(), warm);
   t.mock.timers.tick(1);
-  for (let i = 0; i < 100 && await children() !== before; i++) await sleep(20);
-  assert.equal(await children(), before);
+  await until(async () => (await children()).length === before.length);
+  assert.deepEqual(await children(), before);
   valid(await backend.synthesize('重新开始。'));
 });
 
