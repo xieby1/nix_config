@@ -1,6 +1,6 @@
 {
   "pins": {
-    "fcitx5-vinput": {
+    "vinput": {
       "type": "Git",
       "repository": {
         "type": "GitHub",

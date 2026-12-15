@@ -3,7 +3,7 @@
   model = import ./model.nix { inherit pkgs; };
   modelName = lib.removePrefix "model.sherpa-onnx." model.modelId;
   vinput = (pkgs.flake-compat {
-    src = (import <npins> {input=./sources.json;}).fcitx5-vinput;
+    src = (import <npins> {input=./sources.json;}).vinput;
   }).defaultNix.packages.${system}.fcitx5-vinput;
   defaults = lib.importJSON "${vinput.src}/data/default-config.json";
 in lib.mkIf (builtins.elem system [ "x86_64-linux" "aarch64-linux" ]) {
