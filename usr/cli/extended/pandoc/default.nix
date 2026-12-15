@@ -32,6 +32,7 @@
       # the filter puts images in pandoc's mediabag; inline them so HTML
       # output is a single self-contained file
       embed-resources = true;
+      pdf-engine = "typst";
     };
   };
 }
