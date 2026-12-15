@@ -1,4 +1,4 @@
-{ pkgs, lib, ai, ... }: let
+{ pkgs, lib, ... }: let
   system = pkgs.stdenv.hostPlatform.system;
   model = import ./model.nix { inherit pkgs; };
   modelName = lib.removePrefix "model.sherpa-onnx." model.modelId;
@@ -17,25 +17,9 @@ in lib.mkIf (builtins.elem system [ "x86_64-linux" "aarch64-linux" ]) {
       active_provider = "sherpa-onnx";
       providers = [{ id = "sherpa-onnx"; type = "local"; model = model.modelId; }];
     };
-    expr.llm.providers = [{
-      id = ai.default_small.provider.id;
-      base_url = ai.default_small.provider.api;
-      api_key = ai.default_small.provider.api_key;
-    }];
-    expr.scenes = {
-      active_scene = "correct";
-      definitions = [{
-        id = "correct";
-        label = "语音纠错";
-        prompt = "你是语音识别后处理器。纠正同音字、错别字、标点和明显识别错误，严格保留原意和输入语言，不改变语气，不回答问题，不补充内容。";
-        provider_id = ai.default_small.provider.id;
-        model = ai.default_small.model.id;
-        # Recent Vinput history records sent to the LLM; 0 avoids extra latency and data sharing.
-        context_lines = 0;
-        count = 1;
-        timeout_ms = 8000;
-      }];
-    };
+    # 大模型纠错要多等几秒，句子越长越慢，也不一定比原文准确。
+    # 纠错不能直接用自定义词库，把词库放进提示词又会增加延迟。
+    expr.scenes.active_scene = "__raw__";
     yqExtraArgs = "-p json -o json";
     preOnChange = ''
       if [[ ! -e .config/vinput/config.json ]]; then
@@ -49,18 +33,6 @@ in lib.mkIf (builtins.elem system [ "x86_64-linux" "aarch64-linux" ]) {
           ([$providers[] | select(.id == "sherpa-onnx")] +
             [{"id": "sherpa-onnx"}] | unique_by(.id)) +
           [$providers[] | select(.id != "sherpa-onnx")]
-        ) |
-        (.llm.providers // []) as $llmProviders |
-        .llm.providers = (
-          ([$llmProviders[] | select(.id == "${ai.default_small.provider.id}")] +
-            [{"id": "${ai.default_small.provider.id}"}] | unique_by(.id)) +
-          [$llmProviders[] | select(.id != "${ai.default_small.provider.id}")]
-        ) |
-        (.scenes.definitions // []) as $scenes |
-        .scenes.definitions = (
-          ([$scenes[] | select(.id == "correct")] +
-            [{"id": "correct"}] | unique_by(.id)) +
-          [$scenes[] | select(.id != "correct")]
         )
       ' .config/vinput/config.json
     '';
