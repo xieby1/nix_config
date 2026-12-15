@@ -11,7 +11,7 @@
 
 The default left-segment list also had to be repeated just to put `path` first: `layout.left` replaces that group rather than moving one entry. The pinned source and editor-spacing patch would need rechecking on each update.
 
-**Decision:** use Pi's native editor and footer. To show the session file size inline with Pi's own stats, `usr/cli/basic/pi/footer-session-size.patch` adds a single `S…` field without replacing the footer. `ctx.ui.setStatus()` puts values on a separate line; a footer-only extension would need to reimplement the native stats. Reconsider a custom footer only if multiple new rendered segments justify that maintenance.
+**Decision:** use Pi's native editor and footer. To show the session file size inline with Pi's own stats, `usr/cli/basic/pi/footer-session-size/main.patch` adds a single `S…` field without replacing the footer. `ctx.ui.setStatus()` puts values on a separate line; a footer-only extension would need to reimplement the native stats. Reconsider a custom footer only if multiple new rendered segments justify that maintenance.
 
 --- a/packages/coding-agent/src/modes/interactive/components/footer.ts
 +++ b/packages/coding-agent/src/modes/interactive/components/footer.ts
