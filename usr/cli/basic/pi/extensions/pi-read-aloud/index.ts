@@ -29,7 +29,7 @@ export default function (pi: ExtensionAPI) {
     handler: async ctx => {
       if (disposed) return;
       version++; context = ctx;
-      const reply = latestReply(ctx.sessionManager.getBranch());
+      const reply = reader.state === 'reading' ? undefined : latestReply(ctx.sessionManager.getBranch());
       if (!reply && reader.state === 'idle') notify('No assistant reply with speakable text.');
       else reader.toggle(reply);
     },

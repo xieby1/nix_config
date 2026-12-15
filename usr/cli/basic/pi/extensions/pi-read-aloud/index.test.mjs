@@ -95,7 +95,7 @@ test('real Pi controls drive isolated native synthesis and mpv then clean up on 
   await shortcut(f.ctx);
   const original = await until(async () => (await players())[0]);
   f.branch.push(answer('two'));
-  await shortcut(f.ctx);
+  await shortcut({ ...f.ctx, sessionManager: { getBranch: () => assert.fail('Pause must not scan the branch') } });
   assert.deepEqual(f.statuses, []);
   assert.deepEqual(await players(), [original], 'A newer answer must not replace a currently reading answer on the first keypress');
   await shortcut(f.ctx);
