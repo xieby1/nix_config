@@ -37,7 +37,8 @@ test('native synthesis stays outside the parent and writes only to its private l
     const engine = new Kokoro({ modelDir: process.env.READ_ALOUD_MODEL, logPath: ${JSON.stringify(logPath)} });
     try {
       const clips = [];
-      for (const text of ['你好，语音准备好了。', 'The server manager drinks water.', '检查 tokenizer 和 server。']) {
+      // A mixed sentence can still produce audio when the engine silently drops unknown words.
+      for (const text of ['你好，语音准备好了。', 'The server manager drinks water.', '检查 tokenizer 和 server。', 'tokenizer', 'NixOS', 'Alt+R']) {
         const a = await engine.synthesize(text);
         clips.push({ rate: a.sampleRate, length: a.samples.length, finite: a.samples.every(Number.isFinite), audible: a.samples.some(x => Math.abs(x) > .01) });
       }
@@ -54,7 +55,7 @@ test('native synthesis stays outside the parent and writes only to its private l
   assert.equal(exit, 0, stderr);
   assert.equal(stderr, '');
   const clips = JSON.parse(stdout);
-  assert.equal(clips.length, 3);
+  assert.equal(clips.length, 6);
   for (const clip of clips) assert(clip.rate === 24000 && clip.length > 2400 && clip.finite && clip.audible);
   const log = await readFile(logPath, 'utf8');
   assert.match(log, /Unknown token/);

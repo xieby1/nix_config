@@ -3,6 +3,7 @@
 TTS-only integration for the selected Kokoro v1.1 FP32 model: `af_maple` (speaker 0), speed 1, four CPU threads.
 The original model, English/Chinese lexicons and Chinese normalization FSTs are preserved.
 No native pronunciation patches or runtime downloads are used.
+Keep sherpa-onnx on 1.x for the built-in eSpeak fallback: 2.0.4 ignores `dataDir` and drops out-of-lexicon words such as `NixOS` and `tokenizer`.
 
 ## Controls
 
