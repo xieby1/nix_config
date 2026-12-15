@@ -8,7 +8,7 @@
     registry.items;
   archive = pkgs.fetchurl { inherit (model) urls sha256; };
 in pkgs.runCommand "vinput-${modelId}" {
-  nativeBuildInputs = [ pkgs.gnutar pkgs.bzip2 pkgs.sentencepiece ];
+  nativeBuildInputs = [ pkgs.sentencepiece ];
   manifest = assert builtins.isAttrs model.vinput_model; builtins.toJSON model.vinput_model;
   passthru = { inherit modelId; };
 } ''
