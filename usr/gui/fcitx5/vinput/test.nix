@@ -68,20 +68,25 @@ in lib.debug.throwTestFailures { failures = lib.runTests {
   };
   test-config = let
     file = cfg.home.file.".config/vinput/config.json";
-    settings = builtins.fromJSON file.text;
+    settings = builtins.fromJSON (builtins.unsafeDiscardStringContext file.text);
     provider = lib.findFirst (p: p.id == settings.asr.active_provider) {} settings.asr.providers;
+    local = lib.findFirst (p: p.id == "sherpa-onnx" && p.type == "local") {} settings.asr.providers;
   in {
     expr = {
       inherit (file) target;
-      inherit (provider) id type model;
+      inherit (provider) id type command;
+      script = builtins.length provider.args == 1 && builtins.pathExists (builtins.head provider.args);
+      inherit (local) model;
       inherit (settings.scenes) active_scene;
       llm = settings.llm.providers;
       boundScenes = builtins.filter (s: s ? provider_id) settings.scenes.definitions;
     };
     expected = {
       target = ".config/vinput/config.json";
-      id = "sherpa-onnx";
-      type = "local";
+      id = "provider.doubaoime.streaming";
+      type = "command";
+      command = "python3";
+      script = true;
       model = "model.sherpa-onnx.${modelName}";
       active_scene = "__raw__";
       llm = [];

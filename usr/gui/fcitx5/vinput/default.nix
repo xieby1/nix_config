@@ -2,9 +2,14 @@
   system = pkgs.stdenv.hostPlatform.system;
   model = import ./model.nix { inherit pkgs; };
   modelName = lib.removePrefix "model.sherpa-onnx." model.modelId;
-  vinput = (pkgs.flake-compat {
-    src = (import <npins> {input=./sources.json;}).vinput;
-  }).defaultNix.packages.${system}.fcitx5-vinput;
+  pins = import <npins> { input = ./sources.json; };
+  vinput = (pkgs.flake-compat { src = pins.vinput; }).defaultNix.packages.${system}.fcitx5-vinput;
+  doubao = {
+    id = "provider.doubaoime.streaming";
+    type = "command";
+    command = "python3";
+    args = [ "${pins.vinput-registry}/resources/providers/doubaoime/streaming/entry.py" ];
+  };
   defaults = lib.importJSON "${vinput.src}/data/default-config.json";
 in lib.mkIf (builtins.elem system [ "x86_64-linux" "aarch64-linux" ]) {
   cachix_packages = [ vinput ];
@@ -12,8 +17,9 @@ in lib.mkIf (builtins.elem system [ "x86_64-linux" "aarch64-linux" ]) {
 
   xdg.dataFile."vinput/models/sherpa-onnx/${modelName}".source = model;
   home.file.".config/vinput/config.json".text = builtins.toJSON (lib.recursiveUpdate defaults {
-    asr.active_provider = "sherpa-onnx";
-    asr.providers = map (p:
+    # 豆包会上传音频；离线听写改回 "sherpa-onnx"。
+    asr.active_provider = doubao.id;
+    asr.providers = [ doubao ] ++ map (p:
       if p.id == "sherpa-onnx" then p // { model = model.modelId; } else p
     ) defaults.asr.providers;
     # 大模型纠错要多等几秒，句子越长越慢，也不一定比原文准确。
