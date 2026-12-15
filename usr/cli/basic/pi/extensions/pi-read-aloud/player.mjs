@@ -19,7 +19,6 @@ export class Player {
       `--pause=${paused ? 'yes' : 'no'}`, '-',
     ], { stdio: ['pipe', 'ignore', 'pipe', 'pipe'] });
     this.#ipc = child.stdio[3];
-    this.closed = new Promise(resolve => child.once('close', resolve));
     let diagnostic = '';
     child.stderr.on('data', data => { diagnostic = (diagnostic + data.toString()).slice(-4096); });
     this.done = new Promise((resolve, reject) => {
@@ -30,7 +29,7 @@ export class Player {
         if (this.#error) reject(this.#error); else resolve();
       });
     });
-    this.done.catch(() => {}); // Errors remain observable even before the caller reaches end().
+    this.closed = this.done.catch(() => {}); // stop() only waits for exit; end() reports playback errors.
     child.on('error', error => this.#fail(error));
     child.stdin.on('error', error => this.#fail(error));
     this.#ipc.on('error', error => this.#fail(error));
