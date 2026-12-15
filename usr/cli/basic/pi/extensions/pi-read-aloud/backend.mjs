@@ -19,12 +19,16 @@ export class Kokoro {
     if (text.length > 600) throw new Error('Speech chunks must not exceed 600 characters');
     if (this.#pending) throw new Error('Synthesis is already busy');
     const worker = this.#worker ?? this.#start();
+    clearTimeout(worker.idle);
     return new Promise((resolve, reject) => {
       const finish = (error, audio) => {
         if (this.#pending?.worker !== worker) return;
         this.#pending = undefined;
         signal?.removeEventListener('abort', abort);
         worker.child.channel?.unref();
+        if (this.#worker === worker) {
+          worker.idle = setTimeout(() => { void this.close(); }, 5 * 60_000).unref();
+        }
         if (error) reject(error); else resolve(audio);
       };
       const abort = () => { void this.close(); };
@@ -49,6 +53,7 @@ export class Kokoro {
     this.#worker = worker;
     this.#children.add(worker);
     const fail = error => {
+      clearTimeout(worker.idle);
       if (this.#worker === worker) this.#worker = undefined;
       if (this.#pending?.worker === worker) this.#pending.finish(error);
     };
@@ -75,8 +80,9 @@ export class Kokoro {
   }
 
   async close() {
-    this.#pending?.finish(new DOMException('Speech cancelled', 'AbortError'));
+    clearTimeout(this.#worker?.idle);
     this.#worker = undefined;
+    this.#pending?.finish(new DOMException('Speech cancelled', 'AbortError'));
     const children = [...this.#children];
     // Native inference cannot be reliably interrupted inside the process.
     for (const { child } of children) { child.ref(); child.kill('SIGKILL'); }

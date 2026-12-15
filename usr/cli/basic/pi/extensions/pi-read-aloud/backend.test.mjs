@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const root = process.env.READ_ALOUD_PACKAGE ?? new URL('.', import.meta.url).pathname;
 const backendUrl = pathToFileURL(join(root, 'backend.mjs')).href;
@@ -102,6 +103,26 @@ test('native worker crashes reject promptly and the next request restarts it', {
   valid(await backend.synthesize('Recovered.'));
   await backend.close();
   assert.equal((await readFile(childrenFile, 'utf8')).trim(), [...before].join(' ').trim());
+});
+
+test('five idle minutes reap the worker, but never interrupt synthesis or prevent reuse', { timeout: 60000 }, async t => {
+  const { backend } = await fixture(t);
+  const children = () => readFile(`/proc/${process.pid}/task/${process.pid}/children`, 'utf8');
+  const before = await children();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  valid(await backend.synthesize('First.'));
+  const warm = await children();
+  assert.notEqual(warm, before);
+  t.mock.timers.tick(299_999);
+  const pending = backend.synthesize('Still speaking.');
+  t.mock.timers.tick(300_000);
+  valid(await pending);
+  t.mock.timers.tick(299_999);
+  assert.equal(await children(), warm);
+  t.mock.timers.tick(1);
+  for (let i = 0; i < 100 && await children() !== before; i++) await sleep(20);
+  assert.equal(await children(), before);
+  valid(await backend.synthesize('重新开始。'));
 });
 
 test('close rejects pending synthesis and reaps the child', { timeout: 10000 }, async t => {

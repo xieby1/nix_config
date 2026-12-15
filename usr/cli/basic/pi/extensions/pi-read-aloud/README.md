@@ -33,6 +33,8 @@ The caller splits longer replies instead of retaining an entire reply's audio.
 
 `worker.mjs` is the only process that loads sherpa-onnx.
 It keeps the model warm across requests and returns mono 24 kHz float samples over IPC.
+After five minutes without synthesis the backend releases the worker, even if playback is paused.
+This does not discard buffered audio or change the playback position; the next synthesis reloads the model.
 Its stdout/stderr go directly to the specified append-only log, created with mode 0600.
 The log may contain text/phonemes from the reply; it is not a general Pi stderr log.
 Known native pronunciation diagnostics remain in the log without modifying the model.
