@@ -10,7 +10,6 @@ in {
     ./tree-prune
     ./fullscreen-scrollable-widgets
     ./fullscreen-focus-propagation
-    ./native-retry
 
     (lib.modules.importApply ./extensions {
       inherit enableExtendedCLI pipkgs;
