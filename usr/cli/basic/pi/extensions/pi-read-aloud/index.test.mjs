@@ -32,17 +32,20 @@ async function load(t) {
   assert.deepEqual(loaded.errors, []);
   assert.equal(loaded.extensions.length, 1);
   const extension = loaded.extensions[0];
-  const notices = [], statuses = [], branch = [];
+  const notices = [], branch = [];
   const ctx = {
     cwd, hasUI: true, mode: 'rpc',
-    ui: { notify: (message, level) => notices.push({ message, level }), setStatus: (key, value) => statuses.push(value) },
+    ui: {
+      notify: (message, level) => notices.push({ message, level }),
+      setStatus: () => assert.fail('Unexpected footer status'),
+    },
     sessionManager: { getBranch: () => branch },
     waitForIdle: async () => {},
   };
   const emit = async name => { for (const handler of extension.handlers.get(name) ?? []) await handler({ reason: 'quit' }, ctx); };
   t.after(() => emit('session_shutdown'));
   await emit('session_start');
-  return { extension, ctx, notices, statuses, branch, emit, log: join(agent, 'read-aloud.log') };
+  return { extension, ctx, notices, branch, emit, log: join(agent, 'read-aloud.log') };
 }
 
 test('loads only the manual controls and does not start background resources', async t => {
@@ -89,27 +92,22 @@ test('real Pi controls drive isolated native synthesis and mpv then clean up on 
   f.ctx.waitForIdle = () => { throw new Error('A shortcut must not wait for the agent'); };
   await shortcut(f.ctx);
   await shortcut(f.ctx);
-  assert.deepEqual(f.statuses, []);
   await sleep(100);
   assert.deepEqual(await players(), []);
   await shortcut(f.ctx);
   const original = await until(async () => (await players())[0]);
   f.branch.push(answer('two'));
   await shortcut({ ...f.ctx, sessionManager: { getBranch: () => assert.fail('Pause must not scan the branch') } });
-  assert.deepEqual(f.statuses, []);
   assert.deepEqual(await players(), [original], 'A newer answer must not replace a currently reading answer on the first keypress');
   await shortcut(f.ctx);
   const replacement = await until(async () => (await players()).find(pid => pid !== original));
   assert(replacement);
-  assert.deepEqual(f.statuses, []);
   await f.emit('session_tree');
   assert.deepEqual(await players(), []);
-  assert.deepEqual(f.statuses, []);
   await f.extension.commands.get('voice-speak').handler('Explicit speech still works. 中文也可以。', f.ctx);
   await until(async () => (await players())[0]);
   await f.extension.commands.get('voice-speak-stop').handler('', f.ctx);
   assert.deepEqual(await players(), []);
-  assert.deepEqual(f.statuses, []);
   await f.emit('session_shutdown');
   assert.deepEqual(await children(), before);
   assert.deepEqual(f.notices, []);
