@@ -6,8 +6,8 @@ export class Reader {
   #settled = Promise.resolve();
   #closed = false;
 
-  constructor({ backend, createPlayer, onState, onError }) {
-    Object.assign(this, { backend, createPlayer, onState, onError });
+  constructor({ backend, createPlayer, onError }) {
+    Object.assign(this, { backend, createPlayer, onError });
   }
 
   get state() { return this.#run ? (this.#run.paused ? 'paused' : 'reading') : 'idle'; }
@@ -18,7 +18,6 @@ export class Reader {
     if (run && (!run.paused || !reply || run.id === reply.id)) {
       run.paused = !run.paused;
       if (!run.paused) run.wake?.();
-      this.onState(this.state);
       run.player?.setPaused(run.paused).catch(error => {
         if (this.#run !== run) return;
         this.onError(error);
@@ -32,11 +31,10 @@ export class Reader {
     const previous = this.stop();
     const run = { ...reply, paused: false, abort: new AbortController(), player: undefined, wake: undefined };
     this.#run = run;
-    this.onState('reading');
     this.#settled = this.#play(run, previous).catch(error => {
       if (!run.abort.signal.aborted && this.#run === run) this.onError(error);
     }).finally(() => {
-      if (this.#run === run) { this.#run = undefined; this.onState('idle'); }
+      if (this.#run === run) this.#run = undefined;
     });
   }
 
@@ -67,7 +65,6 @@ export class Reader {
       run.abort.abort();
       run.wake?.();
       void run.player?.stop();
-      this.onState('idle');
     }
     return this.#settled;
   }

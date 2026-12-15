@@ -9,7 +9,7 @@ const reply = (id, text = 'Hello.') => ({ id, text });
 const deferred = () => Promise.withResolvers();
 
 function setup(t, delayed = false) {
-  const calls = [], players = [], states = [], errors = [], synthesis = [];
+  const calls = [], players = [], errors = [], synthesis = [];
   let closed = 0;
   const backend = {
     async synthesize(text, { signal }) {
@@ -41,11 +41,10 @@ function setup(t, delayed = false) {
       players.push(player);
       return player;
     },
-    onState: state => states.push(state),
     onError: error => errors.push(error),
   });
   t.after(() => reader.close());
-  return { reader, backend, calls, players, states, errors, synthesis, get closed() { return closed; } };
+  return { reader, backend, calls, players, errors, synthesis, get closed() { return closed; } };
 }
 
 test('reading always pauses the current reply even when a newer reply exists', async t => {
@@ -116,12 +115,11 @@ test('stop releases paused work and prevents further chunks', async t => {
   assert.deepEqual(f.errors, []);
 });
 
-test('natural EOF clears status and releases the player', async t => {
+test('natural EOF returns to idle and releases the player', async t => {
   const f = setup(t);
   f.reader.toggle(reply('one')); await tick();
   f.players[0].finish(); await tick();
   assert.equal(f.reader.state, 'idle');
-  assert.equal(f.states.at(-1), 'idle');
   assert.equal(f.players[0].stopped, true);
 });
 

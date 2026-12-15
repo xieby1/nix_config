@@ -20,7 +20,6 @@ export default function (pi: ExtensionAPI) {
   const reader = new Reader({
     backend,
     createPlayer: options => new Player(options),
-    onState: () => {},
     onError: error => notify(`Read aloud: ${error.message}`, 'error'),
   });
   const stop = (ctx: ExtensionContext) => { version++; context = ctx; return reader.stop(); };
