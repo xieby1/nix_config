@@ -13,8 +13,17 @@ in pkgs.runCommand "pi-read-aloud-check" {
 } ''
   export HOME=$TMPDIR/home
   mkdir -p $HOME $out
-  node --test ${./backend.test.mjs} > $out/backend.log 2>&1 || { cat $out/backend.log; exit 1; }
-  cat $out/backend.log
+  # Keep the test report separate so any output from the host process is a failure.
+  check_silent() {
+    local report=$out/$1.log output=$out/$1-output.log
+    if ! node --test --test-isolation=none --test-reporter=spec \
+        --test-reporter-destination=$report "$2" > $output 2>&1 || test -s $output; then
+      cat $report $output
+      exit 1
+    fi
+    cat $report
+  }
+  check_silent backend ${./backend.test.mjs}
   node --test ${./player.test.mjs} > $out/player.log 2>&1 || { cat $out/player.log; exit 1; }
   cat $out/player.log
   node --test ${./text.test.mjs} ${./reader.test.mjs} > $out/controls.log 2>&1 || { cat $out/controls.log; exit 1; }
@@ -23,13 +32,7 @@ in pkgs.runCommand "pi-read-aloud-check" {
   mkdir -p test-bin
   ln -s $READ_ALOUD_MPV test-bin/mpv
   export PATH=$PWD/test-bin:$PATH
-  if ! node --test ${./index.test.mjs} > $out/index.log 2> $out/index-stderr.log; then
-    cat $out/index.log $out/index-stderr.log
-    exit 1
-  fi
-  cat $out/index.log
-  test ! -s $out/index-stderr.log
-  if grep -E 'Unknown token:|Skip unknown phonemes' $out/index.log; then exit 1; fi
+  check_silent index ${./index.test.mjs}
   if ! node --test ${./rpc.test.mjs} > $out/rpc.log 2> $out/rpc-stderr.log; then
     cat $out/rpc.log $out/rpc-stderr.log
     exit 1

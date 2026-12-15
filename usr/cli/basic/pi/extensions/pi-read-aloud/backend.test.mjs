@@ -1,15 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, realpath, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const root = process.env.READ_ALOUD_PACKAGE ?? new URL('.', import.meta.url).pathname;
-const backendUrl = pathToFileURL(join(root, 'backend.mjs')).href;
-const { Kokoro } = await import(backendUrl);
+const { Kokoro } = await import(pathToFileURL(join(root, 'backend.mjs')));
+const children = () => readFile(`/proc/${process.pid}/task/${process.pid}/children`, 'utf8');
 const modelDir = process.env.READ_ALOUD_MODEL;
 assert(modelDir, 'Run through check.nix or set READ_ALOUD_MODEL');
 
@@ -29,38 +28,17 @@ function valid(audio) {
 }
 
 test('native synthesis stays outside the parent and writes only to its private log', { timeout: 60000 }, async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'read-aloud-isolation-'));
-  t.after(() => rm(dir, { recursive: true, force: true }));
-  const logPath = join(dir, 'native.log');
-  const code = `
-    import { Kokoro } from ${JSON.stringify(backendUrl)};
-    import { readFileSync } from 'node:fs';
-    const engine = new Kokoro({ modelDir: process.env.READ_ALOUD_MODEL, logPath: ${JSON.stringify(logPath)} });
-    try {
-      const clips = [];
-      // A mixed sentence can still produce audio when the engine silently drops unknown words.
-      for (const text of ['你好，语音准备好了。', 'The server manager drinks water.', '检查 tokenizer 和 server。', 'tokenizer', 'NixOS', 'Alt+R']) {
-        const a = await engine.synthesize(text);
-        clips.push({ rate: a.sampleRate, length: a.samples.length, finite: a.samples.every(Number.isFinite), audible: a.samples.some(x => Math.abs(x) > .01) });
-      }
-      if (readFileSync('/proc/self/maps', 'utf8').includes('libsherpa-onnx')) throw Error('Native runtime leaked into parent');
-      console.log(JSON.stringify(clips));
-    } finally { await engine.close(); }
-  `;
-  const proc = spawn(process.execPath, ['--input-type=module', '-e', code], { stdio: ['ignore', 'pipe', 'pipe'] });
-  t.after(() => proc.kill('SIGKILL'));
-  let stdout = '', stderr = '';
-  proc.stdout.on('data', x => stdout += x);
-  proc.stderr.on('data', x => stderr += x);
-  const exit = await new Promise((resolve, reject) => { proc.on('error', reject); proc.on('close', resolve); });
-  assert.equal(exit, 0, stderr);
-  assert.equal(stderr, '');
-  const clips = JSON.parse(stdout);
-  assert.equal(clips.length, 6);
-  for (const clip of clips) assert(clip.rate === 24000 && clip.length > 2400 && clip.finite && clip.audible);
-  const log = await readFile(logPath, 'utf8');
-  assert.match(log, /Unknown token/);
-  assert.equal(log.match(/Unknown token: ❓/g)?.length, 1, 'Reuse one loaded model across requests');
+  const { backend, logPath } = await fixture(t);
+  valid(await backend.synthesize('你好，语音准备好了。'));
+  const pid = (await children()).trim();
+  assert.match(pid, /^\d+$/, 'Expected one speech worker');
+  for (const fd of [1, 2]) assert.equal(await realpath(`/proc/${pid}/fd/${fd}`), await realpath(logPath));
+  // A mixed sentence can still produce audio when the engine silently drops unknown words.
+  for (const text of ['The server manager drinks water.', '检查 tokenizer 和 server。', 'tokenizer', 'NixOS', 'Alt+R']) {
+    valid(await backend.synthesize(text));
+    assert.equal((await children()).trim(), pid, 'Reuse the warm worker');
+  }
+  assert(!(await readFile('/proc/self/maps', 'utf8')).includes('libsherpa-onnx'));
   assert.equal((await stat(logPath)).mode & 0o777, 0o600);
 });
 
@@ -107,7 +85,6 @@ test('native worker crashes reject promptly and the next request restarts it', {
 
 test('five idle minutes reap the worker, but never interrupt synthesis or prevent reuse', { timeout: 60000 }, async t => {
   const { backend } = await fixture(t);
-  const children = () => readFile(`/proc/${process.pid}/task/${process.pid}/children`, 'utf8');
   const before = await children();
   t.mock.timers.enable({ apis: ['setTimeout'] });
   valid(await backend.synthesize('First.'));
