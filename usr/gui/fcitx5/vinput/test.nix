@@ -40,8 +40,8 @@ in lib.debug.throwTestFailures { failures = lib.runTests {
     };
     expected = {
       type = "dbus";
-      bus = "org.fcitx.Vinput";
-      after = [ "pipewire.service" ];
+      bus = "org.vinput.Daemon";
+      after = [ "pulseaudio.service" "pipewire-pulse.service" ];
       wantedBy = [ "default.target" ];
     };
   };

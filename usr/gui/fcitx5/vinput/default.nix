@@ -4,7 +4,7 @@
   modelName = lib.removePrefix "model.sherpa-onnx." model.modelId;
   vinput = (pkgs.flake-compat {
     src = (import <npins> {input=./sources.json;}).fcitx5-vinput;
-  }).defaultNix.packages.${system}.default;
+  }).defaultNix.packages.${system}.fcitx5-vinput;
 in lib.mkIf (builtins.elem system [ "x86_64-linux" "aarch64-linux" ]) {
   home.packages = [ vinput ];
   cachix_packages = [ vinput ];
@@ -40,7 +40,7 @@ in lib.mkIf (builtins.elem system [ "x86_64-linux" "aarch64-linux" ]) {
     preOnChange = ''
       if [[ ! -e .config/vinput/config.json ]]; then
         run ${pkgs.coreutils}/bin/install -Dm600 \
-          ${vinput}/share/fcitx5-vinput/default-config.json .config/vinput/config.json
+          ${vinput}/share/vinput/default-config.json .config/vinput/config.json
       fi
       # yq-merge matches arrays by index; move managed entries first without losing others.
       run ${pkgs.yq-go}/bin/yq -p json -o json -i '
@@ -69,12 +69,12 @@ in lib.mkIf (builtins.elem system [ "x86_64-linux" "aarch64-linux" ]) {
   systemd.user.services.vinput-daemon = {
     Unit = {
       Description = "Vinput Voice Input Daemon";
-      After = [ "pipewire.service" ];
+      After = [ "pulseaudio.service" "pipewire-pulse.service" ];
       X-Restart-Triggers = [ "${model}" ];
     };
     Service = {
       Type = "dbus";
-      BusName = "org.fcitx.Vinput";
+      BusName = "org.vinput.Daemon";
       ExecStart = "${vinput}/bin/vinput-daemon";
     };
     Install.WantedBy = [ "default.target" ];
