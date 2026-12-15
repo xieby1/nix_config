@@ -58,6 +58,27 @@
     libreoffice
     # pi-attachments reads copied files via wl-paste on Wayland
     wl-clipboard
+    # Use wl-clipboard and cf instead of clipboard-jh (cb): upstream needs C++ help to continue development.
+    # Its Wayland daemon still steals focus every two seconds: https://github.com/Slackadays/Clipboard/issues/171
+    # Noctalia history restores file URIs as plain text: https://github.com/noctalia-dev/noctalia/issues/5739
+    (writers.writePython3Bin "cf" {} ''
+      import argparse
+      import subprocess
+      from pathlib import Path
+
+      parser = argparse.ArgumentParser(description="Copy files for GUI paste.")
+      parser.add_argument("files", nargs="+", type=Path)
+      args = parser.parse_args()
+      try:
+          uris = [p.resolve(strict=True).as_uri() for p in args.files]
+      except OSError as error:
+          parser.error(str(error))
+
+      prefix = "${wl-clipboard}"
+      cmd = [f"{prefix}/bin/wl-copy", "--type", "text/uri-list"]
+      data = "\r\n".join(uris) + "\r\n"
+      raise SystemExit(subprocess.run(cmd, input=data.encode()).returncode)
+    '')
     # viewer
     evince
     nautilus
