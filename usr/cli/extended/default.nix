@@ -13,6 +13,7 @@ in
     ./gdb.nix
     ./fzf.nix
     ./tldr.nix
+    ./pandoc
   ] ++ [{ # functions & attrs
     home.packages = [pkgs.nix-index];
     home.file.nix_index_database = {
@@ -45,7 +46,6 @@ in
     ## text
     ### pdfcrop
     (texliveMinimal.withPackages (p: [p.pdfcrop]))
-    pandoc
     poppler-utils # pdftotext
     pdfgrep
     yq-go
