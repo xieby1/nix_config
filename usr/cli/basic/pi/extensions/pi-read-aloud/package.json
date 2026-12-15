@@ -5,7 +5,10 @@
   "type": "module",
   "files": ["index.ts", "backend.mjs", "worker.mjs", "player.mjs", "reader.mjs", "text.mjs"],
   "pi": {"extensions": ["./index.ts"]},
-  "dependencies": {"sherpa-onnx-node": "1.13.8"},
+  "dependencies": {
+    "marked": "18.0.11",
+    "sherpa-onnx-node": "1.13.8"
+  },
   "overrides": {
     "sherpa-onnx-win-x64": "1.13.8",
     "sherpa-onnx-win-ia32": "1.13.8",

@@ -14,7 +14,7 @@ Keep sherpa-onnx on 1.x for the built-in eSpeak fallback: 2.0.4 ignores `dataDir
 
 Reply identity is the session entry ID, not text equality.
 Only persisted assistant text from the current branch is selected; thinking, tool output, failed/aborted messages and code blocks are excluded.
-Basic Markdown formatting is removed; inline names remain speakable.
+Markdown is tokenized with `marked`: nested lists and link labels are read, inline names are preserved, and table cells are separated by pauses.
 The first chunk is capped at 40 UTF-16 code units to start playback sooner, subsequent chunks at 100.
 Long sentences split preferentially at clause boundaries, then spaces, without splitting surrogate pairs.
 Pause during synthesis holds the completed audio until resume and prevents further synthesis while paused.

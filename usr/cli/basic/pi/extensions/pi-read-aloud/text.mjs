@@ -1,3 +1,5 @@
+import { lexer } from 'marked';
+
 /** Select persisted assistant text only; never thinking, tool results or failed replies. */
 export function latestReply(entries) {
   for (let i = entries.length - 1; i >= 0; i--) {
@@ -8,27 +10,26 @@ export function latestReply(entries) {
   }
 }
 
-/** Conservative Markdown-to-prose filtering, not a second Markdown renderer. */
-export function speechText(text) {
-  let fence;
-  const prose = [];
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.replace(/^(?: {0,3}> ?)+/, '').replace(/^ {0,3}(?:[-+*]|\d+[.)]) +/, '');
-    const marker = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
-    if (fence) {
-      if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()) fence = undefined;
-      continue;
-    }
-    if (marker) { fence = marker[1]; continue; }
-    if (/^( {4}|\t)/.test(line)) continue;
-    const cleaned = line
-      .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-      .replace(/^\s*(?:#{1,6}\s+|>\s*|[-+*]\s+|\d+[.)]\s+)/, '')
-      .replace(/[*_`~]/g, '').trim();
-    if (cleaned && !/^[-|: ]+$/.test(cleaned)) prose.push(cleaned);
+function prose(token) {
+  switch (token.type) {
+    case 'list': return token.items.map(prose).join('\n');
+    case 'list_item':
+    case 'blockquote': return token.tokens.map(prose).join('\n');
+    case 'table': return [token.header, ...token.rows]
+      .map(row => row.map(prose).filter(Boolean).join('，')).join('\n');
+    case 'br': return '\n';
+    case 'image': return '';
+    case 'escape':
+    case 'codespan': return token.text;
+    case 'text': return token.tokens ? token.tokens.map(prose).join('') : token.text;
+    default: return token.tokens?.map(prose).join('') ?? '';
   }
-  return prose.join('\n');
+}
+
+export function speechText(text) {
+  return lexer(text).map(prose).join('\n').split('\n')
+    .filter(line => !/^( {4}|\t)/.test(line))
+    .map(line => line.trim()).filter(Boolean).join('\n');
 }
 
 /** Yield sentences lazily; bound exceptional long sentences without splitting surrogate pairs. */

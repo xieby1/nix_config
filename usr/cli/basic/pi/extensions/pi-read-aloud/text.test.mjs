@@ -34,6 +34,23 @@ test('exclude fenced code nested inside quotes or lists', () => {
   assert.equal(speechText('- ```js\n  secret()\n  ```\nRead me.'), 'Read me.');
 });
 
+test('never treat list markers inside a fence as closing fences', () => {
+  assert.equal(speechText('前文\n```sh\n- ```\necho hidden\n```\n后文'), '前文\n后文');
+  assert.equal(speechText('> ~~~\n> 1. ~~~\n> hidden()\n> ~~~\n正文'), '正文');
+});
+
+test('keep nested lists, inline names and link labels without markup or destinations', () => {
+  const input = '- 项目\n    - 用 `foo_bar` 和 pi_read\n    - [**文档**](https://example.com/a_(b))。';
+  assert.equal(speechText(input), '项目\n用 foo_bar 和 pi_read\n文档。');
+  assert.equal(speechText('Read ![ignore](pic.png)now.\n    hidden()'), 'Read now.');
+});
+
+test('read Markdown tables row by row without pipes or alignment markers', () => {
+  const table = '| 组件 | 状态 |\n| :--- | ---: |\n| `pi_read` | **通过** |\n| mpv | 正常 |';
+  assert.equal(speechText(table), '组件，状态\npi_read，通过\nmpv，正常');
+  assert.equal(speechText('Run `a | b`.'), 'Run a | b.');
+});
+
 test('start long replies promptly and prefer clause boundaries over hard cuts', () => {
   const first = '先听这一段'.repeat(5) + '，';
   const second = '再继续'.repeat(25) + '；';
