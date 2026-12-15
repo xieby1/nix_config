@@ -33,16 +33,20 @@ export function speechText(text) {
 
 /** Yield sentences lazily; bound exceptional long sentences without splitting surrogate pairs. */
 export function* speechChunks(text) {
+  let limit = 40; // Playback waits for the first synthesis; later chunks can overlap playback.
   for (const { segment } of new Intl.Segmenter(undefined, { granularity: 'sentence' }).segment(text)) {
     let remaining = segment.trim();
     while (remaining) {
-      let end = Math.min(400, remaining.length);
+      let end = Math.min(limit, remaining.length);
       if (end < remaining.length) {
+        const clause = [...remaining.slice(0, end + 1).matchAll(/[，；;、]|,(?=\s)/g)].findLast(m => m.index < end);
         const space = remaining.lastIndexOf(' ', end);
-        if (space > 0) end = space;
+        if (clause) end = clause.index + 1;
+        else if (space > 0) end = space;
         if (/[\uD800-\uDBFF]/.test(remaining[end - 1])) end--;
       }
       yield remaining.slice(0, end).trim();
+      limit = 100;
       remaining = remaining.slice(end).trimStart();
     }
   }

@@ -34,18 +34,29 @@ test('exclude fenced code nested inside quotes or lists', () => {
   assert.equal(speechText('- ```js\n  secret()\n  ```\nRead me.'), 'Read me.');
 });
 
+test('start long replies promptly and prefer clause boundaries over hard cuts', () => {
+  const first = '先听这一段'.repeat(5) + '，';
+  const second = '再继续'.repeat(25) + '；';
+  const text = first + second + '后面的解释'.repeat(40) + '。';
+  const chunks = [...speechChunks(text)];
+  assert.deepEqual(chunks.slice(0, 2), [first, second]);
+  assert.equal(chunks.join(''), text);
+  assert.deepEqual([...speechChunks('这是短句，不拆开。')], ['这是短句，不拆开。']);
+});
+
 test('chunk at sentences and bound long unbroken Unicode text without corruption', () => {
   assert.deepEqual([...speechChunks('你好。 Hello world!')], ['你好。', 'Hello world!']);
   const text = '中😀'.repeat(1000);
   const chunks = [...speechChunks(text)];
   assert(chunks.length > 1);
-  assert(chunks.every(chunk => chunk.length > 0 && chunk.length <= 400 && chunk.isWellFormed()));
+  assert(chunks[0].length <= 40);
+  assert(chunks.every(chunk => chunk.length > 0 && chunk.length <= 100 && chunk.isWellFormed()));
   assert.equal(chunks.join(''), text);
 });
 
 test('chunking does not lose words from long English sentences', () => {
   const text = ('Keep all these words and numbers 123 ').repeat(80).trim();
   const chunks = [...speechChunks(text)];
-  assert(chunks.every(chunk => chunk.length <= 400));
+  assert(chunks.every(chunk => chunk.length <= 100));
   assert.equal(chunks.join(' ').replace(/\s+/g, ' '), text);
 });

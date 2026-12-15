@@ -14,7 +14,8 @@ No native pronunciation patches or runtime downloads are used.
 Reply identity is the session entry ID, not text equality.
 Only persisted assistant text from the current branch is selected; thinking, tool output, failed/aborted messages and code blocks are excluded.
 Basic Markdown formatting is removed; inline names remain speakable.
-Sentences are generated one at a time in chunks of at most 400 UTF-16 code units, without splitting surrogate pairs.
+The first chunk is capped at 40 UTF-16 code units to start playback sooner, subsequent chunks at 100.
+Long sentences split preferentially at clause boundaries, then spaces, without splitting surrogate pairs.
 Pause during synthesis holds the completed audio until resume and prevents further synthesis while paused.
 
 Playback does not display a footer status; failures use Pi notifications, never direct terminal output.
