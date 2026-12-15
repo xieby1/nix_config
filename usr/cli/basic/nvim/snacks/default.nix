@@ -3,7 +3,7 @@
     ./image
     ./picker
     ./scroll.nix
-    ./terminal.nix
+    ./terminal
     ./lazygit.nix
   ];
   options = {
