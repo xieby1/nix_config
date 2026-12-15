@@ -22,7 +22,7 @@ export default function (pi: ExtensionAPI) {
     createPlayer: options => new Player(options),
     onError: error => notify(`Read aloud: ${error.message}`, 'error'),
   });
-  const stop = (ctx: ExtensionContext) => { version++; context = ctx; return reader.stop(); };
+  const stop = () => { version++; return reader.stop(); };
 
   pi.registerShortcut('alt+r', {
     description: 'Read latest reply, pause, or resume / switch to a newer reply',
@@ -50,13 +50,12 @@ export default function (pi: ExtensionAPI) {
   });
   pi.registerCommand('voice-speak-stop', {
     description: 'Stop speech and cancel a pending read request',
-    handler: async (_args, ctx) => { if (!disposed) await stop(ctx); },
+    handler: async () => { if (!disposed) await stop(); },
   });
-  pi.on('session_start', (_event, ctx) => { context = ctx; });
-  pi.on('session_tree', (_event, ctx) => stop(ctx));
-  pi.on('session_shutdown', async (_event, ctx) => {
-    disposed = true; version++; context = ctx;
-    await reader.close();
+  pi.on('session_tree', stop);
+  pi.on('session_shutdown', async () => {
+    disposed = true;
     context = undefined;
+    await reader.close();
   });
 }
