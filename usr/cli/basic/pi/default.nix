@@ -6,6 +6,7 @@ let
 in {
   imports = [
     ./footer-session-size
+    ./tree-prune
     ./fullscreen-scrollable-widgets
     ./fullscreen-focus-propagation
 
