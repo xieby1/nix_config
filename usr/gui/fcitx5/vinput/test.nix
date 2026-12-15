@@ -67,13 +67,13 @@ in lib.debug.throwTestFailures { failures = lib.runTests {
     expected = true;
   };
   test-config = let
-    file = cfg.home.file.".config/vinput/config.json";
+    file = cfg.home.file.".config/vinput/config.nix.json";
     settings = builtins.fromJSON (builtins.unsafeDiscardStringContext file.text);
     provider = lib.findFirst (p: p.id == settings.asr.active_provider) {} settings.asr.providers;
     local = lib.findFirst (p: p.id == "sherpa-onnx" && p.type == "local") {} settings.asr.providers;
   in {
     expr = {
-      inherit (file) target;
+      writableConfig = file.onChange != "" && !(cfg.home.file ? ".config/vinput/config.json");
       inherit (provider) id type command;
       script = builtins.length provider.args == 1 && builtins.pathExists (builtins.head provider.args);
       inherit (local) model;
@@ -82,7 +82,7 @@ in lib.debug.throwTestFailures { failures = lib.runTests {
       boundScenes = builtins.filter (s: s ? provider_id) settings.scenes.definitions;
     };
     expected = {
-      target = ".config/vinput/config.json";
+      writableConfig = true;
       id = "provider.doubaoime.streaming";
       type = "command";
       command = "python3";
