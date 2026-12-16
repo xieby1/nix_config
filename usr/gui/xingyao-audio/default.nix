@@ -2,6 +2,11 @@
   amixer = "${pkgs.alsa-utils}/bin/amixer";
   initialize = pkgs.writeShellScript "xingyao-audio" ''
     set -eu
+    # User session starts before logind grants access to /dev/snd.
+    for ((i = 0; i < 50; i++)); do
+      ${amixer} -q -c Generic_1 sget Master >/dev/null 2>&1 && break
+      ${pkgs.coreutils}/bin/sleep 0.2
+    done
     ${amixer} -q -c Generic_1 sset Master 0dB unmute
     ${amixer} -q -c Generic_1 sset Speaker 0dB unmute
     ${amixer} -q -c Generic_1 sset Capture 0dB cap
