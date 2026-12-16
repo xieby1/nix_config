@@ -29,6 +29,8 @@ in pkgs.runCommand "pi-read-aloud-check" {
   cat $out/player.log
   node --test $tests/text.test.mjs $tests/reader.test.mjs > $out/controls.log 2>&1 || { cat $out/controls.log; exit 1; }
   cat $out/controls.log
+  node --test $tests/doubao.test.mjs > $out/doubao.log 2>&1 || { cat $out/doubao.log; exit 1; }
+  cat $out/doubao.log
   export READ_ALOUD_TEST_HOME=$HOME
   mkdir -p test-bin
   ln -s $READ_ALOUD_MPV test-bin/mpv

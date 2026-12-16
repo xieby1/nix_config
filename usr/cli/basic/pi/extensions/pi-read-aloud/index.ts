@@ -1,19 +1,33 @@
 import { getAgentDir, type ExtensionAPI, type ExtensionContext } from '@earendil-works/pi-coding-agent';
+import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { Kokoro } from './backend.mjs';
+import { Doubao } from './doubao.mjs';
 import { Player } from './player.mjs';
 import { Reader } from './reader.mjs';
 import { latestReply, speechText } from './text.mjs';
+
+const DOUBAO_KEY_FILE = 'Gist/Vault/AI/volcengine/tts.txt';
+const DOUBAO_VOICE = 'multi_female_tuanzi_v3_uranus_bigtts'; // 团子 3.0
+const DOUBAO_SPEED = 1.2; // voice_settings.speed, 0.5-2.0
+
+function readKey() {
+  try { return readFileSync(join(homedir(), DOUBAO_KEY_FILE), 'utf8').trim(); } catch { return ''; }
+}
 
 export default function (pi: ExtensionAPI) {
   let context: ExtensionContext | undefined;
   let version = 0;
   let disposed = false;
-  const backend = new Kokoro({
-    modelDir: join(homedir(), '.pi/models/tts/kokoro-multi-lang-v1_1'),
-    logPath: join(getAgentDir(), 'read-aloud.log'),
-  });
+  // The key file decides the cloud backend, so machines without it stay on local Kokoro.
+  const doubaoKey = readKey();
+  const backend = doubaoKey
+    ? new Doubao({ apiKey: doubaoKey, voice: DOUBAO_VOICE, speed: DOUBAO_SPEED })
+    : new Kokoro({
+        modelDir: join(homedir(), '.pi/models/tts/kokoro-multi-lang-v1_1'),
+        logPath: join(getAgentDir(), 'read-aloud.log'),
+      });
   const notify = (text: string, level: 'info' | 'error' = 'info') => {
     if (context?.hasUI) context.ui.notify(text, level);
   };

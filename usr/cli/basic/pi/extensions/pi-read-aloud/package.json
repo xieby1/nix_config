@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "files": ["index.ts", "backend.mjs", "worker.mjs", "player.mjs", "reader.mjs", "text.mjs"],
+  "files": ["index.ts", "backend.mjs", "doubao.mjs", "worker.mjs", "player.mjs", "reader.mjs", "text.mjs"],
   "pi": {"extensions": ["./index.ts"]},
   "dependencies": {
     "marked": "18.0.11",

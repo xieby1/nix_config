@@ -1,6 +1,7 @@
 # Pi read aloud
 
-TTS-only integration for the selected Kokoro v1.1 FP32 model: `af_maple` (speaker 0), speed 1, four CPU threads.
+Backend selection is by API key file: if `~/Gist/Vault/AI/volcengine/tts.txt` exists and is non-empty, replies are synthesized by Doubao Seed TTS 3.0 (`multi_female_tuanzi_v3_uranus_bigtts`, speed 1.2; both set in `index.ts`) over the JSONL HTTP stream `POST https://voice.cn-beijing.volces.com/api/v3/text-to-speech/{voice}/streaming`, with the reply text sent to Volcengine and billed per character. Otherwise it falls back to the previous local Kokoro v1.1 FP32 model: `af_maple` (speaker 0), speed 1, four CPU threads.
+Removing the key file restores the local backend; no other setting changes.
 The original model, English/Chinese lexicons and Chinese normalization FSTs are preserved.
 No native pronunciation patches or runtime downloads are used.
 Keep sherpa-onnx on 1.x for the built-in eSpeak fallback: 2.0.4 ignores `dataDir` and drops out-of-lexicon words such as `NixOS` and `tokenizer`.
@@ -26,6 +27,10 @@ Fcitx5 vinput is unaffected.
 The model remains at `~/.pi/models/tts/kokoro-multi-lang-v1_1`; native diagnostics go to `<Pi agent directory>/read-aloud.log` (normally `~/.pi/agent/read-aloud.log`).
 
 ## Synthesis
+
+`doubao.mjs` exposes `Doubao({ apiKey, voice, speed?, endpoint?, fetch? })` with the same `synthesize(text, { signal })` contract.
+It requests mono 24 kHz PCM, decodes base64 `audio` events until `final`, and converts s16le to float samples; `error` events and HTTP failures reject with the server message.
+Aborting cancels the stream; nothing is cached or persisted.
 
 `backend.mjs` exposes `Kokoro({ modelDir, logPath })`, `synthesize(text, { signal })` and `close()`.
 A request accepts at most 600 UTF-16 code units; only one request may be active.
@@ -58,6 +63,7 @@ Player diagnostics are captured and bounded, not printed into Pi.
 `default.nix` installs the local npm package, the unchanged model symlink and mpv on x86-64/AArch64 Linux.
 It replaces the old voicekit module/pin and does not change Pi settings or the Pi launcher.
 No manual stderr redirection is needed.
+The Kokoro model stays installed so the key-file fallback keeps working.
 After a Home Manager activation, restart Pi or run `/reload` to unload the old extension.
 Building and testing this module does not activate it.
 
