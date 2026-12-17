@@ -7,6 +7,7 @@
     # allrouter.cc rejects Pi's session_id header (HTTP 400); keep x-client-request-id.
     {yq-merge.".pi/agent/models.json".expr.providers.acc-openai.compat.sessionAffinityFormat = "openai-nosession";}
     (import ./models-dev-to-custom-provider ai.acc-gpt)
+    (import ./models-dev-to-custom-provider ai.acc-gemini)
 
     # jw-deepseek proxy rejects 'developer' role (only accepts system/user/assistant/tool).
     # Setting supportsDeveloperRole=false makes pi send the system prompt as 'system' instead.

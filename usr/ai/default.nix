@@ -32,6 +32,10 @@
       large = "k3.1-pro";
       small = "k3.1-pro";
     };
+    google = {
+      large = "gemini-4-neon";
+      small = "gemini-4-argon";
+    };
   };
   withModelSelections = builtins.mapAttrs (id: provider:
     provider // builtins.mapAttrs (_: modelId: provider.models.${modelId}) (modelSelections.${id} or {})
@@ -89,6 +93,13 @@ in {
       name = "ACC OpenAI";
       api = lib.trim (builtins.readFile ~/Gist/Vault/AI/aacc/url.txt);
       api_key = lib.trim (builtins.readFile ~/Gist/Vault/AI/aacc/gpt.txt);
+    };
+    acc-gemini = models-dev-providers.google // {
+      id = "acc-gemini";
+      name = "ACC Gemini";
+      api = lib.trim (builtins.readFile ~/Gist/Vault/AI/aacc/url.txt);
+      api_key = lib.trim (builtins.readFile ~/Gist/Vault/AI/aacc/gemini.txt);
+      npm = "@ai-sdk/openai";
     };
   };
 }
