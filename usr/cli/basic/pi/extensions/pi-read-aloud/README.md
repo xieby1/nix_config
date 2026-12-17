@@ -9,6 +9,7 @@ Keep sherpa-onnx on 1.x for the built-in eSpeak fallback: 2.0.4 ignores `dataDir
 ## Controls
 
 - **Alt+R:** idle → read the latest completed, speakable assistant reply; reading → pause the current reply, even if a newer reply exists; paused → resume the same reply, or replace it if a newer reply exists.
+- **Alt+C:** read the latest language-tutor correction (the corrected sentence from `pi-language-tutor`'s review: `rephrase` in check mode, `sentence` in tutor mode). It starts speech even while another reply is being read; pause/resume/stop with Alt+R or `/voice-speak-stop`. The correction arrives over the extension event bus (`language-tutor:review`, `{ id, text }`), published by the `report-review-events.patch` patch in the pi-language-tutor module; an empty text or a session-tree jump clears it.
 - **`/voice-speak`:** wait for the agent to settle, then read its latest reply.
 - **`/voice-speak text`:** read supplied text immediately.
 - **`/voice-speak-stop`:** stop playback and cancel any read command still waiting for the agent.

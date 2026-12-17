@@ -12,13 +12,15 @@ assert(PI_ROOT && root && model && home && homedir() === home, 'Run in the dispo
 await mkdir(join(home, '.pi/models/tts'), { recursive: true });
 await symlink(model, join(home, '.pi/models/tts/kokoro-multi-lang-v1_1'));
 const { discoverAndLoadExtensions } = await import(pathToFileURL(join(PI_ROOT, 'dist/core/extensions/loader.js')));
+const { createEventBus } = await import(pathToFileURL(join(PI_ROOT, 'dist/core/event-bus.js')));
 
 async function load(t) {
   const agent = await mkdtemp(join(home, 'agent-'));
   const cwd = join(home, 'project');
   await mkdir(cwd, { recursive: true });
   process.env.PI_CODING_AGENT_DIR = agent;
-  const loaded = await discoverAndLoadExtensions([root], cwd, agent);
+  const bus = createEventBus();
+  const loaded = await discoverAndLoadExtensions([root], cwd, agent, bus);
   assert.deepEqual(loaded.errors, []);
   assert.equal(loaded.extensions.length, 1);
   const extension = loaded.extensions[0];
@@ -35,18 +37,20 @@ async function load(t) {
   const emit = async name => { for (const handler of extension.handlers.get(name) ?? []) await handler({ reason: 'quit' }, ctx); };
   t.after(() => emit('session_shutdown'));
   await emit('session_start');
-  return { extension, ctx, notices, branch, emit, log: join(agent, 'read-aloud.log') };
+  return { extension, ctx, notices, branch, emit, log: join(agent, 'read-aloud.log'), bus };
 }
 
 test('loads only the manual controls and does not start background resources', async t => {
   const before = await children();
   const f = await load(t);
   assert.deepEqual([...f.extension.commands.keys()].sort(), ['voice-speak', 'voice-speak-stop']);
-  assert.deepEqual([...f.extension.shortcuts.keys()], ['alt+r']);
+  assert.deepEqual([...f.extension.shortcuts.keys()], ['alt+r', 'alt+c']);
   assert.equal(f.extension.tools.size, 0);
   assert(!f.extension.handlers.has('agent_end'));
   await f.extension.commands.get('voice-speak').handler('', f.ctx);
   assert(f.notices.some(n => /No assistant reply/.test(n.message)));
+  await f.extension.shortcuts.get('alt+c').handler(f.ctx);
+  assert(f.notices.some(n => /No language tutor correction/.test(n.message)));
   await assert.rejects(stat(f.log), { code: 'ENOENT' });
   assert.deepEqual(await children(), before);
 });
@@ -98,6 +102,15 @@ test('real Pi controls drive isolated native synthesis and mpv then clean up on 
   await until(async () => (await players())[0]);
   await f.extension.commands.get('voice-speak-stop').handler('', f.ctx);
   assert.deepEqual(await players(), []);
+  f.bus.emit('language-tutor:review', { id: 'review-1', text: 'Your corrected sentence is spoken here.' });
+  await f.extension.shortcuts.get('alt+c').handler(f.ctx);
+  await until(async () => (await players())[0]);
+  await f.extension.commands.get('voice-speak-stop').handler('', f.ctx);
+  assert.deepEqual(await players(), []);
+  f.bus.emit('language-tutor:review', { id: 'review-2', text: '' });
+  await f.extension.shortcuts.get('alt+c').handler(f.ctx);
+  assert(f.notices.some(n => /No language tutor correction/.test(n.message)));
+  f.notices.length = 0;
   await f.emit('session_shutdown');
   assert.deepEqual(await children(), before);
   assert.deepEqual(f.notices, []);

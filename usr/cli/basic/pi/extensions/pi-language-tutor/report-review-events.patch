@@ -1,0 +1,49 @@
+--- a/src/grammar.ts
++++ b/src/grammar.ts
+@@ -51,6 +51,7 @@
+   deps: ReviewDeps
+ ): { disable(ctx: ExtensionContext): void } {
+   let abort: AbortController | undefined
++  let reviewSeq = 0
+ 
+   const runReview = async (
+     text: string,
+@@ -88,7 +89,11 @@
+       if (result === undefined && fork && !signal.aborted) result = await attempt(undefined)
+       if (signal.aborted || result === undefined) return
+ 
++      const say = (text: string) =>
++        pi.events.emit('language-tutor:review', { id: `review-${++reviewSeq}`, text })
++
+       if (result.mode === 'skip') {
++        say('')
+         ctx.ui.setWidget(WIDGET_KEY, undefined)
+         return
+       }
+@@ -98,6 +103,7 @@
+         // guard covers a model that returns it anyway.
+         if (cfg.tutor) {
+           showTutorWidget(ctx, result.tutor)
++          say(result.tutor.sentence)
+           // Auto-capture vocabulary as flashcards (deduped by word)
+           if (result.tutor.words.length > 0) {
+             const cards = loadCards()
+@@ -105,6 +111,7 @@
+             if (added > 0) saveCards(cards)
+           }
+         } else {
++          say('')
+           ctx.ui.setWidget(WIDGET_KEY, undefined)
+         }
+         return
+@@ -114,8 +121,10 @@
+       const items = result.items
+       const rephrase = result.rephrase ?? undefined
+       if (items.length === 0 && !rephrase) {
++        say('')
+         ctx.ui.setWidget(WIDGET_KEY, undefined)
+       } else {
++        say(rephrase ?? '')
+         showCheckWidget(ctx, items, rephrase)
+       }
+     } catch {

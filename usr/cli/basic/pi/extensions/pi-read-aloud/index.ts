@@ -37,6 +37,13 @@ export default function (pi: ExtensionAPI) {
     onError: error => notify(`Read aloud: ${error.message}`, 'error'),
   });
   const stop = () => { version++; return reader.stop(); };
+  let review: { id: string; text: string } | undefined;
+  const unsubscribeReview = pi.events.on('language-tutor:review', data => {
+    if (disposed) return;
+    const { id, text } = data as { id?: string; text?: string };
+    const spoken = text ? speechText(text) : '';
+    review = spoken ? { id: id ?? spoken, text: spoken } : undefined;
+  });
 
   pi.registerShortcut('alt+r', {
     description: 'Read latest reply, pause, or resume / switch to a newer reply',
@@ -46,6 +53,15 @@ export default function (pi: ExtensionAPI) {
       const reply = reader.state === 'reading' ? undefined : latestReply(ctx.sessionManager.getBranch());
       if (!reply && reader.state === 'idle') notify('No assistant reply with speakable text.');
       else reader.toggle(reply);
+    },
+  });
+  pi.registerShortcut('alt+c', {
+    description: 'Read the latest language tutor correction',
+    handler: async ctx => {
+      if (disposed) return;
+      version++; context = ctx;
+      if (!review) notify('No language tutor correction with speakable text.');
+      else reader.start(review);
     },
   });
   pi.registerCommand('voice-speak', {
@@ -66,10 +82,11 @@ export default function (pi: ExtensionAPI) {
     description: 'Stop speech and cancel a pending read request',
     handler: async () => { if (!disposed) await stop(); },
   });
-  pi.on('session_tree', stop);
+  pi.on('session_tree', () => { review = undefined; return stop(); });
   pi.on('session_shutdown', async () => {
     disposed = true;
     context = undefined;
+    unsubscribeReview();
     await reader.close();
   });
 }

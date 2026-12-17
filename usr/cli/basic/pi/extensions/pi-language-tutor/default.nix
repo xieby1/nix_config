@@ -19,6 +19,7 @@
         --replace-fail "window.on('message', handleMessage)" \
         "window.on('message', handleMessage)
           window.on('error', (error: Error) => ctx.ui.notify(error.message, 'error'))"
+      patch -p1 < ${./report-review-events.patch}
     '';
     npmDepsHash = "sha256-B/zm5R+69hvwMYLkfUGMn0oVcXkO7lVKW/wAA+YZEdQ=";
     dontNpmBuild = true;
