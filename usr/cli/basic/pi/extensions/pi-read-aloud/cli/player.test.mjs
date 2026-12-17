@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
-const root = process.env.READ_ALOUD_PACKAGE ?? new URL('.', import.meta.url).pathname;
-const { Player } = await import(pathToFileURL(join(root, 'player.mjs')).href);
+const root = process.env.READ_ALOUD_PACKAGE ?? new URL('..', import.meta.url).pathname;
+const { Player } = await import(pathToFileURL(join(root, 'cli/player.mjs')).href);
 
 const command = process.env.READ_ALOUD_MPV;
 assert(command, 'Set READ_ALOUD_MPV to the null-output mpv wrapper');

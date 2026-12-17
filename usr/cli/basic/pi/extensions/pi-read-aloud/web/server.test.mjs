@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const root = process.env.READ_ALOUD_PACKAGE ?? new URL('.', import.meta.url).pathname;
-const { createPlugin } = await import(pathToFileURL(join(root, 'server.mjs')).href);
+const root = process.env.READ_ALOUD_PACKAGE ?? new URL('..', import.meta.url).pathname;
+const { createPlugin } = await import(pathToFileURL(join(root, 'web/server.mjs')).href);
 
 const audio = () => ({ samples: Float32Array.from([-1, -0.5, 0.5, 1]), sampleRate: 24000 });
 

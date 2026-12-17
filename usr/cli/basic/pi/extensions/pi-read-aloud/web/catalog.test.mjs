@@ -21,5 +21,5 @@ test('the built package is discoverable by the real PI WEB catalog', async () =>
   assert.equal(plugin.machineSpecific, true);
   assert.equal(plugin.browserRoot?.path, 'web');
   assert.equal(plugin.browserModule?.path, 'web/browser.mjs');
-  assert.equal(plugin.serverModule?.path, 'server.mjs');
+  assert.equal(plugin.serverModule?.path, 'web/server.mjs');
 });

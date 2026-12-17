@@ -1,8 +1,8 @@
 import { getAgentDir, type ExtensionAPI, type ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { join } from 'node:path';
-import { createSpeechBackend } from './synthesis.mjs';
-import { Player } from './player.mjs';
-import { Reader } from './reader.mjs';
+import { createSpeechBackend } from './synthesis/index.mjs';
+import { Player } from './cli/player.mjs';
+import { Reader } from './cli/reader.mjs';
 import { latestReply, speechText } from './text.mjs';
 
 export default function (pi: ExtensionAPI) {

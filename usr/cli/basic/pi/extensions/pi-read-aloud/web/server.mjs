@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { createSpeechBackend } from './synthesis.mjs';
-import { speechChunks, speechText } from './text.mjs';
+import { createSpeechBackend } from '../synthesis/index.mjs';
+import { speechChunks, speechText } from '../text.mjs';
 
 const MAX_TEXT_LENGTH = 200_000;
 const MAX_PENDING_JOBS = 16;

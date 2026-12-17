@@ -4,10 +4,10 @@ import { mkdtemp, readFile, realpath, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { children, until } from './process-probe.mjs';
+import { children, until } from '../../process-probe.mjs';
 
-const root = process.env.READ_ALOUD_PACKAGE ?? new URL('.', import.meta.url).pathname;
-const { Kokoro } = await import(pathToFileURL(join(root, 'backend.mjs')));
+const root = process.env.READ_ALOUD_PACKAGE ?? new URL('../..', import.meta.url).pathname;
+const { Kokoro } = await import(pathToFileURL(join(root, 'synthesis/kokoro/index.mjs')));
 const modelDir = process.env.READ_ALOUD_MODEL;
 assert(modelDir, 'Run through check.nix or set READ_ALOUD_MODEL');
 

@@ -21,7 +21,7 @@ in lib.debug.throwTestFailures { failures = lib.runTests {
   };
   test-auditioned-model-preserved = {
     expr = toString (cfg.home.file.".pi/models/tts/kokoro-multi-lang-v1_1".source or "missing");
-    expected = toString (import ./model.nix { inherit pkgs; });
+    expected = toString (import ./synthesis/kokoro/model.nix { inherit pkgs; });
   };
   test-mpv-installed = { expr = cfg.home.packages; expected = [ pkgs.mpv-unwrapped ]; };
   test-no-global-settings-overrides = { expr = cfg.yq-merge; expected = {}; };

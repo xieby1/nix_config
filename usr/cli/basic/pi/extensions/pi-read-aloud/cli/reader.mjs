@@ -1,4 +1,4 @@
-import { speechChunks } from './text.mjs';
+import { speechChunks } from '../text.mjs';
 
 /** Own one reply at a time; controls never wait for the whole reply to finish. */
 export class Reader {

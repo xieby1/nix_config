@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-const root = process.env.READ_ALOUD_PACKAGE ?? new URL('.', import.meta.url).pathname;
-const { Doubao } = await import(pathToFileURL(join(root, 'doubao.mjs')));
+const root = process.env.READ_ALOUD_PACKAGE ?? new URL('..', import.meta.url).pathname;
+const { Doubao } = await import(pathToFileURL(join(root, 'synthesis/doubao.mjs')));
 
 async function serve(t, handler) {
   const server = createServer(handler);

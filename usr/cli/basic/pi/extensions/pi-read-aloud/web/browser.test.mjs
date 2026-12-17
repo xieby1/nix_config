@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const root = process.env.READ_ALOUD_PACKAGE ?? new URL('.', import.meta.url).pathname;
+const root = process.env.READ_ALOUD_PACKAGE ?? new URL('..', import.meta.url).pathname;
 const { createPlugin } = await import(pathToFileURL(join(root, 'web/browser.mjs')).href);
 
 function activate() {

@@ -3,9 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "files": ["index.ts", "backend.mjs", "doubao.mjs", "worker.mjs", "player.mjs", "reader.mjs", "text.mjs", "synthesis.mjs", "server.mjs", "web/"],
+  "files": [
+    "index.ts",
+    "text.mjs",
+    "cli/player.mjs",
+    "cli/reader.mjs",
+    "synthesis/index.mjs",
+    "synthesis/doubao.mjs",
+    "synthesis/kokoro/index.mjs",
+    "synthesis/kokoro/worker.mjs",
+    "web/browser.mjs",
+    "web/server.mjs"
+  ],
   "pi": {"extensions": ["./index.ts"]},
-  "piWeb": {"plugins": [{"id": "pi-read-aloud", "browserRoot": "web", "module": "web/browser.mjs", "serverModule": "server.mjs", "machineSpecific": true}]},
+  "piWeb": {"plugins": [{"id": "pi-read-aloud", "browserRoot": "web", "module": "web/browser.mjs", "serverModule": "web/server.mjs", "machineSpecific": true}]},
   "dependencies": {
     "marked": "18.0.11",
     "sherpa-onnx-node": "1.13.8"

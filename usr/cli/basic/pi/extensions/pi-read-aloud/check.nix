@@ -1,7 +1,7 @@
 { pkgs ? import <nixpkgs> {} }:
 let
   package = import ./package.nix { inherit pkgs; };
-  model = import ./model.nix { inherit pkgs; };
+  model = import ./synthesis/kokoro/model.nix { inherit pkgs; };
   npinsed = import <npins> { input = ../../sources.json; };
   piWeb = (import ../../pi-web { src = npinsed.pi-web; } {
     inherit pkgs;
@@ -31,14 +31,14 @@ in pkgs.runCommand "pi-read-aloud-check" {
     cat $report
   }
   tests=${./.}
-  check_silent backend $tests/backend.test.mjs
-  node --test $tests/player.test.mjs > $out/player.log 2>&1 || { cat $out/player.log; exit 1; }
+  check_silent backend $tests/synthesis/kokoro/test.mjs
+  node --test $tests/cli/player.test.mjs > $out/player.log 2>&1 || { cat $out/player.log; exit 1; }
   cat $out/player.log
-  node --test $tests/text.test.mjs $tests/reader.test.mjs > $out/controls.log 2>&1 || { cat $out/controls.log; exit 1; }
+  node --test $tests/text.test.mjs $tests/cli/reader.test.mjs > $out/controls.log 2>&1 || { cat $out/controls.log; exit 1; }
   cat $out/controls.log
-  node --test $tests/doubao.test.mjs > $out/doubao.log 2>&1 || { cat $out/doubao.log; exit 1; }
+  node --test $tests/synthesis/doubao.test.mjs > $out/doubao.log 2>&1 || { cat $out/doubao.log; exit 1; }
   cat $out/doubao.log
-  node --test $tests/catalog.test.mjs $tests/server.test.mjs $tests/browser.test.mjs > $out/web.log 2>&1 || { cat $out/web.log; exit 1; }
+  node --test $tests/web/catalog.test.mjs $tests/web/server.test.mjs $tests/web/browser.test.mjs > $out/web.log 2>&1 || { cat $out/web.log; exit 1; }
   cat $out/web.log
   export READ_ALOUD_TEST_HOME=$HOME
   mkdir -p test-bin

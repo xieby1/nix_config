@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { setImmediate as tick } from 'node:timers/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-const root = process.env.READ_ALOUD_PACKAGE ?? new URL('.', import.meta.url).pathname;
-const { Reader } = await import(pathToFileURL(join(root, 'reader.mjs')).href);
+const root = process.env.READ_ALOUD_PACKAGE ?? new URL('..', import.meta.url).pathname;
+const { Reader } = await import(pathToFileURL(join(root, 'cli/reader.mjs')).href);
 const reply = (id, text = 'Hello.') => ({ id, text });
 const deferred = () => Promise.withResolvers();
 

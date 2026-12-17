@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { Kokoro } from './backend.mjs';
+import { Kokoro } from './kokoro/index.mjs';
 import { Doubao } from './doubao.mjs';
 
 const DOUBAO_KEY_FILE = 'Gist/Vault/AI/volcengine/tts.txt';
