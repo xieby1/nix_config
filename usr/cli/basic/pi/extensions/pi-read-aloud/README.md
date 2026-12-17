@@ -46,7 +46,10 @@ The model remains at `~/.pi/models/tts/kokoro-multi-lang-v1_1`; native diagnosti
 
 `synthesis/doubao.mjs` exposes `Doubao({ apiKey, voice, speed?, endpoint?, fetch? })` with the same `synthesize(text, { signal })` contract.
 It requests mono 24 kHz PCM, decodes base64 `audio` events until `final`, and converts s16le to float samples; `error` events and HTTP failures reject with the server message.
-Aborting cancels the stream; nothing is cached or persisted.
+Aborting cancels the stream.
+
+`synthesis/cache.mjs` wraps the selected backend in `synthesis/index.mjs` with an in-memory 64 MiB LRU cache keyed by chunk text (~11 minutes of 24 kHz mono float32 PCM).
+Replaying recent replies in the CLI or PI WEB avoids re-synthesizing or re-billing; failed/aborted chunks are never cached, nothing is written to disk, and `close()` clears the cache.
 
 `synthesis/kokoro/index.mjs` exposes `Kokoro({ modelDir, logPath })`, `synthesize(text, { signal })` and `close()`.
 A request accepts at most 600 UTF-16 code units; only one request may be active.

@@ -9,6 +9,7 @@
     "cli/player.mjs",
     "cli/reader.mjs",
     "synthesis/index.mjs",
+    "synthesis/cache.mjs",
     "synthesis/doubao.mjs",
     "synthesis/kokoro/index.mjs",
     "synthesis/kokoro/worker.mjs",
