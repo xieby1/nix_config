@@ -9,7 +9,7 @@ in lib.debug.throwTestFailures { failures = lib.runTests {
   };
   test-deepseek-serving-alias = {
     expr = providers.deepseek.models.deepseek-flash.canonical_model_id;
-    expected = "deepseek/deepseek-v4.1-flash-1017";
+    expected = "deepseek/deepseek-v4.1-flash-1214";
   };
   test-kimi-coding = {
     expr = providers.kimi-code-plan-cn.models."k3.1-pro".canonical_model_id;
