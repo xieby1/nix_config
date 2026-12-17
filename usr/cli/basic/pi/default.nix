@@ -43,7 +43,7 @@ in {
         # Only fullscreen provides prompt navigation.
         tuiMode = "fullscreen";
         fullscreenWheelScrollLines = 1;
-        treeFilterMode = "user-only";
+        treeFilterMode = "no-tools";
       };
     };
 
