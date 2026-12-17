@@ -29,7 +29,8 @@ function prose(token) {
 export function speechText(text) {
   return lexer(text).map(prose).join('\n').split('\n')
     .filter(line => !/^( {4}|\t)/.test(line))
-    .map(line => line.trim()).filter(Boolean).join('\n');
+    // Both backends read `_` and `/` aloud; space keeps snake_case and paths as words.
+    .map(line => line.replace(/[_/]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
 }
 
 /** Yield sentences lazily; bound exceptional long sentences without splitting surrogate pairs. */

@@ -41,14 +41,15 @@ test('never treat list markers inside a fence as closing fences', () => {
 
 test('keep nested lists, inline names and link labels without markup or destinations', () => {
   const input = '- 项目\n    - 用 `foo_bar` 和 pi_read\n    - [**文档**](https://example.com/a_(b))。';
-  assert.equal(speechText(input), '项目\n用 foo_bar 和 pi_read\n文档。');
+  assert.equal(speechText(input), '项目\n用 foo bar 和 pi read\n文档。');
   assert.equal(speechText('Read ![ignore](pic.png)now.\n    hidden()'), 'Read now.');
 });
 
 test('read Markdown tables row by row without pipes or alignment markers', () => {
   const table = '| 组件 | 状态 |\n| :--- | ---: |\n| `pi_read` | **通过** |\n| mpv | 正常 |';
-  assert.equal(speechText(table), '组件，状态\npi_read，通过\nmpv，正常');
+  assert.equal(speechText(table), '组件，状态\npi read，通过\nmpv，正常');
   assert.equal(speechText('Run `a | b`.'), 'Run a | b.');
+  assert.equal(speechText('See usr/cli/pi_read and a//_b.'), 'See usr cli pi read and a b.');
 });
 
 test('start long replies promptly and prefer clause boundaries over hard cuts', () => {
