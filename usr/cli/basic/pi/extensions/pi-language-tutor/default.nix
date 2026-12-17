@@ -4,6 +4,10 @@
   home.file.".pi/agent/extensions/pi-language-tutor".source = pkgs.buildNpmPackage {
     name = "pi-language-tutor";
     inherit src;
+    patches = [
+      ./report-review-events.patch
+      ./learn-error-notify.patch
+    ];
     postPatch = ''
       substituteInPlace src/config.ts src/flashcards.ts src/flashcard-settings.ts \
         --replace-fail "'.pi', 'agent'," "'.pi', 'agent', 'pi-language-tutor',"
@@ -15,11 +19,6 @@
       ${lib.getExe pkgs.jq} 'del(.peerDependencies, .devDependencies, .scripts)' package.json > package.json.tmp
       mv package.json.tmp package.json
       cp ${./package-lock.json} package-lock.json
-      substituteInPlace src/learn.ts \
-        --replace-fail "window.on('message', handleMessage)" \
-        "window.on('message', handleMessage)
-          window.on('error', (error: Error) => ctx.ui.notify(error.message, 'error'))"
-      patch -p1 < ${./report-review-events.patch}
     '';
     npmDepsHash = "sha256-B/zm5R+69hvwMYLkfUGMn0oVcXkO7lVKW/wAA+YZEdQ=";
     dontNpmBuild = true;
