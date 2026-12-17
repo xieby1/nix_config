@@ -13,20 +13,27 @@ The CLI uses the Pi agent directory for native diagnostics; the web plugin uses 
 
 The same package is also installed as a local PI WEB plugin at `~/.local/state/pi-web/plugins/pi-read-aloud`.
 PI WEB discovers its `piWeb.plugins` declaration and shows a **Read aloud** action beside assistant replies.
-Clicking it starts browser playback; clicking the same reply again stops playback and aborts the stream; clicking again restarts from the beginning.
-Selecting another session or clicking another reply stops the previous playback and starts the new one.
+Click the same reply's action to start, pause, or resume at the current position.
+During playback a second button beside **Auto read aloud** controls the same audio, even when the reply is off screen.
+It disappears when playback ends. Choosing another reply discards the old position and starts the selected reply.
 Audio is synthesized on the server and streamed through PI WEB's authenticated plugin resource endpoint as raw 24 kHz mono s16le PCM (`application/octet-stream`), then played with the browser's Web Audio API.
-The Doubao key remains on the server; reply text is sent in a bounded `speech.start` request and exchanged for a single-use job ID, not embedded in the resource URL.
+The Doubao key remains on the server. Manual playback sends the text in a bounded `speech.start` request.
+Each `speech.read` request identifies a job and its next chunk index, never the reply text.
+The browser prefetches at most one chunk ahead. Pausing suspends the audio clock and prevents further requests.
+An in-flight chunk can still finish and incur charges; resuming reuses the buffered audio.
+Tabs share one synthesizer, but each reply keeps its own playback position.
+The server keeps the 16 most recently used unfinished reads separately from up to 16 unstarted jobs, so skipped notifications do not evict paused replies.
 The web plugin reuses the same Markdown filtering, symbol filtering and chunking as the CLI.
 The **Auto read aloud** speaker beside Send starts off. Click it to enable automatic playback in this tab.
 The toggle follows the selected session on the same machine and resets on page reload.
-Switching sessions stops playback. Turning the toggle off stops playback immediately.
+Switching sessions stops playback. The auto-read toggle controls future replies without interrupting current playback.
+Replies arriving while paused are skipped, not queued.
 Only the final successful assistant reply is read when Pi settles after tools, retries and queued continuations.
 Opening a session or reconnecting never replays history. Replies completed while disconnected are skipped.
 With Doubao configured, automatic playback sends the filtered reply text to Volcengine at the same per-character rates as manual playback.
 
 PI WEB v5 has no composer button slot. The plugin inserts the button into `prompt-editor` and invokes the registered **Toggle auto read aloud** action, also available in the Actions palette.
-The Pi extension publishes the final reply on `pi-read-aloud:reply`. The server subscribes through `pi-session-events` and sends only the entry ID and single-use job ID over the browser channel.
+The Pi extension publishes the final reply on `pi-read-aloud:reply`. The server subscribes through `pi-session-events` and sends only the entry ID, job ID and chunk count over the browser channel.
 
 After changing the web plugin, restart `pi-web-sessiond` and reload the browser. Ordinary CLI extension changes still use `/reload`.
 

@@ -23,8 +23,8 @@ function activate() {
   };
 }
 
-test('read-aloud action starts playback, aborts fetch on stop without a second RPC, and handles odd byte boundaries', async () => {
-  const requests = [], urls = [], signals = [], scheduled = [];
+test('message pauses and resumes the same audio, switching replies cancels it', async () => {
+  const requests = [], urls = [], signals = [], scheduled = [], clock = [];
   const oldAudio = globalThis.AudioContext;
   const oldFetch = globalThis.fetch;
 
@@ -35,20 +35,13 @@ test('read-aloud action starts playback, aborts fetch on stop without a second R
 
   globalThis.fetch = async (_url, { signal }) => {
     signals.push(signal);
-    return {
-      ok: true,
-      body: new ReadableStream({
-        start(controller) {
-          controller.enqueue(pcm.subarray(0, 3));
-          controller.enqueue(pcm.subarray(3));
-        },
-      }),
-    };
+    return new Response(pcm);
   };
   globalThis.AudioContext = class {
     currentTime = 0;
     destination = {};
-    async resume() {}
+    async resume() { clock.push('resume'); }
+    async suspend() { clock.push('pause'); }
     async close() {}
     createBuffer(_channels, length, sampleRate) {
       const data = new Float32Array(length);
@@ -67,30 +60,33 @@ test('read-aloud action starts playback, aborts fetch on stop without a second R
 
   try {
     const { action, dispose } = activate();
-    assert.match(action.icon, /<svg width="16" height="16"/);
     const peer = {
-      request: async (operation, input) => { requests.push([operation, input]); return { id: 'job-1' }; },
+      request: async (operation, input) => { requests.push([operation, input]); return { id: 'job-1', count: 1 }; },
       resourceUrl: (operation, input) => { urls.push([operation, input]); return 'http://example.test/audio'; },
     };
     const backend = { forScope: scope => { assert.deepEqual(scope, { kind: 'machine' }); return peer; } };
     const message = { entryId: 'entry-1', role: 'assistant', text: 'Hello.' };
 
     assert.equal(action.visible({ message }), true);
-    assert.equal((await action.run({ backend, message })).title, 'Reading');
+    await action.run({ backend, message });
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(requests, [['speech.start', { text: 'Hello.' }]]);
-    assert.deepEqual(urls, [['speech.read', { id: 'job-1' }]]);
+    assert.deepEqual(urls, [['speech.read', { id: 'job-1', index: 0 }]]);
     assert.equal(signals[0].aborted, false);
     assert.equal(scheduled.flat().length, 3);
     assert.equal(scheduled.flat()[0], -1);
 
-    // Clicking the same reply stops locally and aborts the fetch without creating another server job.
-    assert.equal((await action.run({ backend, message })).title, 'Stopped');
-    assert.equal(signals[0].aborted, true);
+    await action.run({ backend, message });
+    await action.run({ backend, message });
+    assert.deepEqual(clock, ['resume', 'pause', 'resume']);
+    assert.equal(signals[0].aborted, false);
     assert.equal(requests.length, 1);
+    assert.equal(scheduled.flat().length, 3);
 
-    // Clicking again starts a fresh read.
-    assert.equal((await action.run({ backend, message })).title, 'Reading');
+    await action.run({ backend, message });
+    await action.run({ backend, message: { ...message, entryId: 'other' } });
+    assert.equal(signals[0].aborted, true);
+    assert.equal(clock.at(-1), 'resume');
     assert.equal(requests.length, 2);
     dispose();
     assert.equal(signals[1].aborted, true);
@@ -100,7 +96,56 @@ test('read-aloud action starts playback, aborts fetch on stop without a second R
   }
 });
 
-test('auto-read follows selection, ignores duplicate and late events, and stops on disable', async t => {
+test('prefetches one chunk, waits while paused, and resumes without replaying a chunk', async t => {
+  const original = globalThis.AudioContext;
+  t.after(() => { globalThis.AudioContext = original; });
+  const ended = [], fetched = [];
+  globalThis.AudioContext = class {
+    currentTime = 0;
+    async resume() {}
+    async suspend() {}
+    async close() {}
+    createBuffer() { return { duration: 1, getChannelData: () => new Float32Array(1) }; }
+    createBufferSource() {
+      return { connect() {}, start() {}, stop() {}, addEventListener(_, end) { ended.push(end); } };
+    }
+  };
+  t.mock.method(globalThis, 'fetch', async index => {
+    fetched.push(index);
+    return new Response(new Uint8Array([1, 0]));
+  });
+  const { action, dispose, selectSession } = activate();
+  const context = { message: { entryId: 'e', text: 'One. Two. Three. Four.' }, peer: {
+    request: async () => ({ id: 'job', count: 4 }), resourceUrl: (_, { index }) => index,
+  } };
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  await action.run(context);
+  await flush();
+  assert.deepEqual(fetched, [0, 1]);
+  await action.run(context);
+  ended[0]();
+  await flush();
+  assert.deepEqual(fetched, [0, 1]);
+  await action.run(context);
+  await flush();
+  assert.deepEqual(fetched, [0, 1, 2]);
+  selectSession('other');
+  ended[1]();
+  await flush();
+  assert.deepEqual(fetched, [0, 1, 2]);
+
+  // Natural completion must not cancel a different message's pending start request.
+  context.peer.request = async () => ({ id: 'short', count: 1 });
+  await action.run(context);
+  await flush();
+  const next = action.run({ ...context, message: { entryId: 'next', text: 'Next.' } });
+  ended.at(-1)();
+  await next;
+  assert.deepEqual(fetched, [0, 1, 2, 0, 0]);
+  dispose();
+});
+
+test('auto-read follows selection, skips paused replies and does not interrupt playback when toggled', async t => {
   const channels = [], streams = [];
   const originalAudio = globalThis.AudioContext;
   t.after(() => { globalThis.AudioContext = originalAudio; });
@@ -108,13 +153,14 @@ test('auto-read follows selection, ignores duplicate and late events, and stops 
   globalThis.AudioContext = class {
     currentTime = 0;
     async resume() { resumes++; }
+    async suspend() {}
     async close() {}
   };
   t.mock.method(globalThis, 'fetch', async (url, { signal }) => {
     streams.push({ url, signal });
-    return { ok: true, body: new ReadableStream() };
+    return new Response(new ReadableStream());
   });
-  const { toggle, selectSession, dispose } = activate();
+  const { action, toggle, selectSession, dispose } = activate();
   const backend = { machineId: 'local', forScope: scope => ({
     async openChannel(operation, input, options) {
       channels.push({ scope, operation, input, ...options });
@@ -130,28 +176,43 @@ test('auto-read follows selection, ignores duplicate and late events, and stops 
   assert.deepEqual(channels[0].scope, { kind: 'workspace', projectId: 'p', workspaceId: 'w' });
   assert.deepEqual(channels[0].input, { sessionId: 'first' });
   assert.equal(streams.length, 0);
-  const reply = { entryId: 'entry', id: 'job' };
+  const reply = { entryId: 'entry', id: 'job', count: 1 };
   channels[0].onData(reply);
   channels[0].onData(reply);
   await flush();
   assert.deepEqual(streams.map(s => s.url), ['speech.read/job']);
+  const message = { entryId: 'entry' };
+  await action.run({ message });
+  channels[0].onData({ entryId: 'skipped', id: 'skipped', count: 1 });
+  await action.run({ message });
+  await flush();
+  assert.equal(streams.length, 1);
+  assert(!streams[0].signal.aborted);
   selectSession('second');
   assert(channels[0].signal.aborted && streams[0].signal.aborted);
   assert.deepEqual(channels[1].input, { sessionId: 'second' });
-  channels[0].onData({ entryId: 'late', id: 'old' });
+  channels[0].onData({ entryId: 'late', id: 'old', count: 1 });
   channels[1].onData(reply);
   await flush();
   assert.deepEqual(streams.map(s => s.url), ['speech.read/job', 'speech.read/job']);
-  channels[1].onData({ entryId: 'next', id: 'cancelled' });
+  await action.run({ message });
   await toggle.run({ backend });
-  assert(channels[1].signal.aborted && streams[1].signal.aborted);
+  assert(channels[1].signal.aborted && !streams[1].signal.aborted);
+  const before = resumes;
+  await toggle.run({ backend });
+  assert.equal(resumes, before);
+  assert(!streams[1].signal.aborted);
+  await action.run({ message });
+  channels[2].onData({ entryId: 'next', id: 'cancelled', count: 1 });
+  await toggle.run({ backend });
+  assert(channels[2].signal.aborted && streams[1].signal.aborted);
   selectSession('third');
   await flush();
-  assert.equal(channels.length, 2);
+  assert.equal(channels.length, 3);
   assert.equal(streams.length, 2);
   await toggle.run({ backend });
   dispose();
-  assert(channels[2].signal.aborted);
+  assert(channels[3].signal.aborted);
 });
 
 test('action is hidden for non-assistant messages and rejects when backend is unavailable', async () => {
@@ -162,35 +223,39 @@ test('action is hidden for non-assistant messages and rejects when backend is un
 
 test('closes the owning message actions menu on success but leaves it open on error', async () => {
   let closed = 0;
-  const menu = { close() { closed++; } };
-  const button = { closest: selector => (selector === 'pi-message-actions-menu' ? menu : null) };
+  const menu = { localName: 'pi-message-actions-menu', close() { closed++; } };
+  let click;
   const oldDocument = globalThis.document;
   const oldAudio = globalThis.AudioContext;
   const oldFetch = globalThis.fetch;
-  globalThis.document = { activeElement: { shadowRoot: { activeElement: button } } };
-  globalThis.fetch = async () => ({ ok: true, body: new ReadableStream({ start() {} }) });
+  globalThis.document = { addEventListener: (_, handler) => { click = handler; } };
+  globalThis.fetch = async () => new Response(new ReadableStream());
   globalThis.AudioContext = class {
     currentTime = 0;
-    destination = {};
     async resume() {}
+    async suspend() {}
     async close() {}
-    createBuffer() { return { duration: 0, getChannelData: () => new Float32Array() }; }
-    createBufferSource() { return { connect() {}, start() {}, stop() {}, addEventListener() {} }; }
   };
   try {
     const { action, dispose } = activate();
     const peer = {
-      request: async () => ({ id: 'job' }),
+      request: async () => ({ id: 'job', count: 1 }),
       resourceUrl: () => 'http://example.test/audio',
     };
     const message = { entryId: 'entry', role: 'assistant', text: 'Hello.' };
 
+    const select = () => click({ composedPath: () => [{}, menu] });
+    select();
     await assert.rejects(action.run({ peer: {}, message }), /unavailable/);
     assert.equal(closed, 0);
 
-    await action.run({ peer, message });
+    select();
+    const starting = action.run({ peer, message });
+    click({ composedPath: () => [{ ...menu, close: () => assert.fail('Closed a different menu') }] });
+    await starting;
     assert.equal(closed, 1);
 
+    select();
     await action.run({ peer, message });
     assert.equal(closed, 2);
     dispose();

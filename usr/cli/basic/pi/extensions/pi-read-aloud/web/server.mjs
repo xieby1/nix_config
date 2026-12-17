@@ -3,7 +3,7 @@ import { createSpeechBackend } from '../synthesis/index.mjs';
 import { speechChunks, speechText } from '../text.mjs';
 
 const MAX_TEXT_LENGTH = 200_000;
-const MAX_PENDING_JOBS = 16;
+const MAX_JOBS_PER_POOL = 16;
 
 // Declare the public v5 capability locally so the standalone package needs no PI WEB dependency.
 const sessionEvents = {
@@ -41,14 +41,21 @@ export function createPlugin({ backend = createSpeechBackend() } = {}) {
     name: 'Read aloud',
     requires: [sessionEvents],
     activate: () => {
-      const jobs = new Map();
-      let active, events;
+      const pending = new Map();
+      const playing = new Map();
+      const lifetime = new AbortController();
+      let events, ready = Promise.resolve();
+
+      function remember(pool, id, job) {
+        if (pool.size >= MAX_JOBS_PER_POOL) pool.delete(pool.keys().next().value);
+        pool.set(id, job);
+      }
 
       function createJob(text) {
-        if (jobs.size >= MAX_PENDING_JOBS) jobs.delete(jobs.keys().next().value);
         const id = randomUUID();
-        jobs.set(id, text);
-        return id;
+        const chunks = [...speechChunks(text)];
+        remember(pending, id, { chunks, next: 0 });
+        return { id, count: chunks.length };
       }
 
       return {
@@ -70,7 +77,7 @@ export function createPlugin({ backend = createSpeechBackend() } = {}) {
             connection.on('pi-read-aloud:reply', reply => {
               if (signal.aborted || typeof reply?.entryId !== 'string') return;
               const text = parseText(reply);
-              if (text) send({ entryId: reply.entryId, id: createJob(text) });
+              if (text) send({ entryId: reply.entryId, ...createJob(text) });
             });
             return { receive() {}, closed, close: connection.close };
           },
@@ -78,38 +85,37 @@ export function createPlugin({ backend = createSpeechBackend() } = {}) {
             if (operation !== 'speech.start') throw new Error(`Unknown read-aloud operation: ${operation}`);
             const text = parseText(input);
             if (!text) throw new Error('Read-aloud text has no speakable content');
-            return { id: createJob(text) };
+            return createJob(text);
           },
           resource({ operation, input, signal }) {
             if (operation !== 'speech.read') throw new Error(`Unknown read-aloud operation: ${operation}`);
-            const id = input && typeof input === 'object' && !Array.isArray(input) ? input.id : undefined;
-            const text = typeof id === 'string' ? jobs.get(id) : undefined;
-            if (text === undefined) throw new Error('Unknown read-aloud request');
-            jobs.delete(id);
-
-            active?.abort();
-            const controller = new AbortController();
-            active = controller;
-            const streamSignal = AbortSignal.any([signal, controller.signal]);
+            const { id, index = 0 } = input ?? {};
+            // Skipped auto-read notifications must not evict paused replies.
+            const pool = index === 0 ? pending : playing;
+            const job = pool.get(id);
+            if (!job || job.next !== index) throw new Error('Unknown read-aloud request');
+            pool.delete(id);
+            const chunk = job.chunks[job.next++];
+            if (job.next < job.chunks.length) remember(playing, id, job);
 
             const body = (async function* () {
-              try {
-                for (const chunk of speechChunks(text)) {
-                  streamSignal.throwIfAborted();
-                  yield pcmBytes(await backend.synthesize(chunk, { signal: streamSignal }));
-                }
-              } finally {
-                if (active === controller) active = undefined;
-              }
+              // Kokoro accepts one synthesis at a time. A different tab must wait, not cancel it.
+              const request = AbortSignal.any([signal, lifetime.signal]);
+              const audio = ready.then(() => {
+                request.throwIfAborted();
+                return backend.synthesize(chunk, { signal: request });
+              });
+              ready = audio.then(() => {}, () => {});
+              yield pcmBytes(await audio);
             })();
 
             return { body, contentType: 'application/octet-stream' };
           },
         },
         async dispose() {
-          active?.abort();
-          active = undefined;
-          jobs.clear();
+          lifetime.abort();
+          pending.clear();
+          playing.clear();
           await backend.close();
         },
       };
