@@ -33,6 +33,48 @@ test('server creates single-use speech jobs and streams 24 kHz s16le PCM', async
   await plugin.dispose();
 });
 
+test('a channel creates single-use jobs only for new replies from the selected hosted session', async () => {
+  const texts = [], frames = [];
+  const server = createPlugin({ backend: {
+    async synthesize(text) { texts.push(text); return audio(); }, async close() {},
+  } });
+  const plugin = server.activate();
+  const runtime = new AbortController();
+  let publish;
+  plugin.start({ capabilities: { resolve: token => token.parse({
+    version: 1,
+    async connect(selection) {
+      assert.deepEqual(selection, { projectId: 'p', workspaceId: 'w', sessionId: 's' });
+      return {
+        signal: runtime.signal,
+        on(name, handler) { assert.equal(name, 'pi-read-aloud:reply'); publish = handler; },
+        close() { runtime.abort(); },
+      };
+    },
+  }) } });
+  const client = new AbortController();
+  const open = {
+    operation: 'speech.subscribe', input: { sessionId: 's' }, signal: client.signal,
+    scope: { kind: 'workspace', workspace: { projectId: 'p', id: 'w' } }, send: data => frames.push(data),
+  };
+  await assert.rejects(plugin.peer.openChannel({ ...open, scope: { kind: 'machine' } }), /workspace/);
+  const channel = await plugin.peer.openChannel(open);
+  assert.deepEqual(frames, []);
+  publish({ entryId: 'code', text: '```\nskip\n```' });
+  publish({ entryId: 'reply', text: '**a_b**' });
+  assert.equal(frames.length, 1);
+  assert.match(frames[0].id, /.+/);
+  assert.deepEqual(frames[0], { entryId: 'reply', id: frames[0].id });
+  assert.deepEqual(texts, []);
+  const stream = plugin.peer.resource({ operation: 'speech.read', input: frames[0], signal: client.signal });
+  for await (const _chunk of stream.body) {}
+  assert.deepEqual(texts, ['a b']);
+  client.abort();
+  await channel.closed;
+  assert(runtime.signal.aborted);
+  await plugin.dispose();
+});
+
 test('client disconnect aborts synthesis, new stream supersedes old, and dispose closes backend', async () => {
   let firstAborted = false, closed = false;
   const started = Promise.withResolvers();

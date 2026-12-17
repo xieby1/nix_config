@@ -27,6 +27,22 @@ export default function (pi: ExtensionAPI) {
     review = spoken ? { id: id ?? spoken, text: spoken } : undefined;
   });
 
+  // Only the last persisted turn can be a reply. Retries and continuations can replace it.
+  let pendingReply: string | undefined;
+  pi.on('agent_start', () => { pendingReply = undefined; });
+  pi.on('turn_end', event => {
+    pendingReply = event.outcome === 'completed' && event.toolResults.length === 0 ? event.messageEntryId : undefined;
+  });
+  pi.on('agent_settled', (event, ctx) => {
+    const entryId = pendingReply;
+    pendingReply = undefined;
+    if (disposed || event.aborted || !entryId) return;
+    const entry = ctx.sessionManager.getEntry(entryId);
+    if (entry?.type !== 'message' || entry.message.role !== 'assistant' || entry.message.stopReason !== 'stop') return;
+    const text = entry.message.content.filter(block => block.type === 'text').map(block => block.text).join('\n\n');
+    if (text.trim()) pi.events.emit('pi-read-aloud:reply', { entryId, text });
+  });
+
   pi.registerShortcut('alt+r', {
     description: 'Read latest reply, pause, or resume / switch to a newer reply',
     handler: async ctx => {

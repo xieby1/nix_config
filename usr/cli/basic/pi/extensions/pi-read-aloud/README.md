@@ -18,7 +18,17 @@ Selecting another session or clicking another reply stops the previous playback 
 Audio is synthesized on the server and streamed through PI WEB's authenticated plugin resource endpoint as raw 24 kHz mono s16le PCM (`application/octet-stream`), then played with the browser's Web Audio API.
 The Doubao key remains on the server; reply text is sent in a bounded `speech.start` request and exchanged for a single-use job ID, not embedded in the resource URL.
 The web plugin reuses the same Markdown filtering, symbol filtering and chunking as the CLI.
-After changing the web plugin, restart `pi-web-sessiond` and reload the browser; ordinary CLI extension changes still use `/reload`.
+The **Auto read aloud** speaker beside Send starts off. Click it to enable automatic playback in this tab.
+The toggle follows the selected session on the same machine and resets on page reload.
+Switching sessions stops playback. Turning the toggle off stops playback immediately.
+Only the final successful assistant reply is read when Pi settles after tools, retries and queued continuations.
+Opening a session or reconnecting never replays history. Replies completed while disconnected are skipped.
+With Doubao configured, automatic playback sends the filtered reply text to Volcengine at the same per-character rates as manual playback.
+
+PI WEB v5 has no composer button slot. The plugin inserts the button into `prompt-editor` and invokes the registered **Toggle auto read aloud** action, also available in the Actions palette.
+The Pi extension publishes the final reply on `pi-read-aloud:reply`. The server subscribes through `pi-session-events` and sends only the entry ID and single-use job ID over the browser channel.
+
+After changing the web plugin, restart `pi-web-sessiond` and reload the browser. Ordinary CLI extension changes still use `/reload`.
 
 ## Controls
 
@@ -38,7 +48,7 @@ Pause during synthesis holds the completed audio until resume and prevents furth
 
 Playback does not display a footer status; failures use Pi notifications, never direct terminal output.
 Session shutdown/reload/switch closes both processes; tree navigation stops the current read.
-Nothing starts at extension load or agent completion: there is no automatic narration, dictation, model browser, HTTP server or settings framework.
+CLI narration remains manual. Loading the extension and completing an agent run start no local audio processes.
 Fcitx5 vinput is unaffected.
 The model remains at `~/.pi/models/tts/kokoro-multi-lang-v1_1`; native diagnostics go to `<Pi agent directory>/read-aloud.log` (normally `~/.pi/agent/read-aloud.log`).
 

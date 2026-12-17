@@ -9,14 +9,16 @@ const { createPlugin } = await import(pathToFileURL(join(root, 'web/browser.mjs'
 function activate() {
   let onSession;
   let onAbort;
+  let snapshot = { selectedMachine: { id: 'local' }, selectedWorkspace: { id: 'w', projectId: 'p' }, selectedSession: { id: 'first' } };
   const plugin = createPlugin().activate({
     svg: strings => strings.join(''),
     lifetimeSignal: { addEventListener: (_name, handler) => { onAbort = handler; } },
-    selection: { subscribe: handler => { onSession = handler; return () => {}; } },
+    selection: { getSnapshot: () => snapshot, subscribe: handler => { onSession = handler; return () => {}; } },
   });
   return {
     action: plugin.contributions.messageActions[0],
-    selectSession: id => onSession({ selectedSession: { id } }),
+    toggle: plugin.contributions.actions?.[0],
+    selectSession: id => onSession(snapshot = { ...snapshot, selectedSession: { id } }),
     dispose: () => onAbort(),
   };
 }
@@ -96,6 +98,60 @@ test('read-aloud action starts playback, aborts fetch on stop without a second R
     globalThis.AudioContext = oldAudio;
     globalThis.fetch = oldFetch;
   }
+});
+
+test('auto-read follows selection, ignores duplicate and late events, and stops on disable', async t => {
+  const channels = [], streams = [];
+  const originalAudio = globalThis.AudioContext;
+  t.after(() => { globalThis.AudioContext = originalAudio; });
+  let resumes = 0;
+  globalThis.AudioContext = class {
+    currentTime = 0;
+    async resume() { resumes++; }
+    async close() {}
+  };
+  t.mock.method(globalThis, 'fetch', async (url, { signal }) => {
+    streams.push({ url, signal });
+    return { ok: true, body: new ReadableStream() };
+  });
+  const { toggle, selectSession, dispose } = activate();
+  const backend = { machineId: 'local', forScope: scope => ({
+    async openChannel(operation, input, options) {
+      channels.push({ scope, operation, input, ...options });
+      return { closed: new Promise(() => {}) };
+    },
+    resourceUrl: (operation, { id }) => `${operation}/${id}`,
+  }) };
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  assert.equal(resumes, 0);
+  await toggle.run({ backend });
+  assert.equal(resumes, 1);
+  assert.equal(channels[0].operation, 'speech.subscribe');
+  assert.deepEqual(channels[0].scope, { kind: 'workspace', projectId: 'p', workspaceId: 'w' });
+  assert.deepEqual(channels[0].input, { sessionId: 'first' });
+  assert.equal(streams.length, 0);
+  const reply = { entryId: 'entry', id: 'job' };
+  channels[0].onData(reply);
+  channels[0].onData(reply);
+  await flush();
+  assert.deepEqual(streams.map(s => s.url), ['speech.read/job']);
+  selectSession('second');
+  assert(channels[0].signal.aborted && streams[0].signal.aborted);
+  assert.deepEqual(channels[1].input, { sessionId: 'second' });
+  channels[0].onData({ entryId: 'late', id: 'old' });
+  channels[1].onData(reply);
+  await flush();
+  assert.deepEqual(streams.map(s => s.url), ['speech.read/job', 'speech.read/job']);
+  channels[1].onData({ entryId: 'next', id: 'cancelled' });
+  await toggle.run({ backend });
+  assert(channels[1].signal.aborted && streams[1].signal.aborted);
+  selectSession('third');
+  await flush();
+  assert.equal(channels.length, 2);
+  assert.equal(streams.length, 2);
+  await toggle.run({ backend });
+  dispose();
+  assert(channels[2].signal.aborted);
 });
 
 test('action is hidden for non-assistant messages and rejects when backend is unavailable', async () => {

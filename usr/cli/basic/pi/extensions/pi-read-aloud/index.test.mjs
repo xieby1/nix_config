@@ -31,10 +31,10 @@ async function load(t) {
       notify: (message, level) => notices.push({ message, level }),
       setStatus: () => assert.fail('Unexpected footer status'),
     },
-    sessionManager: { getBranch: () => branch },
+    sessionManager: { getBranch: () => branch, getEntry: id => branch.find(entry => entry.id === id) },
     waitForIdle: async () => {},
   };
-  const emit = async name => { for (const handler of extension.handlers.get(name) ?? []) await handler({ reason: 'quit' }, ctx); };
+  const emit = async (name, event = { reason: 'quit' }) => { for (const handler of extension.handlers.get(name) ?? []) await handler(event, ctx); };
   t.after(() => emit('session_shutdown'));
   await emit('session_start');
   return { extension, ctx, notices, branch, emit, log: join(agent, 'read-aloud.log'), bus };
@@ -53,6 +53,32 @@ test('loads only the manual controls and does not start background resources', a
   assert(f.notices.some(n => /No language tutor correction/.test(n.message)));
   await assert.rejects(stat(f.log), { code: 'ENOENT' });
   assert.deepEqual(await children(), before);
+});
+
+test('only the final successful turn is published once when Pi settles', async t => {
+  const { branch, emit, bus } = await load(t);
+  const replies = [];
+  bus.on('pi-read-aloud:reply', reply => replies.push(reply));
+  const turn = async (id, stopReason, toolResults = []) => {
+    const message = { role: 'assistant', stopReason, content: [{ type: 'thinking', thinking: 'private' }, { type: 'text', text: `**${id}**` }] };
+    branch.push({ type: 'message', id, message });
+    await emit('turn_end', { message, messageEntryId: id, outcome: 'completed', toolResults });
+  };
+  await turn('tools', 'toolUse', [{ role: 'toolResult' }]);
+  await emit('agent_settled');
+  await turn('cancelled', 'stop');
+  await emit('agent_settled', { aborted: true });
+  for (const reason of ['pending', 'deferred', 'length', 'error', 'aborted', 'toolUse']) {
+    await turn(reason, reason);
+    await emit('agent_settled');
+  }
+  await turn('intermediate', 'stop');
+  await emit('agent_start');
+  await turn('final', 'stop');
+  assert.deepEqual(replies, []);
+  await emit('agent_settled');
+  await emit('agent_settled');
+  assert.deepEqual(replies, [{ entryId: 'final', text: '**final**' }]);
 });
 
 test('stop cancels a read command that is still waiting for the agent', async t => {

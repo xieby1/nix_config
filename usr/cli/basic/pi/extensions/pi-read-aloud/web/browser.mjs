@@ -13,15 +13,20 @@ class BrowserReader {
     return this.entryId === entryId;
   }
 
-  async start(entryId, url) {
-    this.stop();
+  resume() {
     const AudioContext = globalThis.AudioContext ?? globalThis.webkitAudioContext;
     if (AudioContext === undefined) throw new Error('This browser does not support audio playback');
     this.context ??= new AudioContext();
-    await this.context.resume();
+    return this.context.resume();
+  }
+
+  async start(entryId, url) {
+    this.stop();
+    const generation = this.generation;
+    await this.resume();
+    if (this.generation !== generation) return;
 
     const abort = new AbortController();
-    const generation = ++this.generation;
     this.abort = abort;
     this.entryId = entryId;
     this.nextTime = this.context.currentTime;
@@ -48,6 +53,7 @@ class BrowserReader {
       while (true) {
         signal.throwIfAborted();
         const { done, value } = await reader.read();
+        signal.throwIfAborted();
         if (done) break;
         if (!value.length) continue;
         let bytes = value;
@@ -134,24 +140,127 @@ function findOpenActionsMenu() {
   }
 }
 
+// PI WEB v5 has no composer slot. Invoke the registered action to get a fresh, machine-bound backend.
+function mountToggle(actionId, signal) {
+  const app = globalThis.document?.querySelector?.('pi-web-app');
+  if (!app?.addController || !app.getDefaultActions || !app.runAction) return () => {};
+  const action = () => app.getDefaultActions().find(item => item.id === actionId);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'ui-button ui-button--icon icon-button';
+  button.setAttribute('aria-label', 'Auto read aloud');
+  button.onclick = () => {
+    const toggle = action();
+    if (toggle) app.runAction(toggle);
+  };
+  let editor, machine;
+  const controller = {
+    hostUpdated() {
+      const current = app.shadowRoot.querySelector('prompt-editor');
+      if (current === editor && current?.machineId === machine && button.isConnected) return;
+      editor = current;
+      machine = current?.machineId;
+      if (!current || !action()) return button.remove();
+      current.updateComplete.then(() => {
+        if (!signal.aborted && current === editor && current.isConnected) {
+          current.shadowRoot.querySelector('.ui-composer-actions')?.prepend(button);
+        }
+      });
+    },
+  };
+  app.addController(controller);
+  controller.hostUpdated();
+  signal.addEventListener('abort', () => {
+    app.removeController(controller);
+    button.remove();
+  }, { once: true });
+  return enabled => {
+    button.title = enabled ? 'Disable auto read aloud' : 'Enable auto read aloud';
+    button.setAttribute('aria-pressed', String(enabled));
+    button.style.color = enabled ? 'var(--pi-accent)' : '';
+    button.style.background = enabled ? 'var(--pi-selection-bg)' : '';
+    const sound = enabled ? 'M16 8q4 4 0 8M19 5q7 7 0 14' : 'M16 9l6 6m0-6-6 6';
+    button.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path fill="currentColor" d="M2 9v6h5l6 5V4L7 9Z"/>
+      <path fill="none" stroke="currentColor" stroke-width="2" d="${sound}"/>
+    </svg>`;
+  };
+}
+
+function subscribe(backend, workspace, sessionId, reader, signal) {
+  const peer = backend.forScope({ kind: 'workspace', projectId: workspace.projectId, workspaceId: workspace.id });
+  let lastEntry, retry;
+  const onData = frame => {
+    if (signal.aborted || typeof frame?.entryId !== 'string' || typeof frame.id !== 'string' || frame.entryId === lastEntry) return;
+    lastEntry = frame.entryId;
+    const url = peer.resourceUrl('speech.read', { id: frame.id });
+    void reader.start(frame.entryId, url).catch(error => {
+      if (!signal.aborted && error.name !== 'AbortError') console.error('PI WEB auto read aloud:', error);
+    });
+  };
+  // The selected session may still be starting. Channels also expire or close on runtime replacement.
+  let delay = 500;
+  async function connect() {
+    try {
+      const channel = await peer.openChannel('speech.subscribe', { sessionId }, { signal, onData });
+      delay = 500;
+      await channel.closed;
+    } catch (error) {
+      if (!signal.aborted && delay === 500) console.warn('PI WEB auto read aloud reconnecting:', error);
+    }
+    if (!signal.aborted) {
+      retry = setTimeout(connect, delay);
+      delay = Math.min(30000, delay * 2);
+    }
+  }
+  signal.addEventListener('abort', () => clearTimeout(retry), { once: true });
+  void connect();
+}
+
 export function createPlugin() {
   return {
     apiVersion: 5,
     name: 'Read aloud',
-    activate: ({ svg, selection, lifetimeSignal }) => {
+    activate: ({ svg, selection, lifetimeSignal, runtimePluginId }) => {
       const reader = new BrowserReader();
-      let selectedSession;
-      const unsubscribe = selection?.subscribe(snapshot => {
-        const session = snapshot.selectedSession?.id;
-        if (selectedSession !== undefined && session !== selectedSession) reader.stop();
-        selectedSession = session;
-      });
+      const showEnabled = mountToggle(`${runtimePluginId}:auto`, lifetimeSignal);
+      showEnabled(false);
+      let autoBackend, subscription, selected;
+      function follow(snapshot) {
+        const { selectedSession: session, selectedWorkspace: workspace, selectedMachine } = snapshot;
+        const machineId = selectedMachine?.id ?? 'local';
+        const key = JSON.stringify([machineId, workspace?.projectId, workspace?.id, session?.id, session?.archived, session?.pending]);
+        if (selected === key) return;
+        selected = key;
+        subscription?.abort();
+        reader.stop();
+        if (!autoBackend || autoBackend.machineId !== machineId || !workspace || !session || session.archived || session.pending) return;
+        subscription = new AbortController();
+        subscribe(autoBackend, workspace, session.id, reader, subscription.signal);
+      }
+      if (selection) follow(selection.getSnapshot());
+      const unsubscribe = selection?.subscribe(follow);
       lifetimeSignal.addEventListener('abort', () => {
         unsubscribe?.();
+        subscription?.abort();
         void reader.close();
       }, { once: true });
       return {
         contributions: {
+          actions: [{
+            id: 'auto', title: 'Toggle auto read aloud',
+            async run({ backend }) {
+              if (!autoBackend) {
+                if (!backend || !selection) throw new Error('Auto read aloud is unavailable on this PI WEB host');
+                await reader.resume();
+                if (lifetimeSignal.aborted) return;
+                autoBackend = backend;
+              } else autoBackend = undefined;
+              showEnabled(!!autoBackend);
+              selected = undefined;
+              follow(selection.getSnapshot());
+            },
+          }],
           messageActions: [{
             id: 'read-aloud',
             target: 'entry',
@@ -171,7 +280,9 @@ export function createPlugin() {
               if (peer?.request === undefined || peer.resourceUrl === undefined) {
                 throw new Error('Read aloud is unavailable on this PI WEB host');
               }
+              const generation = reader.generation;
               const result = await peer.request('speech.start', { text: context.message.text });
+              if (reader.generation !== generation) return;
               if (!result || typeof result !== 'object' || typeof result.id !== 'string') {
                 throw new Error('Read aloud did not return a request id');
               }
