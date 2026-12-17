@@ -2,9 +2,16 @@
 let
   package = import ./package.nix { inherit pkgs; };
   model = import ./model.nix { inherit pkgs; };
+  npinsed = import <npins> { input = ../../sources.json; };
+  piWeb = (import ../../pi-web { src = npinsed.pi-web; } {
+    inherit pkgs;
+    lib = import <home-manager/modules/lib/stdlib-extended.nix> pkgs.lib;
+    config.home.homeDirectory = "/home/test";
+  }).home.packages;
 in pkgs.runCommand "pi-read-aloud-check" {
   nativeBuildInputs = [ pkgs.nodejs ];
   PI_ROOT = "${pkgs.pi-coding-agent}/lib/node_modules/pi-monorepo";
+  PI_WEB_ROOT = "${builtins.head piWeb}/lib/node_modules/pi-web";
   READ_ALOUD_PACKAGE = "${package}/lib/node_modules/pi-read-aloud";
   READ_ALOUD_MODEL = model;
   READ_ALOUD_MPV = pkgs.writeShellScript "mpv-null" ''
@@ -31,6 +38,8 @@ in pkgs.runCommand "pi-read-aloud-check" {
   cat $out/controls.log
   node --test $tests/doubao.test.mjs > $out/doubao.log 2>&1 || { cat $out/doubao.log; exit 1; }
   cat $out/doubao.log
+  node --test $tests/catalog.test.mjs $tests/server.test.mjs $tests/browser.test.mjs > $out/web.log 2>&1 || { cat $out/web.log; exit 1; }
+  cat $out/web.log
   export READ_ALOUD_TEST_HOME=$HOME
   mkdir -p test-bin
   ln -s $READ_ALOUD_MPV test-bin/mpv

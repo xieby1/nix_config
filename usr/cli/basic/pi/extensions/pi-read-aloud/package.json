@@ -3,8 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "files": ["index.ts", "backend.mjs", "doubao.mjs", "worker.mjs", "player.mjs", "reader.mjs", "text.mjs"],
+  "files": ["index.ts", "backend.mjs", "doubao.mjs", "worker.mjs", "player.mjs", "reader.mjs", "text.mjs", "synthesis.mjs", "server.mjs", "web/"],
   "pi": {"extensions": ["./index.ts"]},
+  "piWeb": {"plugins": [{"id": "pi-read-aloud", "browserRoot": "web", "module": "web/browser.mjs", "serverModule": "server.mjs", "machineSpecific": true}]},
   "dependencies": {
     "marked": "18.0.11",
     "sherpa-onnx-node": "1.13.8"

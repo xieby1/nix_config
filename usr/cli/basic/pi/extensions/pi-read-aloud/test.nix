@@ -17,7 +17,7 @@ let
 in lib.debug.throwTestFailures { failures = lib.runTests {
   test-installed-files = {
     expr = builtins.attrNames cfg.home.file;
-    expected = [ ".pi/agent/extensions/pi-read-aloud" ".pi/models/tts/kokoro-multi-lang-v1_1" ];
+    expected = [ ".local/state/pi-web/plugins/pi-read-aloud" ".pi/agent/extensions/pi-read-aloud" ".pi/models/tts/kokoro-multi-lang-v1_1" ];
   };
   test-auditioned-model-preserved = {
     expr = toString (cfg.home.file.".pi/models/tts/kokoro-multi-lang-v1_1".source or "missing");

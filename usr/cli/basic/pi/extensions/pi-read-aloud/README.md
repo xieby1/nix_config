@@ -1,10 +1,24 @@
 # Pi read aloud
 
-Backend selection is by API key file: if `~/Gist/Vault/AI/volcengine/tts.txt` exists and is non-empty, replies are synthesized by Doubao Seed TTS 3.0 (`multi_female_tuanzi_v3_uranus_bigtts`, speed 1.2; both set in `index.ts`) over the JSONL HTTP stream `POST https://voice.cn-beijing.volces.com/api/v3/text-to-speech/{voice}/streaming`, with the reply text sent to Volcengine and billed per character. Otherwise it falls back to the previous local Kokoro v1.1 FP32 model: `af_maple` (speaker 0), speed 1, four CPU threads.
+Backend selection is by API key file: if `~/Gist/Vault/AI/volcengine/tts.txt` exists and is non-empty, replies are synthesized by Doubao Seed TTS 3.0 (`multi_female_tuanzi_v3_uranus_bigtts`, speed 1.2; both set in `synthesis.mjs`) over the JSONL HTTP stream `POST https://voice.cn-beijing.volces.com/api/v3/text-to-speech/{voice}/streaming`, with the reply text sent to Volcengine and billed per character. Otherwise it falls back to the previous local Kokoro v1.1 FP32 model: `af_maple` (speaker 0), speed 1, four CPU threads.
 Removing the key file restores the local backend; no other setting changes.
 The original model, English/Chinese lexicons and Chinese normalization FSTs are preserved.
 No native pronunciation patches or runtime downloads are used.
 Keep sherpa-onnx on 1.x for the built-in eSpeak fallback: 2.0.4 ignores `dataDir` and drops out-of-lexicon words such as `NixOS` and `tokenizer`.
+
+`index.ts` and `server.mjs` share backend selection through `synthesis.mjs`.
+The CLI uses the Pi agent directory for native diagnostics; the web plugin uses `~/.pi/agent/read-aloud.log`.
+
+## PI WEB
+
+The same package is also installed as a local PI WEB plugin at `~/.local/state/pi-web/plugins/pi-read-aloud`.
+PI WEB discovers its `piWeb.plugins` declaration and shows a **Read aloud** action beside assistant replies.
+Clicking it starts browser playback; clicking the same reply again stops playback and aborts the stream; clicking again restarts from the beginning.
+Selecting another session or clicking another reply stops the previous playback and starts the new one.
+Audio is synthesized on the server and streamed through PI WEB's authenticated plugin resource endpoint as raw 24 kHz mono s16le PCM (`application/octet-stream`), then played with the browser's Web Audio API.
+The Doubao key remains on the server; reply text is sent in a bounded `speech.start` request and exchanged for a single-use job ID, not embedded in the resource URL.
+The web plugin reuses the same Markdown filtering, symbol filtering and chunking as the CLI.
+After changing the web plugin, restart `pi-web-sessiond` and reload the browser; ordinary CLI extension changes still use `/reload`.
 
 ## Controls
 
