@@ -42,6 +42,12 @@ in lib.debug.throwTestFailures { failures = lib.runTests {
     }).models).cost;
     expected = { input = 1; output = 2; cacheRead = 0; cacheWrite = 0; };
   };
+  test-missing-pricing = {
+    expr = (builtins.head (convert "@ai-sdk/openai-compatible" {
+      model = builtins.removeAttrs model [ "cost" ];
+    }).models).cost;
+    expected = { input = 0; output = 0; cacheRead = 0; cacheWrite = 0; };
+  };
   test-attachment-is-not-vision = {
     expr = let
       converted = builtins.head (convert "@ai-sdk/openai-compatible" {

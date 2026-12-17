@@ -14,10 +14,11 @@ in {
       models = map (model: {
         inherit (model) id name reasoning;
         input = ["text"] ++ (if builtins.elem "image" model.modalities.input then ["image"] else []);
-        cost = {
-          inherit (model.cost) input output;
-          cacheRead = model.cost.cache_read or 0;
-          cacheWrite = model.cost.cache_write or 0;
+        cost = let c = model.cost or {}; in {
+          input = c.input or 0;
+          output = c.output or 0;
+          cacheRead = c.cache_read or 0;
+          cacheWrite = c.cache_write or 0;
         };
         contextWindow = model.workingContext;
         maxTokens = model.limit.output;
