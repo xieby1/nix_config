@@ -103,3 +103,44 @@ test('action is hidden for non-assistant messages and rejects when backend is un
   assert.equal(action.visible({ message: { role: 'user', text: 'Hello.' } }), false);
   await assert.rejects(action.run({ peer: {}, message: { entryId: 'e', role: 'assistant', text: 'Hello.' } }), /unavailable/);
 });
+
+test('closes the owning message actions menu on success but leaves it open on error', async () => {
+  let closed = 0;
+  const menu = { close() { closed++; } };
+  const button = { closest: selector => (selector === 'pi-message-actions-menu' ? menu : null) };
+  const oldDocument = globalThis.document;
+  const oldAudio = globalThis.AudioContext;
+  const oldFetch = globalThis.fetch;
+  globalThis.document = { activeElement: { shadowRoot: { activeElement: button } } };
+  globalThis.fetch = async () => ({ ok: true, body: new ReadableStream({ start() {} }) });
+  globalThis.AudioContext = class {
+    currentTime = 0;
+    destination = {};
+    async resume() {}
+    async close() {}
+    createBuffer() { return { duration: 0, getChannelData: () => new Float32Array() }; }
+    createBufferSource() { return { connect() {}, start() {}, stop() {}, addEventListener() {} }; }
+  };
+  try {
+    const { action, dispose } = activate();
+    const peer = {
+      request: async () => ({ id: 'job' }),
+      resourceUrl: () => 'http://example.test/audio',
+    };
+    const message = { entryId: 'entry', role: 'assistant', text: 'Hello.' };
+
+    await assert.rejects(action.run({ peer: {}, message }), /unavailable/);
+    assert.equal(closed, 0);
+
+    await action.run({ peer, message });
+    assert.equal(closed, 1);
+
+    await action.run({ peer, message });
+    assert.equal(closed, 2);
+    dispose();
+  } finally {
+    globalThis.document = oldDocument;
+    globalThis.AudioContext = oldAudio;
+    globalThis.fetch = oldFetch;
+  }
+});

@@ -117,6 +117,23 @@ const speakerIcon = svg => svg`<svg width="16" height="16" viewBox="0 0 24 24" a
   <path fill="currentColor" d="M3 9v6h4l5 4V5L7 9H3Zm13.5 3a4.5 4.5 0 0 0-2.1-3.8v7.6a4.5 4.5 0 0 0 2.1-3.8Zm0-8.5v2.1a8 8 0 0 1 0 12.8v2.1a10 10 0 0 0 0-17Z"/>
 </svg>`;
 
+// PI WEB has no message-action closeMenu API; close only the owning menu on success so errors stay visible.
+function findOpenActionsMenu() {
+  let active = globalThis.document?.activeElement;
+  while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+  const fromActive = active?.closest?.('pi-message-actions-menu');
+  if (fromActive) return fromActive;
+  const stack = [globalThis.document?.body].filter(Boolean);
+  while (stack.length) {
+    const root = stack.pop();
+    const open = root.querySelector?.('pi-message-actions-menu[open]');
+    if (open) return open;
+    for (const element of root.querySelectorAll?.('*') ?? []) {
+      if (element.shadowRoot) stack.push(element.shadowRoot);
+    }
+  }
+}
+
 export function createPlugin() {
   return {
     apiVersion: 5,
@@ -144,8 +161,10 @@ export function createPlugin() {
             visible: ({ message }) => message.role === 'assistant' && message.text.trim().length > 0,
             enabled: ({ session }) => !session.archived,
             run: async context => {
+              const menu = findOpenActionsMenu();
               if (reader.isReading(context.message.entryId)) {
                 reader.stop();
+                menu?.close?.();
                 return { title: 'Stopped', ariaLabel: 'Stopped' };
               }
               const peer = context.backend?.forScope({ kind: 'machine' }) ?? context.peer;
@@ -157,6 +176,7 @@ export function createPlugin() {
                 throw new Error('Read aloud did not return a request id');
               }
               await reader.start(context.message.entryId, peer.resourceUrl('speech.read', { id: result.id }));
+              menu?.close?.();
               return { title: 'Reading', ariaLabel: 'Reading' };
             },
           }],
