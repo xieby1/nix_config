@@ -32,6 +32,8 @@ local python = buffer('python', { '# # New buffer' })
 assert(has(python, 0, 4, '@markup.heading.1.markdown'))
 local c = buffer('c', { '/**', ' * ```lua', ' * return 42', ' * ```', ' */' })
 assert(has(c, 2, 10, '@number.lua') and not has(c, 2, 1, '@number.lua'))
+local sv = buffer('systemverilog', { '// # New buffer', 'module m; endmodule' })
+assert(has(sv, 0, 6, '@markup.heading.1.markdown') and not has(sv, 0, 0, '@markup.heading.1.markdown'))
 vim.cmd.CommentsAs('typst')
 assert(not has(typst, 0, 5, '@markup.heading.1.markdown'))
 api.nvim_buf_set_lines(typst, 0, 1, false, { '/* = Heading */' })
@@ -43,6 +45,6 @@ assert(vim.deep_equal(before, marks(typst)) and not pcall(vim.cmd.CommentsAs, 'i
 parser:parse(true)
 assert(parser:children().lua, 'native Typst raw block lost its Lua injection')
 vim.cmd.CommentsAs('off')
-for _, b in ipairs({ rust, typst, python, c }) do assert(#marks(b) == 0) end
+for _, b in ipairs({ rust, typst, python, c, sv }) do assert(#marks(b) == 0) end
 assert(api.nvim_buf_get_changedtick(rust) == tick and vim.bo[rust].modified)
 print('CommentsAs: OK')

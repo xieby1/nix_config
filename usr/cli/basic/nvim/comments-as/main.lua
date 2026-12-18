@@ -9,7 +9,7 @@ local function comment_query(lang)
   if queries[lang] ~= nil then return queries[lang] end
   local symbols = ts.language.inspect(lang).symbols
   local nodes = {}
-  for _, name in ipairs({ 'comment', 'line_comment', 'block_comment' }) do
+  for _, name in ipairs({ 'comment', 'line_comment', 'one_line_comment', 'block_comment' }) do
     if symbols[name] then nodes[#nodes + 1] = '(' .. name .. ')' end
   end
   queries[lang] = #nodes > 0 and ts.query.parse(lang, '[' .. table.concat(nodes, ' ') .. '] @comment')
