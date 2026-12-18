@@ -61,7 +61,8 @@ class BrowserReader {
         if (this.generation === generation) this.stop();
       });
     } catch (error) {
-      if (this.generation === generation) this.stop();
+      if (abort.signal.aborted) return;
+      this.stop();
       throw error;
     }
   }
@@ -156,12 +157,23 @@ function mountControls(actionId, reader, signal) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'ui-button ui-button--icon icon-button';
+  const group = document.createElement('div');
+  group.className = 'ui-toolbar-group';
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', 'Read aloud playback');
+  group.style.cssText = '--ui-control-size: 36px; background: var(--pi-selection-bg)';
   const playback = button.cloneNode();
   playback.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor"/></svg>';
   playback.onclick = () => reader.toggle().catch(error => console.error('PI WEB read aloud:', error));
+  const stop = button.cloneNode();
+  stop.title = 'Stop reading';
+  stop.setAttribute('aria-label', stop.title);
+  stop.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></svg>';
+  stop.onclick = () => reader.stop();
+  group.append(playback, stop);
   const showPlayback = () => {
     const active = reader.entryId !== undefined;
-    playback.style.display = active ? '' : 'none';
+    group.style.display = active ? '' : 'none';
     if (active) renderPlayback(playback, reader, true);
   };
   button.setAttribute('aria-label', 'Auto read aloud');
@@ -178,12 +190,12 @@ function mountControls(actionId, reader, signal) {
       machine = current?.machineId;
       if (!current || !action()) {
         button.remove();
-        playback.remove();
+        group.remove();
         return;
       }
       current.updateComplete.then(() => {
         if (!signal.aborted && current === editor && current.isConnected) {
-          current.shadowRoot.querySelector('.ui-composer-actions')?.prepend(button, playback);
+          current.shadowRoot.querySelector('.ui-composer-actions')?.prepend(button, group);
         }
       });
     },
@@ -193,7 +205,7 @@ function mountControls(actionId, reader, signal) {
   signal.addEventListener('abort', () => {
     app.removeController(controller);
     button.remove();
-    playback.remove();
+    group.remove();
   }, { once: true });
   const showEnabled = enabled => {
     button.title = enabled ? 'Disable auto read aloud' : 'Enable auto read aloud';

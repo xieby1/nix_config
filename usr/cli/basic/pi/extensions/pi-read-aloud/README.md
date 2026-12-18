@@ -14,8 +14,10 @@ The CLI uses the Pi agent directory for native diagnostics; the web plugin uses 
 The same package is also installed as a local PI WEB plugin at `~/.local/state/pi-web/plugins/pi-read-aloud`.
 PI WEB discovers its `piWeb.plugins` declaration and shows a **Read aloud** action beside assistant replies.
 Click the same reply's action to start, pause, or resume at the current position.
-During playback a second button beside **Auto read aloud** controls the same audio, even when the reply is off screen.
-It disappears when playback ends. Choosing another reply discards the old position and starts the selected reply.
+While playing or paused, **Pause/Resume reading** and **Stop reading** appear together beside **Auto read aloud**.
+Stopping cancels the current audio request and discards the playback position without stopping the agent or changing auto-read.
+Clicking the same reply again starts from the beginning and reuses cached audio.
+Both controls disappear when playback ends. Choosing another reply discards the old position and starts the selected reply.
 Audio is synthesized on the server and streamed through PI WEB's authenticated plugin resource endpoint as raw 24 kHz mono s16le PCM (`application/octet-stream`), then played with the browser's Web Audio API.
 The Doubao key remains on the server. Manual playback sends the text in a bounded `speech.start` request.
 Each `speech.read` request identifies a job and its next chunk index, never the reply text.

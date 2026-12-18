@@ -215,6 +215,26 @@ test('auto-read follows selection, skips paused replies and does not interrupt p
   assert(channels[3].signal.aborted);
 });
 
+test('stopping before the first chunk arrives cancels the fetch without reporting a playback error', async t => {
+  const original = globalThis.AudioContext;
+  t.after(() => { globalThis.AudioContext = original; });
+  globalThis.AudioContext = class { async resume() {} async close() {} };
+  const started = Promise.withResolvers();
+  t.mock.method(globalThis, 'fetch', (_, { signal }) => new Promise((_, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+    started.resolve(signal);
+  }));
+  const { action, selectSession, dispose } = activate();
+  const reading = action.run({ message: { entryId: 'e', text: 'Hello.' }, peer: {
+    request: async () => ({ id: 'job', count: 1 }), resourceUrl: () => 'speech.read',
+  } });
+  const signal = await started.promise;
+  selectSession('other');
+  assert(signal.aborted);
+  await reading;
+  dispose();
+});
+
 test('action is hidden for non-assistant messages and rejects when backend is unavailable', async () => {
   const { action } = activate();
   assert.equal(action.visible({ message: { role: 'user', text: 'Hello.' } }), false);
