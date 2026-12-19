@@ -1,0 +1,22 @@
+--- a/lua/snacks/picker/format.lua
++++ b/lua/snacks/picker/format.lua
+@@ -94,11 +94,14 @@
+     ret[#ret + 1] = {
+       "",
+       resolve = function(max_width)
+-        local truncpath = Snacks.picker.util.truncpath(
+-          path,
+-          math.max(max_width, picker.opts.formatters.file.min_width or 20),
+-          { cwd = picker:cwd(), kind = picker.opts.formatters.file.truncate }
+-        )
++        -- `false` keeps the complete path; otherwise use Snacks' normal path shortening.
++        -- This extends the stock formatter instead of duplicating it in a custom format.
++        local truncpath = picker.opts.formatters.file.truncate == false and path
++          or Snacks.picker.util.truncpath(
++            path,
++            math.max(max_width, picker.opts.formatters.file.min_width or 20),
++            { cwd = picker:cwd(), kind = picker.opts.formatters.file.truncate }
++          )
+         local dir, base = truncpath:match("^(.*)/(.+)$")
+         local resolved = {} ---@type snacks.picker.Highlight[]
+         if base and dir then

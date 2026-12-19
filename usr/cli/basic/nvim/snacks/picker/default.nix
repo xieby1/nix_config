@@ -3,6 +3,7 @@
 in {
   imports = [
     ./commit-message
+    ./file-no-truncate
     ./git
     ./icons.nix
     ./insert_file_path.nix
