@@ -1,0 +1,228 @@
+{
+  "pins": {
+    "nixpkgs": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "NixOS",
+        "repo": "nixpkgs"
+      },
+      "branch": "master",
+      "submodules": false,
+      "revision": "25a31267023faa5a7c78716a8c6b8ba474a2cad0",
+      "url": "https://github.com/NixOS/nixpkgs/archive/25a31267023faa5a7c78716a8c6b8ba474a2cad0.tar.gz",
+      "hash": "sha256-Gf4mKFmXrneAOTkplfJJQqsc0l7DwwaYZRLkuc6NFvM="
+    },
+    "pi-context-view": {
+      "type": "GitRelease",
+      "repository": {
+        "type": "GitHub",
+        "owner": "dimk90",
+        "repo": "pi-context-view"
+      },
+      "pre_releases": false,
+      "version_upper_bound": null,
+      "release_prefix": null,
+      "submodules": false,
+      "version": "v0.9.0",
+      "revision": "8a31d7e7c71548ebeb51dba55decb73847b33318",
+      "url": "https://api.github.com/repos/dimk90/pi-context-view/tarball/refs/tags/v0.9.0",
+      "hash": "sha256-Wu9iTP+JRMZKQXqLb4ToEcb3kd9JegJE6BkP6Ss7dwU="
+    },
+    "pi-extensions": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "bacnh85",
+        "repo": "pi-extensions"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "d36c6ace11d5969577c6d014e2d52ad97c51a4e4",
+      "url": "https://github.com/bacnh85/pi-extensions/archive/d36c6ace11d5969577c6d014e2d52ad97c51a4e4.tar.gz",
+      "hash": "sha256-Tzf4TVS/gAmRvQEPK7beQYhaAoJZOz5voDyYHvDMfWE="
+    },
+    "pi-hermes-memory": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "chandra447",
+        "repo": "pi-hermes-memory"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "1588d9e3eee3a9210621ea3935b4e0d2dddfdd8b",
+      "url": "https://github.com/chandra447/pi-hermes-memory/archive/1588d9e3eee3a9210621ea3935b4e0d2dddfdd8b.tar.gz",
+      "hash": "sha256-GeJw6BU77zrL7603ih4Jn6R4MkoKwWmFEs9/avy0F68="
+    },
+    "pi-heuristic-notify": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "xieby1",
+        "repo": "pi-heuristic-notify"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "0c6ccd7e28c9ae12695c36896649189cd0618207",
+      "url": "https://github.com/xieby1/pi-heuristic-notify/archive/0c6ccd7e28c9ae12695c36896649189cd0618207.tar.gz",
+      "hash": "sha256-oZf87GDM6mgSnQSB//B/LyVwIEOGcLwSb9oTi9azOgo="
+    },
+    "pi-language-tutor": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "mackt",
+        "repo": "pi-language-tutor"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "e37716ef8590edf1ded03287aa854acf816d5dc6",
+      "url": "https://github.com/mackt/pi-language-tutor/archive/e37716ef8590edf1ded03287aa854acf816d5dc6.tar.gz",
+      "hash": "sha256-/XQEJYxioYdyZVMW6o9oAxV1Ur3LWteOmdjZA4DqV40="
+    },
+    "pi-math": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "monotykamary",
+        "repo": "pi-math"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "7c351be1854b46383761b8427bba4f02bfdfe824",
+      "url": "https://github.com/monotykamary/pi-math/archive/7c351be1854b46383761b8427bba4f02bfdfe824.tar.gz",
+      "hash": "sha256-/i3+eSRxtLewdPDlIOyYcCclaz+KTr2s6VokrPnmpNw="
+    },
+    "pi-model-fallback": {
+      "type": "GitRelease",
+      "repository": {
+        "type": "GitHub",
+        "owner": "eiei114",
+        "repo": "pi-model-fallback"
+      },
+      "pre_releases": false,
+      "version_upper_bound": null,
+      "release_prefix": null,
+      "submodules": false,
+      "version": "v0.6.2",
+      "revision": "8b14810dcd74649f6a81235565aebb6dfbacb891",
+      "url": "https://api.github.com/repos/eiei114/pi-model-fallback/tarball/refs/tags/v0.6.2",
+      "hash": "sha256-E3b3jIGn1fLA5ghErWWTsqLgm77d32xuK/IYM3RaJ6k="
+    },
+    "pi-model-project": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "xieby1",
+        "repo": "pi-model-project"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "e2cbb7e7405bbc663f0b6deb861afcb991b3acda",
+      "url": "https://github.com/xieby1/pi-model-project/archive/e2cbb7e7405bbc663f0b6deb861afcb991b3acda.tar.gz",
+      "hash": "sha256-UX+BYCV2xEpi0RkA9jGPA6g8x+ofZ6U4kqdhn6TX2Jo="
+    },
+    "pi-skill-usage": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "xieby1",
+        "repo": "pi-skill-usage"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "202c94ef94756842510f84bf02543b2225b1aa25",
+      "url": "https://github.com/xieby1/pi-skill-usage/archive/202c94ef94756842510f84bf02543b2225b1aa25.tar.gz",
+      "hash": "sha256-iecPmadP9DdesnLfGFw3ha+g3Yiw7D5WqJ8Yga/UVOE="
+    },
+    "pi-subagents": {
+      "type": "GitRelease",
+      "repository": {
+        "type": "GitHub",
+        "owner": "nicobailon",
+        "repo": "pi-subagents"
+      },
+      "pre_releases": false,
+      "version_upper_bound": null,
+      "release_prefix": null,
+      "submodules": false,
+      "version": "v0.90.0",
+      "revision": "f6aadec2d069dabd61af55ef89dc1e6cbf3baf02",
+      "url": "https://api.github.com/repos/nicobailon/pi-subagents/tarball/refs/tags/v0.90.0",
+      "hash": "sha256-I8vK89gZ2o6nTL3N0vvE2/BHJVGJMS4m/VspBlsGYvE="
+    },
+    "pi-title": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "brettinternet",
+        "repo": "pi-extensions"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "76962bff6021ddc3f8a27dd779ed9210ca23b3b9",
+      "url": "https://github.com/brettinternet/pi-extensions/archive/76962bff6021ddc3f8a27dd779ed9210ca23b3b9.tar.gz",
+      "hash": "sha256-rFbPl3PzBjLHqi6ksFMs1X5u1ouJDmnqbBywKcrgzNY="
+    },
+    "pi-web": {
+      "type": "GitRelease",
+      "repository": {
+        "type": "GitHub",
+        "owner": "jmfederico",
+        "repo": "pi-web"
+      },
+      "pre_releases": false,
+      "version_upper_bound": null,
+      "release_prefix": null,
+      "submodules": false,
+      "version": "v1.202612.1",
+      "revision": "52ee97472fb032bb0317207473c7516900471544",
+      "url": "https://api.github.com/repos/jmfederico/pi-web/tarball/refs/tags/v1.202612.1",
+      "hash": "sha256-5BMGaCf6tybIOiPDE97umtnraX5sCvb12w6BZ8UPkM4="
+    },
+    "pi-web-access": {
+      "type": "GitRelease",
+      "repository": {
+        "type": "GitHub",
+        "owner": "nicobailon",
+        "repo": "pi-web-access"
+      },
+      "pre_releases": false,
+      "version_upper_bound": null,
+      "release_prefix": null,
+      "submodules": false,
+      "version": "v0.48.0",
+      "revision": "7d093151c50fdae7ae63326de5c72a43f5696b31",
+      "url": "https://api.github.com/repos/nicobailon/pi-web-access/tarball/refs/tags/v0.48.0",
+      "hash": "sha256-kvxwqQzvUEvBU8URxTCe4hGbWiUa41TbsdtdiM6+GqE="
+    },
+    "rpiv-mono": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "juicesharp",
+        "repo": "rpiv-mono"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "7c669d0837cd08497dc34c53a7a17fdfa1a949ee",
+      "url": "https://github.com/juicesharp/rpiv-mono/archive/7c669d0837cd08497dc34c53a7a17fdfa1a949ee.tar.gz",
+      "hash": "sha256-hmPAfdiw4M1/c6rRFPJNLJ4KZFyY17ukXg3APDNrPrM="
+    },
+    "shelken-pi-extensions": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "shelken",
+        "repo": "pi-extensions"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "1f0f3d53b884392948cda99366c2a2a0f7bd13e2",
+      "url": "https://github.com/shelken/pi-extensions/archive/1f0f3d53b884392948cda99366c2a2a0f7bd13e2.tar.gz",
+      "hash": "sha256-yR6A28nOHqxZWn9RJqg3oe6B+thuSkj5Ewz0yJXRrk8="
+    }
+  },
+  "version": 8
+}

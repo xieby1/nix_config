@@ -1,0 +1,12 @@
+--- a/lua/snacks/picker/format.lua
++++ b/lua/snacks/picker/format.lua
+@@ -189,8 +189,6 @@ function M.commit_message(item, picker)
+   local msg_hl = "SnacksPickerGitMsg"
+   if type and body then
+-    local dimmed = vim.tbl_contains({ "chore", "bot", "build", "ci", "style", "test" }, type)
+-    msg_hl = dimmed and "SnacksPickerDimmed" or "SnacksPickerGitMsg"
+     ret[#ret + 1] =
+-      { type, breaking ~= "" and "SnacksPickerGitBreaking" or dimmed and "SnacksPickerBold" or "SnacksPickerGitType" }
++      { type, breaking ~= "" and "SnacksPickerGitBreaking" or "SnacksPickerGitType" }
+     if scope and scope ~= "" then
+       ret[#ret + 1] = { scope, "SnacksPickerGitScope" }
