@@ -1,22 +1,28 @@
+--- a/lua/snacks/picker/util/init.lua
++++ b/lua/snacks/picker/util/init.lua
+@@ -21 +21 @@
+----@param opts? {cwd?: string, kind?: "left" | "center" | "right"}
++---@param opts? {cwd?: string, kind?: "left" | "center" | "right", truncate?: boolean}
+@@ -23,0 +24 @@
++  local no_truncate = opts.truncate == false
+@@ -31 +32,4 @@
+-    local root = Snacks.git.get_root(path)
++    local root
++    if not no_truncate then
++      root = Snacks.git.get_root(path)
++    end
+@@ -39,0 +44,5 @@
++
++  if no_truncate then
++    -- Keep cwd and home normalization, but skip width truncation and Git-root abbreviation.
++    return path
++  end
 --- a/lua/snacks/picker/format.lua
 +++ b/lua/snacks/picker/format.lua
-@@ -94,11 +94,14 @@
-     ret[#ret + 1] = {
-       "",
-       resolve = function(max_width)
--        local truncpath = Snacks.picker.util.truncpath(
--          path,
--          math.max(max_width, picker.opts.formatters.file.min_width or 20),
+@@ -100 +100,5 @@
 -          { cwd = picker:cwd(), kind = picker.opts.formatters.file.truncate }
--        )
-+        -- `false` keeps the complete path; otherwise use Snacks' normal path shortening.
-+        -- This extends the stock formatter instead of duplicating it in a custom format.
-+        local truncpath = picker.opts.formatters.file.truncate == false and path
-+          or Snacks.picker.util.truncpath(
-+            path,
-+            math.max(max_width, picker.opts.formatters.file.min_width or 20),
-+            { cwd = picker:cwd(), kind = picker.opts.formatters.file.truncate }
-+          )
-         local dir, base = truncpath:match("^(.*)/(.+)$")
-         local resolved = {} ---@type snacks.picker.Highlight[]
-         if base and dir then
++          {
++            cwd = picker:cwd(),
++            kind = picker.opts.formatters.file.truncate,
++            truncate = picker.opts.formatters.file.truncate,
++          }
