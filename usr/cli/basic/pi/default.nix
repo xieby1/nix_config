@@ -11,7 +11,7 @@ in {
     ./fullscreen-scrollable-widgets
     ./fullscreen-focus-propagation
 
-    (lib.modules.importApply ./extensions { inherit enableExtendedCLI pipkgs; })
+    (lib.modules.importApply ./extensions { inherit enableExtendedCLI; })
     ./providers
   ] ++ lib.optionals enableExtendedCLI [
     ./pi-web

@@ -4,7 +4,7 @@
 # listener from drifting apart.
 {
   # pi-web's own listening port; identical on every device.
-  piWebPort = 8504;
+  piWebPort = import ../../../basic/pi/pi-web/port.nix;
 
   # aliyun-side loopback bridge -> dell:piWebPort, over the userspace-tailscale
   # SOCKS5 proxy. Caddy reverse_proxy targets this port.

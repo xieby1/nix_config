@@ -127,6 +127,25 @@
     - ~lack of high-quality plugins such as memory, plan, subagents.~
   - typescript-based
 
+### Plan extensions
+
+- `qmx/pi-plan-mode`: fully read-only, so it cannot write a Markdown plan.
+- `backnotprop/plannotator`: I don't need the web annotation UI.
+- `burneikis/pi-plan`: no read-only support.
+- Pi's `examples/extensions/plan-mode` disables writes and edits during planning.
+  It tracks todos in-session with `[DONE:n]` markers, but `/todos` conflicts with `rpiv-todo`.
+- `pi-constell-plan` allows writes and edits only to the active plan after `askUserQuestion`.
+  It exports Constellagent-compatible plans to `~/.pi-constell/plans/`, has no todo executor, and disallows DDGS MCP.
+  Its npm metadata points to `owengretzinger/constellagent`, but `packages/pi-constell` lives in publisher `tridha643`'s fork.
+
+I compared OpenCode plan mode with `pi-constell-plan` using this prompt:
+
+> Explain the essay "Memory dependence prediction using store sets" for me. You should first fetch it from internet, probably a
+> pdf, then process pdf, then work on the content let me know what this paper it talk about.
+
+OpenCode immediately delegated fetching and exploration to subagents.
+`pi-constell-plan` wrote a plan file first, then followed it.
+
 ## pi_agent_rust
 
 - Cons:

@@ -21,7 +21,7 @@ module-name/
 Separate explicit parent-to-child dependencies from the shared module-evaluation environment.
 This uses Nixpkgs' existing `lib.modules.importApply` pattern for lexical dependency injection; `local-args` and `global-args` are repository terminology, not Nix keywords.
 
-- **local-args**: the first argument, supplied explicitly by the importing parent. Use it for composition choices and parent-provided package sets such as `enableExtendedCLI` and `pipkgs`.
+- **local-args**: the first argument, supplied explicitly by the importing parent. Use it for composition choices such as `enableExtendedCLI`.
 - **global-args**: the argument supplied by the module evaluator to the returned module function. It includes normal module arguments such as `lib`, `pkgs`, and `config`, plus custom arguments from `specialArgs` or `_module.args`, such as `iconCatalogs`. Request `_module.args` entries by name in the parameter pattern; `...` alone does not collect them.
 
 ```nix
@@ -34,7 +34,7 @@ in {
 ```
 
 Only add a local argument header when the parent supplies a dependency.
-For example, `lib.modules.importApply ./extensions { inherit enableExtendedCLI pipkgs; }` supplies `{ enableExtendedCLI, pipkgs }:` before the ordinary module arguments.
+For example, `lib.modules.importApply ./extensions { inherit enableExtendedCLI; }` supplies `{ enableExtendedCLI }:` before the ordinary module arguments.
 
 ### Rules
 

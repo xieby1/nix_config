@@ -7,7 +7,7 @@ let
 
   # NOT ~/.pi-web: that is xing-shuyin's default and upstream's default too.
   dataDir = "${homeDirectory}/.local/state/pi-web";
-  port = 8504;
+  port = import ./port.nix;
 
   pi-web = pkgs.buildNpmPackage {
     pname = "pi-web";
