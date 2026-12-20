@@ -9,9 +9,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "1f0f3d53b884392948cda99366c2a2a0f7bd13e2",
-      "url": "https://github.com/shelken/pi-extensions/archive/1f0f3d53b884392948cda99366c2a2a0f7bd13e2.tar.gz",
-      "hash": "sha256-yR6A28nOHqxZWn9RJqg3oe6B+thuSkj5Ewz0yJXRrk8="
+      "revision": "dc053fc67fc936f7b54d6584d9292a32f04e33c5",
+      "url": "https://github.com/shelken/pi-extensions/archive/dc053fc67fc936f7b54d6584d9292a32f04e33c5.tar.gz",
+      "hash": "sha256-xkO9nJYKR9Qkr0L6CZqcPdDYW7dsLKB0dG8aBvni8bM="
     }
   },
   "version": 8

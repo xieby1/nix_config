@@ -9,9 +9,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "76962bff6021ddc3f8a27dd779ed9210ca23b3b9",
-      "url": "https://github.com/brettinternet/pi-extensions/archive/76962bff6021ddc3f8a27dd779ed9210ca23b3b9.tar.gz",
-      "hash": "sha256-rFbPl3PzBjLHqi6ksFMs1X5u1ouJDmnqbBywKcrgzNY="
+      "revision": "dfacb72be2c634d7f489e3517b0ce88dce05f4ee",
+      "url": "https://github.com/brettinternet/pi-extensions/archive/dfacb72be2c634d7f489e3517b0ce88dce05f4ee.tar.gz",
+      "hash": "sha256-3FFXhF4Vowj+aovdkYIyPmkGMnlJN16U4wDO1vkFu5A="
     }
   },
   "version": 8

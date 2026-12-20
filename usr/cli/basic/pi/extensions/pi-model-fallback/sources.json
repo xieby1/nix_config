@@ -11,10 +11,10 @@
       "version_upper_bound": null,
       "release_prefix": null,
       "submodules": false,
-      "version": "v0.6.2",
-      "revision": "8b14810dcd74649f6a81235565aebb6dfbacb891",
-      "url": "https://api.github.com/repos/eiei114/pi-model-fallback/tarball/refs/tags/v0.6.2",
-      "hash": "sha256-E3b3jIGn1fLA5ghErWWTsqLgm77d32xuK/IYM3RaJ6k="
+      "version": "v0.6.6",
+      "revision": "4e020d1ececc1f322e77b09c5862c2e932227a48",
+      "url": "https://api.github.com/repos/eiei114/pi-model-fallback/tarball/refs/tags/v0.6.6",
+      "hash": "sha256-Yfgv4Xjn5uUPKtd0ec0f+PutfPngB42qGeGeU6v+ya8="
     }
   },
   "version": 8

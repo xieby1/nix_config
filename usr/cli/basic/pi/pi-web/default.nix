@@ -15,7 +15,7 @@ let
     src = sources.pi-web;
 
     npmDepsFetcherVersion = 2;
-    npmDepsHash = "sha256-dhD+6eN3Ko0e8KXxPbXpq+cBmn3lHOgezlaGmScZ5N0=";
+    npmDepsHash = "sha256-9UZd0ymPeZCE7VusLLFv3ed24KvgvV+x+71NaYMA8nM=";
 
     inherit nodejs;
     nativeBuildInputs = [ pkgs.makeWrapper ];

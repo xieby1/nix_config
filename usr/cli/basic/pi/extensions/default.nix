@@ -2,7 +2,7 @@
 # My feeling: configure javascript/typescript plugins is awful.
 { lib, ... }: {
   imports = [
-    (lib.modules.importApply ./pi-hermes-memory { inherit pipkgs; })
+    ./pi-hermes-memory
     ./pi-co-authored-by
     ./pi-math
     ./pi-language-tutor

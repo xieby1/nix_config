@@ -11,10 +11,10 @@
       "version_upper_bound": null,
       "release_prefix": null,
       "submodules": false,
-      "version": "v1.202612.1",
-      "revision": "52ee97472fb032bb0317207473c7516900471544",
-      "url": "https://api.github.com/repos/jmfederico/pi-web/tarball/refs/tags/v1.202612.1",
-      "hash": "sha256-5BMGaCf6tybIOiPDE97umtnraX5sCvb12w6BZ8UPkM4="
+      "version": "v1.202612.4",
+      "revision": "57a48a4b2373682e8ab6f5a01332abaefe7752fb",
+      "url": "https://api.github.com/repos/jmfederico/pi-web/tarball/refs/tags/v1.202612.4",
+      "hash": "sha256-BfvV36HYC/tH4rEc2QlZIJjhfuVU8B75CSPoOqBBbGk="
     }
   },
   "version": 8

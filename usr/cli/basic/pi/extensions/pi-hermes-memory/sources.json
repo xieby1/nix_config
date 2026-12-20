@@ -9,9 +9,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "1588d9e3eee3a9210621ea3935b4e0d2dddfdd8b",
-      "url": "https://github.com/chandra447/pi-hermes-memory/archive/1588d9e3eee3a9210621ea3935b4e0d2dddfdd8b.tar.gz",
-      "hash": "sha256-GeJw6BU77zrL7603ih4Jn6R4MkoKwWmFEs9/avy0F68="
+      "revision": "6cd0d90486ecb6bac8beec4c257b12496642912b",
+      "url": "https://github.com/chandra447/pi-hermes-memory/archive/6cd0d90486ecb6bac8beec4c257b12496642912b.tar.gz",
+      "hash": "sha256-BTcR9LZH4mDv5a9iI+sBKzi7cW4CjX/Wjec821WNaFE="
     }
   },
   "version": 8

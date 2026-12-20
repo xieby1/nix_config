@@ -1,12 +1,8 @@
-{ pipkgs }: # local-args
 { config, pkgs, lib, ... }: let
   sources = import <npins> {input = ./sources.json;};
-  # The node-gyp should be backed by the same version of nodejs as pi,
-  # thus we use pkgspi.
-  pkgspi = pipkgs;
 in {
   home.file.".pi/agent/extensions/pi-hermes-memory" = {
-    source = pkgspi.buildNpmPackage {
+    source = pkgs.buildNpmPackage {
       name = "pi-hermes-memory";
       src = sources.pi-hermes-memory;
       # Pi supplies @earendil-works/* at runtime; dropping devDependencies and
@@ -17,7 +13,7 @@ in {
         cp ${./package-lock.json} package-lock.json
       '';
       npmDepsFetcherVersion = 2;
-      npmDepsHash = "sha256-iA9TQ21f3UcJoR3LGu6v8DR5VpSQFCXUXXyvkQpAkEc=";
+      npmDepsHash = "sha256-nkilK9ggEW07Y8iLYVfnfM5eBQ+2XQGXJKP/k4qkWFE=";
       dontNpmBuild = true;
       # Pi uses the first path segment of pi.extensions entry as the banner
       # display name. Upstream uses "./src/index.ts" which shows as "src".
@@ -27,10 +23,6 @@ in {
         sed -i 's|"./src/index.ts"|"./index.ts"|' package.json
         echo 'export { default } from "./src/index.ts";' > index.ts
       '';
-      nativeBuildInputs = with pkgspi; [
-        node-gyp
-        python3
-      ];
     } + /lib/node_modules/pi-hermes-memory;
   };
   # Bound the session-search DB: prune indexed sessions untouched for 90 days on
