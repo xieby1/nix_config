@@ -1,5 +1,6 @@
-{src}: # local-args
-{ pkgs, ... }: {
+{ pkgs, ... }: let
+  sources = import <npins> {input = ./sources.json;};
+in {
   programs.neovim = {
     plugins = [{
       plugin = pkgs.vimPlugins.outline-nvim;
@@ -34,7 +35,7 @@
     }(
       pkgs.vimUtils.buildVimPlugin {
         name = "outline-treesitter-provider.nvim";
-        inherit src;
+        src = sources.outline-treesitter-provider;
         doCheck = false;
       }
     )];

@@ -1,11 +1,12 @@
-{src}: # local-args
 #MC # hbac-nvim: auto close buffer
-{ pkgs, ... }: {
+{ pkgs, ... }: let
+  sources = import <npins> {input = ./sources.json;};
+in {
   programs.neovim = {
     plugins = [{
       plugin = pkgs.vimUtils.buildVimPlugin {
         name = "hbac.nvim";
-        inherit src;
+        src = sources.hbac;
         doCheck = false;
       };
       type = "lua";

@@ -1,27 +1,18 @@
 { enableExtendedCLI }: # local args
-{ pkgs, config, lib, ... }:let
-  npinsed = import <npins> {input=./sources.json;};
-in {
+{ pkgs, config, lib, ... }: {
   #MC Plugins with customizations:
   imports = [
     ./fold.nix
     ./blink-cmp
-    (lib.modules.importApply ./vim-mark {
-      mark-src = npinsed.vim-mark;
-      ingo-src = npinsed.vim-ingo-library;
-    })
-    (lib.modules.importApply ./nvim-treesitter.nix {
-      d2-src = npinsed.tree-sitter-d2;
-      veryl-src = npinsed.tree-sitter-veryl;
-      merman-src = npinsed.merman;
-    })
+    ./vim-mark
+    ./nvim-treesitter
+    ./outline-nvim
+    ./gitsigns
+    ./hbac-nvim
     ./leap-nvim.nix
     ./git-wip.nix
     ./rich-paste.nix
-    (lib.modules.importApply ./outline-nvim.nix {src = npinsed.outline-treesitter-provider;})
-    (lib.modules.importApply ./gitsigns {src = npinsed.gitsigns;})
     ./color-scheme.nix
-    (lib.modules.importApply ./hbac-nvim.nix {src = npinsed.hbac;})
     ./mini
     ./vim-easy-align.nix
     ./windows

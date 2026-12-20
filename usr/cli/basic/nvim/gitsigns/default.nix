@@ -1,14 +1,14 @@
 #MC # gitsigns-nvim: git support
-{src}: # local-args
 { config, pkgs, stdenv, lib, ... }:
 let
+  sources = import <npins> {input = ./sources.json;};
   # TODO: npins tracks gitsigns.nvim main only for the unified diff view
   # (`:Gitsigns diffthis unified=true`), which no released version has yet. Switch back to
   # pkgs.vimPlugins.gitsigns-nvim once nixpkgs ships something newer than this pin.
   my-gitsigns-nvim = {
     plugin = pkgs.vimUtils.buildVimPlugin {
       name = "gitsigns.nvim";
-      inherit src;
+      src = sources.gitsigns;
       patches = [ ./unified/main.patch ];
       doCheck = false;
       # Use hl_group+hl_eol instead of line_hl_group so that higher-priority

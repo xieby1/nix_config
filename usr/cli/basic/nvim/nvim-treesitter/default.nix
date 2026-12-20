@@ -1,7 +1,7 @@
-{ d2-src, veryl-src, merman-src }: # local-args
 #MC # nvim-treesitter: languages parsing
 { pkgs, ... }: let
-  mermaid-src = merman-src + "/distribution/tree-sitter-mermaid";
+  sources = import <npins> {input = ./sources.json;};
+  mermaid-src = sources.merman + "/distribution/tree-sitter-mermaid";
 in {
   programs.neovim = {
     plugins = [{
@@ -23,14 +23,14 @@ in {
         #MC So I replace the d2-vim with tree-sitter-d2.
         (pkgs.tree-sitter.buildGrammar {
           language = "d2";
-          version = pkgs.lib.removePrefix "v" d2-src.version;
-          src = d2-src;
+          version = pkgs.lib.removePrefix "v" sources.tree-sitter-d2.version;
+          src = sources.tree-sitter-d2;
         })
         (pkgs.tree-sitter.buildGrammar {
           language = "veryl";
           # Only checked against tree-sitter.json metadata, no functional impact
           version = "0.1.0";
-          src = veryl-src;
+          src = sources.tree-sitter-veryl;
         })
       ])).overrideAttrs (old: {
         # Merman's CST requires its own queries rather than monaqa's.
