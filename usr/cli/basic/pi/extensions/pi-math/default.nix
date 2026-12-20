@@ -1,9 +1,9 @@
-{ src }: # local-args
-{ pkgs, lib, ... }:
-{
+{ pkgs, lib, ... }: let
+  sources = import <npins> {input = ./sources.json;};
+in {
   home.file.".pi/agent/extensions/pi-math".source = pkgs.buildNpmPackage {
     name = "pi-math";
-    inherit src;
+    src = sources.pi-math;
     postPatch = ''
       ${lib.getExe pkgs.jq} 'del(.peerDependencies, .devDependencies, .scripts)' package.json > package.json.tmp
       mv package.json.tmp package.json

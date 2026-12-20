@@ -1,6 +1,6 @@
-{ src }: # local-args
 { config, pkgs, lib, ... }:
 let
+  sources = import <npins> {input = ./sources.json;};
   inherit (config.home) homeDirectory;
 
   nodejs = pkgs.nodejs_22;
@@ -11,9 +11,8 @@ let
 
   pi-web = pkgs.buildNpmPackage {
     pname = "pi-web";
-    version = src.version;
-
-    inherit src;
+    version = sources.pi-web.version;
+    src = sources.pi-web;
 
     npmDepsFetcherVersion = 2;
     npmDepsHash = "sha256-dhD+6eN3Ko0e8KXxPbXpq+cBmn3lHOgezlaGmScZ5N0=";

@@ -2,8 +2,7 @@
 let
   package = import ./package.nix { inherit pkgs; };
   model = import ./synthesis/kokoro/model.nix { inherit pkgs; };
-  npinsed = import <npins> { input = ../../sources.json; };
-  piWeb = (import ../../pi-web { src = npinsed.pi-web; } {
+  piWeb = (import ../../pi-web {
     inherit pkgs;
     lib = import <home-manager/modules/lib/stdlib-extended.nix> pkgs.lib;
     config.home.homeDirectory = "/home/test";

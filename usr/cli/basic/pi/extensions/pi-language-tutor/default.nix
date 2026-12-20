@@ -1,9 +1,9 @@
-{ src }: # local-args
-{ config, pkgs, lib, ... }:
-{
+{ config, pkgs, lib, ... }: let
+  sources = import <npins> {input = ./sources.json;};
+in {
   home.file.".pi/agent/extensions/pi-language-tutor".source = pkgs.buildNpmPackage {
     name = "pi-language-tutor";
-    inherit src;
+    src = sources.pi-language-tutor;
     patches = [
       ./report-review-events.patch
       ./learn-error-notify.patch

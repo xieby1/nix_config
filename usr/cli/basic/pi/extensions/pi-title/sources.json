@@ -1,0 +1,18 @@
+{
+  "pins": {
+    "pi-title": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "brettinternet",
+        "repo": "pi-extensions"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "76962bff6021ddc3f8a27dd779ed9210ca23b3b9",
+      "url": "https://github.com/brettinternet/pi-extensions/archive/76962bff6021ddc3f8a27dd779ed9210ca23b3b9.tar.gz",
+      "hash": "sha256-rFbPl3PzBjLHqi6ksFMs1X5u1ouJDmnqbBywKcrgzNY="
+    }
+  },
+  "version": 8
+}

@@ -1,5 +1,6 @@
-{ src, pipkgs }: # local-args
+{ pipkgs }: # local-args
 { config, pkgs, lib, ... }: let
+  sources = import <npins> {input = ./sources.json;};
   # The node-gyp should be backed by the same version of nodejs as pi,
   # thus we use pkgspi.
   pkgspi = pipkgs;
@@ -7,7 +8,7 @@ in {
   home.file.".pi/agent/extensions/pi-hermes-memory" = {
     source = pkgspi.buildNpmPackage {
       name = "pi-hermes-memory";
-      inherit src;
+      src = sources.pi-hermes-memory;
       # Pi supplies @earendil-works/* at runtime; dropping devDependencies and
       # peerDependencies also removes the nested lock entries whose missing
       # integrity used to require lock-integrity.patch.

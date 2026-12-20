@@ -1,24 +1,23 @@
-{ enableExtendedCLI, sources, pipkgs }: # local-args
+{ enableExtendedCLI, pipkgs }: # local-args
 # My feeling: configure javascript/typescript plugins is awful.
 { lib, ... }: {
   imports = [
-    (lib.modules.importApply ./pi-hermes-memory {src = sources.pi-hermes-memory; inherit pipkgs;})
-    (lib.modules.importApply ./pi-co-authored-by.nix {src = sources.shelken-pi-extensions;})
-    (lib.modules.importApply ./pi-math {src = sources.pi-math;})
-    (lib.modules.importApply ./pi-language-tutor {src = sources.pi-language-tutor;})
+    (lib.modules.importApply ./pi-hermes-memory { inherit pipkgs; })
+    ./pi-co-authored-by
+    ./pi-math
+    ./pi-language-tutor
     # No pi-retry: its detached loop can check before the retry starts, resetting backoff and bypassing limits.
     # Pi's native retry owns the lifecycle; we don't need the extension's continuation or nudge features.
-    (lib.modules.importApply ./pi-context-view {src = sources.pi-context-view;})
-    (lib.modules.importApply ./pi-model-fallback {src = sources.pi-model-fallback;})
-    (lib.modules.importApply ./pi-model-project.nix {src = sources.pi-model-project;})
-    (lib.modules.importApply ./pi-skill-usage.nix {src = sources.pi-skill-usage;})
-    (lib.modules.importApply ./heuristic-notify.nix {src = sources.pi-heuristic-notify;})
-    (lib.modules.importApply ./pi-web-access {src = sources.pi-web-access;})
-    (lib.modules.importApply ./pi-title {src = sources.pi-title + "/extensions/title";})
-    (lib.modules.importApply ./pi-subagents {src = sources.pi-subagents;})
+    ./pi-context-view
+    ./pi-model-fallback
+    ./pi-model-project
+    ./pi-skill-usage
+    ./heuristic-notify
+    ./pi-web-access
+    ./pi-title
+    ./pi-subagents
     ./ponytail
-    (lib.modules.importApply ./rpiv-ask-user-question.nix {src = sources.rpiv-mono;})
-    (lib.modules.importApply ./rpiv-todo {src = sources.rpiv-mono;})
+    ./rpiv-mono
   ] ++ lib.optionals enableExtendedCLI [
     ./pi-read-aloud
   ];

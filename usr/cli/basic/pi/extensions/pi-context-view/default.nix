@@ -1,13 +1,13 @@
-{ src }: # local-args
 { pkgs, ... }:
 let
+  sources = import <npins> {input = ./sources.json;};
   # Pi labels a local (non npm:/git:) extension in the startup banner after the
   # shortest unique tail of its entry path, with a trailing index.ts dropped.
   # Upstream declares ./src/index.ts, so the banner shows "src". Re-exporting
   # from a root index.ts makes the tail the package directory, "pi-context-view".
   patchedSrc = pkgs.applyPatches {
     name = "pi-context-view";
-    inherit src;
+    src = sources.pi-context-view;
     postPatch = ''
       substituteInPlace package.json --replace-fail '"./src/index.ts"' '"./index.ts"'
       echo 'export { default } from "./src/index.ts";' > index.ts

@@ -1,9 +1,9 @@
-{ src }: # local-args
 { pkgs, lib, ... }:
 let
+  sources = import <npins> {input = ./sources.json;};
   package = pkgs.buildNpmPackage {
     name = "pi-subagents";
-    inherit src;
+    src = sources.pi-subagents;
     npmDepsHash = "sha256-IwiXL+YzM0jSlOnq/tmlTV9nA6ydWDwoFg3kUFbeOhs=";
     dontNpmBuild = true;
     postPatch = ''

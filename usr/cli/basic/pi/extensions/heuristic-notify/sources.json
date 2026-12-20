@@ -1,0 +1,18 @@
+{
+  "pins": {
+    "pi-heuristic-notify": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "xieby1",
+        "repo": "pi-heuristic-notify"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "0c6ccd7e28c9ae12695c36896649189cd0618207",
+      "url": "https://github.com/xieby1/pi-heuristic-notify/archive/0c6ccd7e28c9ae12695c36896649189cd0618207.tar.gz",
+      "hash": "sha256-oZf87GDM6mgSnQSB//B/LyVwIEOGcLwSb9oTi9azOgo="
+    }
+  },
+  "version": 8
+}

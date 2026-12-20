@@ -1,7 +1,7 @@
 let
   pkgs = import <nixpkgs> {};
-  sources = (import ../../../../../npins) {input=../sources.json;};
-  module = import ./pi-co-authored-by.nix {src = sources.shelken-pi-extensions;} { inherit pkgs; };
+  sources = import <npins> {input = ./sources.json;};
+  module = import ./. { inherit pkgs; };
   root = module.home.file.".pi/agent/extensions/pi-co-authored-by".source;
   manifest = builtins.fromJSON (builtins.readFile "${root}/package.json");
   original = builtins.fromJSON (builtins.readFile

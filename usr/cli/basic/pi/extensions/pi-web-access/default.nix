@@ -1,6 +1,6 @@
-{ src }: # local-args
-{ pkgs, lib, ai, ... }:
-{
+{ pkgs, lib, ai, ... }: let
+  sources = import <npins> {input = ./sources.json;};
+in {
   # Search-provider keys live in Pi's agent dir, not in Nix. Written by yq-merge
   # (a real file, not a store symlink) so the extension's `/websearch` edits keep
   # working; the keys still end up in the store, same as auth.json.
@@ -15,7 +15,7 @@
 
   home.file.".pi/agent/extensions/pi-web-access".source = pkgs.buildNpmPackage {
     name = "pi-web-access";
-    inherit src;
+    src = sources.pi-web-access;
     # Pi injects @earendil-works/* and typebox at runtime, so drop its dev/peer
     # deps and their transitive graph from the install.
     postPatch = ''

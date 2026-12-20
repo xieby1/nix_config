@@ -1,9 +1,9 @@
 { enableExtendedCLI }:
 { config, lib, ... }:
 let
-  npinsed = import <npins> {input=./sources.json;};
+  sources = import <npins> {input = ./sources.json;};
   # Pi updates independently of the main Nixpkgs pin.
-  pipkgs = import npinsed.nixpkgs {};
+  pipkgs = import sources.nixpkgs {};
 in {
   imports = [
     ./footer-session-size
@@ -11,13 +11,10 @@ in {
     ./fullscreen-scrollable-widgets
     ./fullscreen-focus-propagation
 
-    (lib.modules.importApply ./extensions {
-      inherit enableExtendedCLI pipkgs;
-      sources = npinsed;
-    })
+    (lib.modules.importApply ./extensions { inherit enableExtendedCLI pipkgs; })
     ./providers
   ] ++ lib.optionals enableExtendedCLI [
-    (lib.modules.importApply ./pi-web {src = npinsed.pi-web;})
+    ./pi-web
   ];
 
   options.my.pi = {

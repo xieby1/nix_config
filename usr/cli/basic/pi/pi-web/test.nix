@@ -1,7 +1,6 @@
 let
   pkgs = import <nixpkgs> {};
-  sources = (import ../../../../../npins) {input=../sources.json;};
-  module = import ./default.nix {src = sources.pi-web;} {
+  module = import ./. {
     inherit pkgs;
     lib = import <home-manager/modules/lib/stdlib-extended.nix> pkgs.lib;
     config.home.homeDirectory = "/home/test";

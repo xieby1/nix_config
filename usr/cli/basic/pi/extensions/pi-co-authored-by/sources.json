@@ -1,0 +1,18 @@
+{
+  "pins": {
+    "shelken-pi-extensions": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "shelken",
+        "repo": "pi-extensions"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "1f0f3d53b884392948cda99366c2a2a0f7bd13e2",
+      "url": "https://github.com/shelken/pi-extensions/archive/1f0f3d53b884392948cda99366c2a2a0f7bd13e2.tar.gz",
+      "hash": "sha256-yR6A28nOHqxZWn9RJqg3oe6B+thuSkj5Ewz0yJXRrk8="
+    }
+  },
+  "version": 8
+}

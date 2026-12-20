@@ -1,7 +1,6 @@
 let
   pkgs = import <nixpkgs> {};
-  sources = import <npins> {input = ../../sources.json;};
-  module = import ./default.nix {src = sources.pi-title + "/extensions/title";} {
+  module = import ./. {
     inherit pkgs;
     inherit (pkgs) lib;
     ai.default_small = {

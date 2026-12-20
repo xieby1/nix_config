@@ -1,9 +1,10 @@
-{ src }: # local-args
-{ config, lib, ... }: {
+{ config, lib, ... }: let
+  sources = import <npins> {input = ./sources.json;};
+in {
   # No runtime deps, and the entry lives at the repo root, so the pinned source
   # can be linked directly: pi labels the extension after the directory holding
   # its entry file, which is "pi-skill-usage" here.
-  home.file.".pi/agent/extensions/pi-skill-usage".source = src.outPath;
+  home.file.".pi/agent/extensions/pi-skill-usage".source = sources.pi-skill-usage.outPath;
 
   # The ledger is written via temp-file + rename, which replaces a per-file
   # symlink, so the counts are shared through a symlinked directory instead.

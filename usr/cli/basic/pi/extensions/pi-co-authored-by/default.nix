@@ -1,8 +1,9 @@
-{ src }: # local-args
-{ pkgs, ... }: {
+{ pkgs, ... }: let
+  sources = import <npins> {input = ./sources.json;};
+in {
   home.file.".pi/agent/extensions/pi-co-authored-by".source = pkgs.applyPatches {
     name = "pi-co-authored-by";
-    src = src.outPath + "/extensions/pi-co-authored-by";
+    src = sources.shelken-pi-extensions.outPath + "/extensions/pi-co-authored-by";
     # A root entrypoint makes Pi's compact banner show pi-co-authored-by, not src.
     postPatch = ''
       ${pkgs.jq}/bin/jq '.pi.extensions = ["./index.ts"]' package.json > package.json.new

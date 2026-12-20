@@ -1,11 +1,11 @@
-{ src }: # local-args
-{ pkgs, lib, ai, ... }:
-{
+{ pkgs, lib, ai, ... }: let
+  sources = import <npins> {input = ./sources.json;};
+in {
   # config.json and state.json live in Pi's agent dir (a sibling of this
   # extension), so `/model-fallback:*` keeps writing there.
   home.file.".pi/agent/extensions/pi-model-fallback".source = pkgs.buildNpmPackage {
     name = "pi-model-fallback";
-    inherit src;
+    src = sources.pi-model-fallback;
     # Pi injects @earendil-works/* and typebox at runtime; only proper-lockfile
     # is a real dependency, so the trimmed lockfile installs nothing else.
     postPatch = ''

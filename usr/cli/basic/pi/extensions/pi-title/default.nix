@@ -1,8 +1,9 @@
-{ src }: # local-args
-{ pkgs, lib, ai, ... }: {
+{ pkgs, lib, ai, ... }: let
+  sources = import <npins> {input = ./sources.json;};
+in {
   home.file.".pi/agent/extensions/pi-title".source = pkgs.buildNpmPackage {
     name = "pi-title";
-    inherit src;
+    src = sources.pi-title + "/extensions/title";
     postPatch = ''
       ${lib.getExe pkgs.jq} 'del(.peerDependencies, .devDependencies, .scripts)' package.json > package.json.tmp
       mv package.json.tmp package.json
