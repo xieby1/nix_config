@@ -1,8 +1,8 @@
-{ src }: # local-args
-{ config, ... }:
-{
+{ config, ... }: let
+  sources = import <npins> {input = ./sources.json;};
+in {
   imports = [
-    (src + /nix/home-manager/xingyao.nix)
+    (sources.xingyao + /nix/home-manager/xingyao.nix)
   ];
 
   services.xingyao = {

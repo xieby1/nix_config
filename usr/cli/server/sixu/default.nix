@@ -1,7 +1,8 @@
-{ src }: # local-args
-{ config, ... }: {
+{ config, ... }: let
+  sources = import <npins> {input = ./sources.json;};
+in {
   imports = [
-    (src + /nix/home-manager/sixu.nix)
+    (sources.sixu + /nix/home-manager/sixu.nix)
   ];
   services.sixu = {
     enable = true;

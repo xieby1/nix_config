@@ -1,0 +1,17 @@
+{
+  "pins": {
+    "circle": {
+      "type": "Git",
+      "repository": {
+        "type": "Git",
+        "url": "ssh://root@xieby1.cn/~/Repos/Circle.git"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "87df3b6a9e2fff0b44e15ff2c5612c2b28f83952",
+      "url": null,
+      "hash": "sha256-RdaB3wlP4LTTISIaJBHKVXQeLTNF5IWpavP+uT7k8S0="
+    }
+  },
+  "version": 8
+}

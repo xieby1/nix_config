@@ -1,13 +1,10 @@
-{ lib, ... }:
-let
-  sources = import <npins> {input = ./sources.json;};
-in {
+{ lib, ... }: {
   imports = [
     ./authelia
     ./caddy
-    (lib.modules.importApply ./circle { src = sources.circle; })
-    (lib.modules.importApply ./sixu { src = sources.sixu; })
-    (lib.modules.importApply ./xingyao { src = sources.xingyao; })
+    ./circle
+    ./sixu
+    ./xingyao
   ];
 
   options.my.server.caddyAuthelia.enable = lib.mkEnableOption "Caddy + Authelia prototype user services";

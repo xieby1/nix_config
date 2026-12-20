@@ -1,13 +1,12 @@
 # Evaluate real deployment modules with a disposable HOME/registry, never activate.
 { pkgs ? import <nixpkgs> { config = {}; overlays = []; } }:
 let
-  src = (import <npins> {input=../../xingyao/sources.json;}).xingyao;
   hm = import <home-manager/modules> {
     inherit pkgs;
     configuration = { lib, ... }: {
       imports = [
         ../../authelia
-        (lib.modules.importApply ../../xingyao {inherit src;})
+        ../../xingyao
       ];
       options.my.server.caddyAuthelia.enable = lib.mkEnableOption "test proxy";
       config = {

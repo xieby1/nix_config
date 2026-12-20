@@ -1,8 +1,8 @@
-{ src }: # local-args
-{ config, ... }:
-{
+{ config, ... }: let
+  sources = import <npins> {input = ./sources.json;};
+in {
   imports = [
-    (src + /nix/home-manager/circle.nix)
+    (sources.circle + /nix/home-manager/circle.nix)
   ];
 
   services.circle = {
