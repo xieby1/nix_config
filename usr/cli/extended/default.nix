@@ -14,6 +14,7 @@ in
     ./fzf.nix
     ./tldr.nix
     ./pandoc
+    ./npins
   ] ++ [{ # functions & attrs
     home.packages = [pkgs.nix-index];
     home.file.nix_index_database = {
@@ -91,7 +92,6 @@ in
     #        nixos/doc/manual/default.nix
     sysconfig.system.build.manual.nixos-configuration-reference-manpage
     nurl
-    npins
     # runXonY
     qemu
   ];

@@ -7,12 +7,13 @@ description: Write home-manager modules with options, config, and tests. Use whe
 
 ## File Structure
 
-A home-manager module lives in a directory with:
+A single-file module can be `module-name.nix`. When it needs a pin manifest, tests, or another file, use a directory:
 
 ```
 module-name/
 ├── default.nix   # Module definition (options + config)
-├── test.nix      # Tests using pkgs.lib.runTests
+├── sources.json  # Optional pins owned by this module
+├── test.nix      # Optional tests using pkgs.lib.runTests
 ```
 
 ## local-args and global-args (Repository Convention)
@@ -20,29 +21,29 @@ module-name/
 Separate explicit parent-to-child dependencies from the shared module-evaluation environment.
 This uses Nixpkgs' existing `lib.modules.importApply` pattern for lexical dependency injection; `local-args` and `global-args` are repository terminology, not Nix keywords.
 
-- **local-args**: the first argument, supplied explicitly by the importing parent. Use it for child-specific dependencies and composition choices such as `src`, `nixdSrc`, and `enableExtendedCLI`.
-- **global-args**: the argument supplied by the module evaluator to the returned module function. It includes normal module arguments such as `lib`, `pkgs`, and `config`, plus custom arguments from `specialArgs` or `_module.args`, such as `npinsFun`. Request `_module.args` entries by name in the parameter pattern; `...` alone does not collect them.
+- **local-args**: the first argument, supplied explicitly by the importing parent. Use it for composition choices and parent-provided package sets such as `enableExtendedCLI` and `pipkgs`.
+- **global-args**: the argument supplied by the module evaluator to the returned module function. It includes normal module arguments such as `lib`, `pkgs`, and `config`, plus custom arguments from `specialArgs` or `_module.args`, such as `iconCatalogs`. Request `_module.args` entries by name in the parameter pattern; `...` alone does not collect them.
 
 ```nix
-# child.nix
-{ src }: # local-args
-{ lib, pkgs, config, ... }: # global-args
-{
-  home.file.".config/example".source = src.outPath;
+# example/default.nix — the parent lists ./example in imports.
+{ ... }: let
+  sources = import <npins> {input = ./sources.json;};
+in {
+  home.file.".config/example".source = sources.example.outPath;
 }
 ```
 
-The parent applies the local arguments with `lib.modules.importApply ./child.nix { src = sources.example; }` in its `imports` list.
-The returned function remains an ordinary module, so the evaluator still injects its normal arguments.
-Plain modules without local dependencies do not need an extra function header.
+Only add a local argument header when the parent supplies a dependency.
+For example, `lib.modules.importApply ./extensions { inherit enableExtendedCLI pipkgs; }` supplies `{ enableExtendedCLI, pipkgs }:` before the ordinary module arguments.
 
 ### Rules
 
-- Pass a coherent dependency collection to a dispatcher that assembles its consumers; it may receive the application's source or package set without enumerating a subset. Pass specific sources or packages to leaf modules. Prefer an explicit subset when a module needs a stable public interface or a deliberately restricted dependency surface.
+- Keep related pins together beside the module that owns them. For genuinely shared pins, use one manifest at the nearest common owner. Other consumers may read that same file. Do not forward `src` or an entire pin set through dispatchers.
 - Forward local arguments explicitly at each required import edge; there is no automatic parent-to-child inheritance.
 - Set policy defaults once at the entry point. Children require the arguments forwarded to them rather than silently supplying another default.
-- Keep application pins in a colocated `sources.json`, load them at their owning module, and keep only generic facilities such as `npinsFun` shared. Provide shared arguments from a module imported by every relevant device profile.
-- Use `npins --lock-file path/to/sources.json` for colocated pins. Directory-mode `init`/`upgrade` can overwrite the application's `default.nix`.
+- For a new manifest only, run `npins --lock-file ./sources.json init --bare` from the module directory before `add`. This skips the default Nixpkgs pin and leaves `default.nix` alone.
+- For one pin, use `npins --lock-file path/to/sources.json update <pin>`. Avoid directory-mode `init`/`upgrade`, which can overwrite `default.nix`.
+- For an entire subtree, use `npinsr -d path/to/node show`, `verify`, or `update --dry-run`. Only run `update` without `--dry-run` when the whole subtree is in scope. The standalone wrapper includes the node itself and its descendants; `-d` defaults to `.`.
 - Select optional import subtrees with a flag independent of the current configuration, such as the explicitly supplied `enableExtendedCLI`. Do not derive the import list from the current evaluation's `config` or `_module.args`. Local arguments can still hold lazy values; their name describes who supplies them, not when every value is evaluated.
 - Keep mergeable, user-overridable settings as module options. Local arguments are dependencies or deliberate composition choices, not a replacement for all options.
 - “Global” means within one module evaluation, not across separate evaluations or submodule scopes.
