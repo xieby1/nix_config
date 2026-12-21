@@ -1,5 +1,5 @@
 { config, ... }: {
-  imports = [ ./co-author ];
+  imports = [ ./co-author ./center-head ];
   cachix_packages = [ config.programs.lazygit.package ];
   programs.lazygit = {
     enable = true;
