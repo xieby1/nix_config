@@ -2,6 +2,7 @@
   sources = import <npins> {input = ./sources.json;};
   limitMultiplier = 4;
   chunkMultiplier = 2;
+  timeoutMultiplier = 4;
   # Load the pinned defaults without reading the user's overrides.
   defaults = lib.importJSON (pkgs.runCommand "pi-hermes-memory-defaults.json" {} ''
     ${lib.getExe pkgs.nodejs} --input-type=module > "$out" <<'JS'
@@ -18,6 +19,7 @@ in {
     # Bounded rounds; the single-shot run kept hitting the 180s default on the
     # oversized stores. Without this, consolidation is one whole-store call.
     expr.consolidationChunking = true;
+    expr.consolidationTimeoutMs = defaults.consolidationTimeoutMs * timeoutMultiplier; # Shared across all rounds.
     expr.consolidationChunkChars = defaults.consolidationChunkChars * chunkMultiplier;
     expr.memoryCharLimit = defaults.memoryCharLimit * limitMultiplier;
     expr.userCharLimit = defaults.userCharLimit * limitMultiplier;
