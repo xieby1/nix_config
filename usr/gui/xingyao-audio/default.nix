@@ -44,6 +44,9 @@ in lib.mkIf (lib.trim (builtins.readFile /etc/hostname) == "techrevo") {
       ExecCondition = "${checkHardware}";
       ExecStart = "${initialize}";
       RemainAfterExit = true;
+      # The seat's /dev/snd access can arrive after the probe window, leaving capture muted.
+      Restart = "on-failure";
+      RestartSec = "2s";
     };
     Install.WantedBy = [ "wireplumber.service" ];
   };
