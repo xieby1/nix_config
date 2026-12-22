@@ -11,7 +11,7 @@
     ./pi-context-view
     ./pi-model-fallback
     ./pi-model-project
-    ./pi-skill-usage
+    ./pi-usage
     ./heuristic-notify
     ./pi-web-access
     ./pi-title
