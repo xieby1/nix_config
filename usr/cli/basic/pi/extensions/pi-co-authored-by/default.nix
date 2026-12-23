@@ -9,6 +9,9 @@ in {
       ${pkgs.jq}/bin/jq '.pi.extensions = ["./index.ts"]' package.json > package.json.new
       mv package.json.new package.json
       echo 'export { default } from "./src/index.ts";' > index.ts
+      substituteInPlace src/index.ts --replace-fail \
+        'const modelName = model ? (model.name || `''${model.provider}/''${model.id}`) : "unknown";' \
+        'const modelName = (model ? (model.name || `''${model.provider}/''${model.id}`) : "unknown") + (ctx.thinkingLevel ? ` (''${ctx.thinkingLevel})` : "");'
     '';
   };
 }
