@@ -6,6 +6,11 @@
         height = 0; # full
       };
     };
+    lazygit.config.gui = {
+      nerdFontsVersion = "";
+      # Ghostty draws the cells of Neovim's terminal, even though lazygit queries libvterm.
+      commitGraphStyle = "detailed";
+    };
     lazygit.config.os = {
       # From the file list, quit LazyGit and open the file in the current window instead of a new tab.
       edit = ''nvim --server "$NVIM" --remote-send "q" && nvim --server "$NVIM" --remote {{filename}}'';
