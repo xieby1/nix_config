@@ -1,25 +1,13 @@
 { pkgs, ... }:
 let
+  files = import ./files.nix;
+  commits = import ./commits.nix;
+
   # Loaded after ~/.config/lazygit/config.yml only when lazygit runs inside Neovim (via LG_CONFIG_FILE),
   # so native lazygit keeps its stock <enter>. Kept out of Snacks' lazygit.config because Snacks' minimal
   # YAML writer cannot serialize a list of tables (customCommands).
   nvimLazygitConfig = (pkgs.formats.yaml { }).generate "lazygit-nvim.yml" {
-    customCommands = [
-      {
-        key = "<enter>";
-        context = "files";
-        command = ''{{ if .SelectedFile }}P="$(git rev-parse --show-toplevel)/"{{ quote .SelectedFile.Name }}; B=$(printf %s "$P" | base64 | tr -d '\n'); nvim --server "$NVIM" --remote-expr "luaeval('_G.SnacksLazygitNvim.open_file(vim.base64.decode(_A[1]))', ['$B'])"{{ end }}'';
-        output = "none";
-        description = "Open file in Neovim at first diff hunk";
-      }
-      {
-        key = "<enter>";
-        context = "commits";
-        command = ''{{ if .SelectedCommit }}nvim --server "$NVIM" --remote-expr "luaeval('_G.SnacksLazygitNvim.open_commit(_A[1])', ['{{ .SelectedCommit.Hash }}'])"{{ end }}'';
-        output = "none";
-        description = "Open commit diff in Neovim (gitsigns)";
-      }
-    ];
+    customCommands = [ files.customCommand commits.customCommand ];
     # Native Enter (drill into commit files / focus diff) stays available on I and <enter> outside files/commits.
     keybinding.universal.goInto = [ "<enter>" "I" ];
   };
@@ -106,73 +94,8 @@ in
       return term
     end
 
-    function M.open_file(path)
-      if term_win and term_win:win_valid() then term_win:hide() end
-      local win = target_main_win()
-      if not win then return end
-      vim.api.nvim_set_current_win(win)
-      vim.cmd.edit(vim.fn.fnameescape(path))
-
-      local buf = vim.api.nvim_get_current_buf()
-      local tries = 0
-      local function jump_first_hunk()
-        tries = tries + 1
-        if not vim.api.nvim_buf_is_valid(buf) then return end
-        local hunks = require('gitsigns').get_hunks(buf)
-        if hunks and #hunks > 0 then
-          if vim.api.nvim_win_get_buf(win) == buf then
-            local line = 1
-            for _, h in ipairs(hunks) do
-              local s = h.added and h.added.start
-              if s and s > 0 then line = s; break end
-            end
-            pcall(vim.api.nvim_win_set_cursor, win, { line, 0 })
-          end
-        elseif tries < 40 then
-          vim.defer_fn(jump_first_hunk, 50)
-        end
-      end
-      vim.defer_fn(jump_first_hunk, 50)
-    end
-
-    function M.open_commit(hash)
-      if term_win and term_win:win_valid() then term_win:hide() end
-
-      -- Close stale panels in this tab before wiping their buffers (names include tab id).
-      local cur_tab = vim.api.nvim_get_current_tabpage()
-      for _, w in ipairs(vim.api.nvim_tabpage_list_wins(cur_tab)) do
-        local b = vim.api.nvim_win_get_buf(w)
-        if vim.api.nvim_buf_get_name(b):find('^gitsigns%-diff://') then
-          if #vim.api.nvim_tabpage_list_wins(cur_tab) > 1 then
-            pcall(vim.api.nvim_win_close, w, true)
-          end
-          pcall(vim.api.nvim_buf_delete, b, { force = true })
-        end
-      end
-
-      local win = target_main_win()
-      if not win then return end
-      vim.api.nvim_set_current_win(win)
-
-      -- gitsigns.diff calls tabnew() after its async git read unless the current window is an
-      -- empty startup buffer. Suppress just that call so the diff reuses this window and tab.
-      local orig_buf = vim.api.nvim_win_get_buf(win)
-      local orig_bufhidden = vim.bo[orig_buf].bufhidden
-      local cleaned = false
-      local function cleanup()
-        if cleaned then return end
-        cleaned = true
-        vim.cmd.tabnew = nil
-        if vim.api.nvim_buf_is_valid(orig_buf) then
-          pcall(function() vim.bo[orig_buf].bufhidden = orig_bufhidden end)
-        end
-      end
-      vim.cmd.tabnew = function() vim.cmd.tabnew = nil end
-
-      require('gitsigns').diff(hash, nil, { commit = true, unified = true }, cleanup)
-      vim.defer_fn(cleanup, 5000)
-    end
-
+    ${files.lua}
+    ${commits.lua}
     vim.keymap.set('n', '<leader>l', function() Snacks.lazygit() end)
     vim.keymap.set('n', '<leader>L', function() Snacks.lazygit.log_file() end)
   '';
