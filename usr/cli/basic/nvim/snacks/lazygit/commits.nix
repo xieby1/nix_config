@@ -1,12 +1,35 @@
 {
-  customCommand = {
+  customCommands = [{
     key = "<enter>";
     context = "commits";
     command = ''{{ if .SelectedCommit }}nvim --server "$NVIM" --remote-expr "luaeval('_G.SnacksLazygitNvim.open_commit(_A[1])', ['{{ .SelectedCommit.Hash }}'])"{{ end }}'';
     output = "none";
     description = "Open commit diff in Neovim (gitsigns)";
-  };
+  }{
+    key = "<shift+enter>";
+    context = "commits";
+    command = ''{{ if .SelectedCommit }}nvim --server "$NVIM" --remote-expr "luaeval('_G.SnacksLazygitNvim.diff_current_file(_A[1])', ['{{ .SelectedCommit.Hash }}'])"{{ end }}'';
+    output = "none";
+    description = "Diff current Neovim file against commit (gitsigns)";
+  }];
   lua = /*lua*/ ''
+    function M.diff_current_file(hash)
+      if term_win and term_win:win_valid() then term_win:hide() end
+      local win = target_main_win()
+      if not win then return end
+      vim.api.nvim_set_current_win(win)
+      if not vim.b.gitsigns_status_dict then
+        Snacks.notify.warn("Current buffer is not attached to gitsigns")
+        return
+      end
+
+      local unified = require("gitsigns.unified")
+      if unified.get_view() then
+        unified.close(vim.api.nvim_get_current_win())
+      end
+      require("gitsigns").diffthis(hash, { unified = true })
+    end
+
     function M.open_commit(hash)
       if term_win and term_win:win_valid() then term_win:hide() end
 

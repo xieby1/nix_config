@@ -7,7 +7,7 @@ let
   # so native lazygit keeps its stock <enter>. Kept out of Snacks' lazygit.config because Snacks' minimal
   # YAML writer cannot serialize a list of tables (customCommands).
   nvimLazygitConfig = (pkgs.formats.yaml { }).generate "lazygit-nvim.yml" {
-    customCommands = [ files.customCommand commits.customCommand ];
+    customCommands = files.customCommands ++ commits.customCommands;
     # Native Enter (drill into commit files / focus diff) stays available on I and <enter> outside files/commits.
     keybinding.universal.goInto = [ "<enter>" "I" ];
   };
