@@ -1,10 +1,15 @@
 { pkgs, lib, ... }:
 let
-  extension = import ./package.nix { inherit pkgs; };
-  model = import ./synthesis/kokoro/model.nix { inherit pkgs; };
-in lib.mkIf (builtins.elem pkgs.stdenv.hostPlatform.system [ "x86_64-linux" "aarch64-linux" ]) {
-  home.file.".pi/agent/extensions/pi-read-aloud".source = extension + "/lib/node_modules/pi-read-aloud";
-  home.file.".local/state/pi-web/plugins/pi-read-aloud".source = extension + "/lib/node_modules/pi-read-aloud";
-  home.file.".pi/models/tts/${model.modelId}".source = model;
-  home.packages = [ pkgs.mpv-unwrapped ];
+  sources = import <npins> { input = ./sources.json; };
+  isSupported = builtins.elem pkgs.stdenv.hostPlatform.system [ "x86_64-linux" "aarch64-linux" ];
+in {
+  imports = [ (sources.pi-read-aloud + "/module.nix") ];
+
+  # Opt in to Alt+C for the locally patched pi-language-tutor review events.
+  yq-merge = lib.mkIf isSupported {
+    ".pi/agent/pi-read-aloud.json" = {
+      generator = builtins.toJSON;
+      expr.tutorShortcut = true;
+    };
+  };
 }

@@ -19,11 +19,17 @@ in lib.debug.throwTestFailures { failures = lib.runTests {
     expr = builtins.attrNames cfg.home.file;
     expected = [ ".local/state/pi-web/plugins/pi-read-aloud" ".pi/agent/extensions/pi-read-aloud" ".pi/models/tts/kokoro-multi-lang-v1_1" ];
   };
-  test-auditioned-model-preserved = {
-    expr = toString (cfg.home.file.".pi/models/tts/kokoro-multi-lang-v1_1".source or "missing");
-    expected = toString (import ./synthesis/kokoro/model.nix { inherit pkgs; });
+  test-extension-entrypoint-built = {
+    expr = builtins.pathExists "${cfg.home.file.".pi/agent/extensions/pi-read-aloud".source}/index.ts";
+    expected = true;
+  };
+  test-tutor-shortcut-enabled-locally = {
+    expr = cfg.yq-merge.".pi/agent/pi-read-aloud.json".expr;
+    expected = { tutorShortcut = true; };
   };
   test-mpv-installed = { expr = cfg.home.packages; expected = [ pkgs.mpv-unwrapped ]; };
-  test-no-global-settings-overrides = { expr = cfg.yq-merge; expected = {}; };
-  test-unsupported-platform-stays-disabled = { expr = unsupported.home.file; expected = {}; };
+  test-unsupported-platform-stays-disabled = {
+    expr = { home.file = unsupported.home.file; home.packages = unsupported.home.packages; yq-merge = unsupported.yq-merge; };
+    expected = { home.file = {}; home.packages = []; yq-merge = {}; };
+  };
 }; }

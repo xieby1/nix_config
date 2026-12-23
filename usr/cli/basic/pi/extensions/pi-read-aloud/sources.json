@@ -1,0 +1,18 @@
+{
+  "pins": {
+    "pi-read-aloud": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "xieby1",
+        "repo": "pi-read-aloud"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "1640f7fd2d7cb307f229ecb31b749f8a18b201b0",
+      "url": "https://github.com/xieby1/pi-read-aloud/archive/1640f7fd2d7cb307f229ecb31b749f8a18b201b0.tar.gz",
+      "hash": "sha256-sGoQ6MFQMMkqWpGqKwzTIv5BGXy9Wrly4+eBggwkTjc="
+    }
+  },
+  "version": 8
+}
