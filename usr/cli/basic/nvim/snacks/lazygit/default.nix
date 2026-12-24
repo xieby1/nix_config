@@ -15,6 +15,8 @@ in
       default = "";
       type = lib.types.lines;
     };
+    # Why add a lazygit.settings instead of use snacks lazygit config?
+    # Because: snacks.nvim-lazygit.txt specifies: snacks does NOT have a full yaml parser, so native yaml is safer.
     my.nvim.snacks.lazygit.settings = lib.mkOption {
       default = {};
       type = (pkgs.formats.yaml {}).type;
@@ -50,12 +52,13 @@ in
         height = 0; # full
       };
     };
-    lazygit.config.gui = {
-      nerdFontsVersion = "";
+  };
+  config.my.nvim.snacks.lazygit.settings = {
+    gui = {
       # Ghostty draws the cells of Neovim's terminal, even though lazygit queries libvterm.
       commitGraphStyle = "detailed";
     };
-    lazygit.config.os = {
+    os = {
       # From the file list, quit LazyGit and open the file in the current window instead of a new tab.
       edit = ''nvim --server "$NVIM" --remote-send "q" && nvim --server "$NVIM" --remote {{filename}}'';
       # From a diff, use the same window and jump to the selected line.
