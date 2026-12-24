@@ -1,31 +1,10 @@
-{ pkgs, ... }: let
-  # TODO: update to support untracked files
-  git-wip = builtins.derivation {
-    name = "git-wip";
-    system = builtins.currentSystem;
-    src = pkgs.fetchurl {
-      url = "https://raw.githubusercontent.com/bartman/git-wip/1c095e93539261370ae811ebf47b8d3fe9166869/git-wip";
-      sha256 = "00gq5bwwhjy68ig26a62307pww2i81y3zcx9yqr8fa36fsqaw37h";
-    };
-    builder = pkgs.writeShellScript "git-wip-builder" ''
-      source ${pkgs.stdenv}/setup
-      mkdir -p $out/bin
-      dst=$out/bin/git-wip
-      cp $src $dst
-      chmod +w $dst
-      sed -i 's/#!\/bin\/bash/#!\/usr\/bin\/env bash/g' $dst
-      chmod -w $dst
-      chmod a+x $dst
-    '';
-  };
-in {
+{ pkgs, ... }: {
   imports = [
     ./gh.nix
     ./lazygit
   ];
   home.packages = with pkgs; [
     mr
-    git-wip
     git-quick-stats
   ];
   programs.git = {

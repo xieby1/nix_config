@@ -1,0 +1,18 @@
+{
+  "pins": {
+    "git-wip": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "bartman",
+        "repo": "git-wip"
+      },
+      "branch": "master",
+      "submodules": false,
+      "revision": "b1b95011c0fe5b40a4d2479d5582325408620bf9",
+      "url": "https://github.com/bartman/git-wip/archive/b1b95011c0fe5b40a4d2479d5582325408620bf9.tar.gz",
+      "hash": "sha256-6Cdid35YzzCXbkfQRpRLZAd/79saQFqDO1/YQnG/Tcc="
+    }
+  },
+  "version": 8
+}

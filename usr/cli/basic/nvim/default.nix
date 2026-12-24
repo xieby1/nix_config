@@ -8,9 +8,9 @@
     ./nvim-treesitter
     ./outline-nvim
     ./gitsigns
+    ./git-wip.nix
     ./hbac-nvim
     ./leap-nvim.nix
-    ./git-wip.nix
     ./rich-paste.nix
     ./color-scheme.nix
     ./mini

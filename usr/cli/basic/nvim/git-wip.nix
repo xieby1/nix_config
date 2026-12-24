@@ -1,20 +1,27 @@
 #MC # git-wip: auto wip branch
-{ config, pkgs, stdenv, lib, ... }:
+{ pkgs, ... }:
 let
-  git-wip = pkgs.vimUtils.buildVimPlugin {
+  src = (import <npins> { input = ./sources.json; }).git-wip;
+  git-wip = pkgs.callPackage (src + "/nix/package.nix") {
+    inherit pkgs;
+    version = "0.4-b1b9501";
+  };
+  git-wip-plugin = pkgs.vimUtils.buildVimPlugin {
     name = "git-wip";
-    src = pkgs.fetchFromGitHub {
-      owner = "bartman";
-      repo = "git-wip";
-      rev = "1c095e93539261370ae811ebf47b8d3fe9166869";
-      hash = "sha256-rjvg6sTOuUM3ltD3DuJqgBEDImLrsfdnK52qxCbu8vo=";
-    };
-    preInstall = "cd vim";
+    inherit src;
   };
 in {
-  programs.neovim = {
-    plugins = [
-      git-wip
-    ];
-  };
+  cachix_packages = [ git-wip ];
+
+  home.packages = [ git-wip ];
+
+  programs.neovim.plugins = [{
+    plugin = git-wip-plugin;
+    type = "lua";
+    config = /*lua*/''
+      require("git-wip").setup({
+        untracked = true,
+      })
+    '';
+  }];
 }
