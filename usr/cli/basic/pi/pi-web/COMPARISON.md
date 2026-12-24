@@ -1,4 +1,4 @@
-TLDR: In terms of Subpath / prefix deploy, jmfederico/pi-web is better, so I chose it.
+TLDR: Keep `jmfederico/pi-web` (current). Not switching to `agegr/pi-web`: upstream explicitly refuses subpath deployments, has no separate session daemon, bundles an exact-pinned pi SDK instead of our Nix pi, and is incompatible with our `pi-read-aloud` web plugin. Re-verified 2026-12-23 against agegr `main` `c1c21b8` / `v0.24.1`.
 
 # Pi Web UI Comparison
 
@@ -12,7 +12,7 @@ Web/browser UIs for the pi coding agent. Evaluated for *my* setup:
   store to `~/Gist/Data/pi/sessions`. One reproducible agent runtime, please.
 - Use from phone/tablet, sessions must not die when the browser goes away.
 
-Versions/stars as of 2026-09-23. pi-coding-agent latest = `0.87.1`; **our installed pi = `0.86.1`** (pkgsu).
+jmfederico and agegr entries re-verified 2026-12-23: **our installed pi = `1.10.0`** (Nix `pkgsu.pi-coding-agent` with `config.my.pi.overrides`), jmfederico pinned `v1.202612.4` (latest `1.202612.6`), agegr `v0.24.1` / npm `0.24.1` (`main` `c1c21b8`). xing-shuyin figures and Stability stats are the older 2026-09-23 snapshot (npm pi-coding-agent was `0.87.1` then; latest npm is now `1.11.0`).
 
 ## At a glance
 
@@ -21,30 +21,35 @@ Versions/stars as of 2026-09-23. pi-coding-agent latest = `0.87.1`; **our instal
 | Stars / npm | 803★ / 8.8k mo | 230★ / 27.2k mo | 6707★ / 21.7k mo |
 | Runtime | **separate session daemon** + web/API | pi SDK **in-process** | pi SDK **in-process** |
 | In-flight turn survives web restart | **yes** | no | no |
-| Idle eviction | no | no | **yes, 10 min default** (`PI_WEB_IDLE_TIMEOUT_MS`) |
-| pi SDK binding | **peer `>=0.87.0`** (uses your pi) | bundled `>=0.85.1 <0.87.0` | bundled pinned `0.87.0` |
-| Works on our pi `0.86.1` | **no — bump pi to ≥0.87.0 first** | **yes — bundled resolves to `0.86.1`, same as ours** | yes (bundles `0.87.0`, ignores ours) |
+| Idle eviction | no | no | **yes, 10 min idle default** (`PI_WEB_IDLE_TIMEOUT_MS`, `0` disables); running/subagent/liveness-registered sessions exempt, idle wrapper restarts from JSONL on next use |
+| pi SDK binding | **peer** (`*` on `1.202612.6`; uses your pi, no bundled copy) | bundled `>=0.85.1 <0.87.0` | bundled exact `1.11.0` (8 `@earendil-works/*` deps; pin enforced by `lib/pi-packages.test.mjs`) |
+| Uses our Nix pi `1.10.0` (`config.my.pi.overrides`) | **yes** — runs installed pi | no (second bundled SDK) | no (bundled `1.11.0`, ignores ours) |
 | Multi-machine fleet | **yes** | no | no |
 | Built-in auth | none (proxy only) | token (`PI_WEB_TOKEN`) | password + throttle |
-| Subpath / prefix deploy | **fully portable** — relative URLs, one build works at `/` or any prefix, no config | **not prefix-safe** — root-absolute `/assets`,`/favicon.svg`,`/ws`,`/api/file`; needs extra root-path proxy routes | no documented basePath |
-| Mobile / PWA | PWA, mobile nav still open | **best**: PWA + SW OS notif + offline | PWA, iOS 16.2 blank page, poll battery |
-| Nix packaging | `ogglord/pi-web-nix` (pkg + NixOS module) | `Sion10032/pi-web-ui-nix` (**home-manager module**) | **none** |
+| Subpath / prefix deploy | **fully portable** — relative URLs, one build works at `/` or any prefix, no config | **not prefix-safe** — root-absolute `/assets`,`/favicon.svg`,`/ws`,`/api/file`; needs extra root-path proxy routes | **explicitly unsupported upstream** (#576, #1257 `NOT_PLANNED`): no `basePath` in `next.config.ts`, hard-coded root `/api/*` fetches + `proxy.ts`, PWA `start_url`/`scope: "/"`; maintainer warns nginx strip/rewrite breaks login redirects and SW scope |
+| Mobile / PWA | PWA, mobile nav still open | **best**: PWA + SW OS notif + offline | PWA, web push; iOS 16.2 blank page (#753) fixed (`gfm-autolink-email-loader` + transpilePackages) |
+| Nix packaging | ours in `./default.nix` (also `ogglord/pi-web-nix`) | `Sion10032/pi-web-ui-nix` (**home-manager module**) | none upstream; npm tarball has prebuilt `.next` (no lockfile, needs `node-pty` build) |
 
 ## pi SDK binding — the important axis
 
 `@earendil-works/pi-coding-agent` is one package with both the `pi` CLI and the SDK.
 
-- **jmfederico**: `peerDependencies >=0.87.0`, no bundled copy → runs **your installed
-  pi**. `ogglord/pi-web-nix` exposes a `piPackage` option for a Nix-provided pi. Clean fit
-  with `pkgs.pkgsu.pi-coding-agent`.
-- **xing-shuyin**: bundles `>=0.85.1 <0.87.0`, which resolves to **`0.86.1` — exactly our
-  installed pi**. It does *not* drift from us today; it only lags the upstream npm release
-  (`0.87.1`). It will drift the moment pkgsu bumps us to `0.87.x`, until the author widens
-  the range. `PI_WEB_SDK=global` / `/api/health` → `piSdkCopies` are the escape hatches.
-- **Reality for us**: jmfederico's peer floor (`>=0.87.0`) is **above our pin** (`0.86.1`)
-  → it cannot run until pi is bumped. xing-shuyin's bundle matches us today.
-- **agegr**: bundles pinned `0.87.0` (`pi-ai`/`pi-tui`/`pi-agent-core`/`pi-coding-agent`)
-  → effectively aligned with the CLI, but still a second, npm-managed copy.
+- **jmfederico**: peerDependencies on `@earendil-works/pi-ai`, `pi-agent-core` and
+  `pi-coding-agent` (now `*` on latest `1.202612.6`; was `>=0.87.0`), no bundled copy → runs
+  **your installed pi** with our Nix patches (`config.my.pi.overrides`). Clean fit with
+  `pkgs.pkgsu.pi-coding-agent`; peer `*` means we own SDK version-compat checks on upgrades.
+- **xing-shuyin** (2026-09 snapshot): bundled `>=0.85.1 <0.87.0` resolved to `0.86.1` (our pi
+  back then), lagging npm `0.87.1` and drifting once pkgsu moved past `0.86.x` (our pi is now
+  `1.10.0`). `PI_WEB_SDK=global` / `/api/health` → `piSdkCopies` are the escape hatches.
+- **Reality for us**: the old `0.86.1` vs `>=0.87.0` blocker is gone — jmfederico is deployed
+  and runs on our Nix pi `1.10.0`. xing-shuyin's bundled range is the one now behind pi `1.x`.
+- **agegr**: `dependencies` (not peer) exact-pins all 8 `@earendil-works/*` packages to
+  `1.11.0` (`pi-coding-agent`, `pi-ai`, `pi-agent-core`, `pi-tui`, `pi-mcp`, `pi-codemode`,
+  `pi-schema`, `pi-telemetry`). `lib/pi-packages.test.mjs` asserts every `@earendil-works/*`
+  package is a direct dep at its exact locked version with no nested copies, so overriding to
+  our Nix pi is against upstream's tested design. `PI_CODING_AGENT_DIR` only redirects the
+  config/session/auth dir; there is no external `pi` binary or SDK path option. Runs npm's
+  unpatched `1.11.0` SDK instead of our Nix `1.10.0` build.
 
 Config reuse is **not** blocked by bundling — all three read `~/.pi/agent` (or
 `PI_CODING_AGENT_DIR`) and share sessions. Only the *code* version differs.
@@ -54,9 +59,8 @@ Config reuse is **not** blocked by bundling — all three read `~/.pi/agent` (or
 - Pros:
   - **Session daemon decoupled from web/API** → phone disconnects and web restarts do
     not interrupt work. The one thing that matters for an always-on VPS.
-  - Runs **your pi** (peer dep); `ogglord/pi-web-nix` already splits it into
-    `pi-web-sessiond` + `pi-web` services — maps onto root systemd user services.
-  - **Blocker today**: requires pi `>=0.87.0`; our pin is `0.86.1`. Bump pi first.
+  - Runs **your pi** (peer dep, no second SDK) with our Nix overrides/patches.
+  - Deployed in `./default.nix` as `pi-web-sessiond.service` + `pi-web-web.service` on Nix pi `1.10.0`.
   - **Fleet**: one gateway can proxy projects/sessions/terminals/git from other machines.
   - **Fully prefix-portable (verified in the built client).** `index.html` uses `./assets/*`,
     and the client resolves every API/WS/PWA URL through `resolveAppUrl`/`resolveAppWebSocketUrl`
@@ -68,9 +72,14 @@ Config reuse is **not** blocked by bundling — all three read `~/.pi/agent` (or
   - Authelia covers its missing built-in auth.
 - Cons:
   - **No built-in auth at all** (README/FAQ: do not expose to the internet; VPN/tunnel/
-    authenticated proxy only).
-  - **English-only**; no PDF/DOCX/audio preview (#119); no ANSI tool output (#121); no
-    chat minimap (#118); no per-message rewind/fork (#237, #221); no web push (#193).
+    authenticated proxy only). Authelia covers this on our route.
+  - **English-only**; feature gaps noted 2026-09 (not all re-checked): no PDF/DOCX/audio preview
+    (#119); no ANSI tool output (#121); no chat minimap (#118); no per-message rewind/fork
+    (#237, #221); no web push (#193).
+  - Auto-installs bundled Pi packages (`pi-session-naming` etc.) into `settings.json` → needs
+    our `pi-package-dismissals.json` + `yq` activation cleanup and `test.nix`.
+  - `pi-read-aloud` browser plugin uses jmfederico's `piWeb.plugins` host — only works here
+    (and under compatible plugin hosts), not under agegr.
   - Session views go blank after a session-daemon restart, no replay (#185).
   - Mobile nav redesign pending (#173); younger project (803★).
   - `ogglord/pi-web-nix` is brand-new/0-star → vendor it, don't trust it blindly.
@@ -86,8 +95,8 @@ Config reuse is **not** blocked by bundling — all three read `~/.pi/agent` (or
   - **Best Nix story**: `Sion10032/pi-web-ui-nix` ships a **home-manager module** + VM test.
   - Very active (daily releases).
 - Cons:
-  - **Bundled npm SDK** (`0.86.1`) — matches our pi *today*, but is a second copy we do
-    not control; drifts when pkgsu bumps pi (see above).
+  - **Bundled npm SDK** (`0.86.1` at the 2026-09 snapshot; our pi is now `1.10.0`) — a second
+    copy we do not control, which drifts from `pkgsu` pi.
   - **In-process runtime**: a server restart loses the in-flight turn (it only reports
     "last run was interrupted" afterward).
   - **Subpath hosting is a first-class weakness (root-absolute paths).** The built
@@ -108,19 +117,57 @@ Config reuse is **not** blocked by bundling — all three read `~/.pi/agent` (or
 
 ## agegr/pi-web
 
+Re-checked 2026-12-23 against `main` `c1c21b8` (2026-12-23, 12 commits past `v0.24.1`, released 2026-12-22; npm latest `0.24.1`).
+
 - Pros:
-  - Biggest project (6707★) and most polished *local* client: session branching, file
-    preview (PDF/DOCX/audio), minimap, ANSI, Mermaid, provider usage, i18n, built-in
-    password + throttle.
-  - Reads the same config/session files as pi ("shared configuration").
-- Cons:
-  - **Local-first design**, not a remote control plane.
-  - **No documented basePath** → awkward under the shared-host subpath Caddy pattern.
-  - **Idle session eviction** (10 min) + no daemon separation.
-  - **Memory never returned to the OS** — #923 (one forced GC freed 360 MB / 40% RSS at
-    14 h uptime; 48 h run degraded). Bad for a 24/7 root service.
-  - Bundles its own pinned SDK; **no Nix packaging exists**.
-  - iOS 16.2 blank page (#753); mobile battery/heat (#924).
+  - Biggest community and most polished *local* client: session branching / "Edit from here" /
+    fork, file preview (PDF/DOCX/audio/images), minimap, ANSI, Mermaid, git diff panel, worktree
+    switching, provider usage, web push, i18n (English, zh-CN, zh-TW, ko, ru, ar).
+  - Built-in password auth + global throttle (`PI_WEB_PASSWORD`), Host allow-list
+    (`PI_WEB_ALLOWED_HOSTS`), iframe allow-list (`PI_WEB_FRAME_ANCESTORS`); shared config and
+    session files under `~/.pi/agent` (`PI_CODING_AGENT_DIR`).
+  - Ships prebuilt `.next` in the npm tarball, so packaging doesn't have to run `next build`.
+- Cons (all verified in source on `c1c21b8`):
+  - **Subpath explicitly rejected upstream** (#370, #576 closed 2026-09-10; #1257 closed
+    `NOT_PLANNED` 2026-10-15). `next.config.ts` has no `basePath` (`PAGES_BASE_PATH` in `demo/`
+    is only the frozen GitHub Pages demo); client code still has root-absolute `fetch("/api…")`
+    / `EventSource` URLs (`hooks/useAgentSession.ts` etc.), `proxy.ts` matches `/api` at root,
+    and `app/manifest.webmanifest/route.ts` sets `start_url: "/"`, `scope: "/"`. Maintainer
+    warns nginx strip/rewrite makes login bounce to domain root and lets the service worker
+    take over the whole origin. Breaks `https://xieby1.cn/pi/dell/` in
+    `usr/cli/server/caddy/pi-web/caddy.nix` (`uri strip_prefix /pi/dell`); requires a dedicated
+    subdomain/hostname (DNS + TLS + Authelia rule + `PI_WEB_ALLOWED_HOSTS`), separate port, or
+    tailnet-only address.
+  - **No session daemon — in-process runtime in a single Next.js process.** `bin/pi-web.js`
+    spawns one `next` child; `lib/server-process.ts` ties the Next server lifetime to the
+    launcher via IPC (`exitWithLauncher`). `lib/rpc-manager.ts` calls
+    `createAgentSessionServices` / `createAgentSessionFromServices` in-process. Restarting
+    the service (pin bump, `home-manager switch` store-path change, OOM) interrupts live runs
+    and marks orphaned runs `interrupted`.
+  - **Idle session eviction after 10 min by default** (`PI_WEB_IDLE_TIMEOUT_MS`, `0` disables;
+    `lib/agent-session-wrapper.ts`). Timer only fires on truly idle sessions — running turns,
+    live subagents and extensions with a session-liveness registration
+    (`@agegr/pi-web/session-liveness/v1` in `docs/integrations.md`) are exempt — so it drops
+    idle wrappers' in-memory extension state and restarts them from JSONL on next use
+    (`docs/extensions.md`), rather than killing active turns. Server restart remains fatal.
+  - **Bundled exact SDK `1.11.0`, not our Nix pi**: second unpatched runtime that ignores
+    `config.my.pi.overrides`, test-enforced (`lib/pi-packages.test.mjs`), no external pi option.
+  - **`pi-read-aloud` web UI breaks**: agegr's extension web UI is ADR 0008's `pi-web/v1/claim-ui`
+    event-bus web cards (`docs/integrations.md`), not jmfederico's `piWeb.plugins` package
+    manifest (`browserRoot` / `web/browser.mjs` + `web/server.mjs` in
+    `~/.local/state/pi-web/plugins/pi-read-aloud`). Browser read-aloud would have to be ported;
+    terminal Alt+R (`pi` extension) is unaffected.
+  - **Declarative config conflicts**: Settings / Plugins / Skills / MCP UIs write `models.json`,
+    `settings.json` (incl. `packages` and skills frontmatter) and `mcp.json`, fighting our
+    `yq-merge` management and store-symlinked extensions.
+  - **Nix packaging cost**: npm tarball lacks `package-lock.json` (use the git tag's lockfile for
+    `buildNpmPackage`); `node-pty` native module needs build scripts/toolchain enabled
+    (`postinstall` `bin/prepare-terminal.js` is only a macOS chmod, fine on Linux); Node
+    `>=22.19.0` required (our `pkgs.nodejs_22` `22.23.5` is fine). Plus local patches to keep
+    `demo/`-free root paths working — better to serve it only at origin root on its own host.
+  - Old issues no longer cited as current blockers: iOS 16.2 blank page (#753) is fixed
+    (`lib/gfm-autolink-email-loader.cjs` in `next.config.ts`); #923 memory growth / #924 mobile
+    battery were from the 2026-09 snapshot and were not re-measured.
 
 ## Reuse of `~/.pi/agent`
 
@@ -142,7 +189,7 @@ pure reuse:
 | own UI state dir | `~/.config/pi-web/` | `~/.pi-web/` |
 
 Caveats:
-- **Version gate** (above) decides whether either even runs on our pin.
+- **SDK source differs** (above): jmfederico runs our Nix pi; agegr and xing-shuyin run their own bundled npm SDK.
 - **Both inject their own extension** → ours *plus* theirs, not pure reuse.
 - **xing-shuyin adds a second MCP surface** (`~/.pi-web/mcp.json`) beside our extension.
 - **Declarative conflict**: our `settings.json`/`models.json` are yq-merge-managed and our
@@ -174,34 +221,51 @@ a 24/7 box we leave alone, lower churn wins.
 
 ## Verdict
 
-**`jmfederico/pi-web`** for this box — *once pi is bumped to `>=0.87.0`*:
+**Decision (2026-12-23): stay on `jmfederico/pi-web`; do not switch to `agegr/pi-web`.**
+agegr's client UX (zh-CN UI, fork/branching, PDF/DOCX preview, git panel, web push) is attractive,
+but re-checking latest source confirmed the architectural disadvantages for *this* setup are
+still intact:
 
-1. Only one that runs **our Nix-pinned pi** (peer dep + `piPackage`), no second runtime.
-2. Only one whose architecture matches "VPS + phone/tablet" (daemon; survives web restart).
-3. Fits the existing Caddy subpath + Authelia forward_auth pattern (relative URLs).
-4. Authelia neutralises its one real weakness (no auth).
-5. Low churn / monthly releases — the more stable base (see Stability).
+1. **Subpath at `xieby1.cn/pi/dell/` keeps working with Authelia and no root-path collisions.**
+   agegr refuses subpath support upstream (reaffirmed in #1257 after #576) and warns its own
+   root-absolute API, login and service-worker paths break under prefix proxies. Switching
+   means giving up the shared subpath route for a dedicated hostname/port.
+2. **Session daemon keeps runs alive across web restarts and deploys.** jmfederico's
+   `pi-web-sessiond` owns runtimes independently of `pi-web-web`; agegr's single Next.js
+   process runs pi in-process and is explicitly tied to its launcher lifetime, so upgrades
+   and `home-manager switch` restarts interrupt live turns.
+3. **Runs our Nix-pinned, Nix-patched pi** (peer dep, currently pi `1.10.0` with
+   `config.my.pi.overrides`) instead of agegr's test-enforced exact `1.11.0` npm SDK.
+4. **Keeps `pi-read-aloud` in the browser** via jmfederico's `piWeb.plugins` host.
+5. **Authelia covers jmfederico's missing built-in auth**, and lower churn suits an
+   always-on box (Stability stats are from 2026-09).
 
-**Today it does not run**: our pin is `0.86.1`, jmfederico needs `>=0.87.0` — bump pi in
-pkgsu/npins and re-verify extensions/patches before adopting.
+Accepted trade-offs of staying on jmfederico: English-only UI, fewer client features
+(preview/fork/push gaps listed above), `pi-package-dismissals.json` + `yq` cleanup for its
+auto-installed packages, session views blanking after a sessiond restart (#185), slower
+bug closure. Also on agegr, idle eviction itself is milder than first assumed (only idle
+sessions sleep, and `PI_WEB_IDLE_TIMEOUT_MS=0` disables it) — the blockers are subpath,
+restart survival, bundled SDK and plugin incompatibility.
 
-**Switch to `xing-shuyin/pi-web-ui`** only if the client experience (mobile PWA,
-notifications, subagents/MCP/git/goal mode) outweighs: bundled npm SDK instead of
-`pkgsu` pi, in-process runtime (restart kills the turn), subpath friction.
+**Switch to `xing-shuyin/pi-web-ui`** only if mobile PWA/notifications/subagent features
+outweigh bundled SDK, in-process runtime and subpath friction.
 
-**Not `agegr/pi-web`** for the server — local-first, no basePath, idle eviction + memory
-leak, no Nix packaging. Keep it as a *local desktop* companion.
+## Current integration (jmfederico, already deployed)
 
-## Integration sketch (jmfederico)
-
-- **First bump pi to `>=0.87.0`** (pkgsu/npins) and re-verify extensions/patches.
-- Package `@jmfederico/pi-web` via `buildNpmPackage` (allow node-pty build script), or
-  vendor `ogglord/pi-web-nix`; pin with npins like sixu.
-- Two `systemd.user.services`: `pi-web-sessiond` and `pi-web`, bind `127.0.0.1:8504`,
-  `piPackage = pkgs.pkgsu.pi-coding-agent`, `PI_WEB_ALLOWED_HOSTS=xieby1.cn`.
-- Caddy: `redir /pi /pi/` + `handle /pi/* { route { import auth; uri strip_prefix /pi;
-  reverse_proxy 127.0.0.1:8504 } }` (WebSocket included).
-- Skip `pi-web install` — define the units declaratively.
+- Pinned with npins in `./sources.json` (`jmfederico/pi-web` `v1.202612.4`), packaged from
+  release source `dist/` via `buildNpmPackage` in `./default.nix` (node `pkgs.nodejs_22`).
+- Two `systemd.user.services`: `pi-web-sessiond.service` (`bin/pi-web-sessiond`) and
+  `pi-web-web.service` (`bin/pi-web-server`), `PI_WEB_DATA_DIR=~/.local/state/pi-web`,
+  `PI_WEB_PORT` from `./port.nix` (`8504`); units inherit manager PATH so terminal/bash find
+  our Nix `pi`. Units are declarative — never run `pi-web install`.
+- Auto-install of jmfederico's bundled packages is suppressed via
+  `pi-package-dismissals.json` plus an idempotent `yq` activation cleanup of
+  `@jmfederico/pi-session-naming` in `~/.pi/agent/settings.json` (tested in `./test.nix`).
+- Caddy on aliyun (`usr/cli/server/caddy/pi-web/`): `handle /pi/dell/*` with `import auth`
+  (Authelia), `uri strip_prefix /pi/dell`, `reverse_proxy` to local bridge port `9008`;
+  `pi-web-bridge-dell.service` (`socat`) forwards that loopback port over aliyun's userspace
+  Tailscale SOCKS5 proxy to dell's `8504`. Only the `/pi/dell/` prefix is routed; jmfederico
+  keeps its relative asset/API/WS/PWA URLs under `/pi/dell/` itself.
 
 ## Also considered
 
