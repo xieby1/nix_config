@@ -66,8 +66,7 @@ in
     };
   };
   config.my.nvim.snacks.lazygit.extraLuaConfig =  lib.mkBefore /*lua*/ ''
-    local M = {}
-    _G.SnacksLazygitNvim = M
+    _G.SnacksLazygitNvim = {}
 
     local term_win = nil -- snacks.win for the lazygit terminal
     local main_win = nil

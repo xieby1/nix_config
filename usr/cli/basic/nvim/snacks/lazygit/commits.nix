@@ -15,7 +15,7 @@
     }];
   };
   my.nvim.snacks.lazygit.extraLuaConfig = /*lua*/ ''
-    function M.diff_current_file(hash)
+    function _G.SnacksLazygitNvim.diff_current_file(hash)
       if term_win and term_win:win_valid() then term_win:hide() end
       local win = target_main_win()
       if not win then return end
@@ -32,7 +32,7 @@
       require("gitsigns").diffthis(hash, { unified = true })
     end
 
-    function M.open_commit(hash)
+    function _G.SnacksLazygitNvim.open_commit(hash)
       if term_win and term_win:win_valid() then term_win:hide() end
 
       -- Close stale panels in this tab before wiping their buffers (names include tab id).

@@ -9,7 +9,7 @@
     }];
   };
   my.nvim.snacks.lazygit.extraLuaConfig = /*lua*/ ''
-    function M.open_file(path)
+    function _G.SnacksLazygitNvim.open_file(path)
       if term_win and term_win:win_valid() then term_win:hide() end
       local win = target_main_win()
       if not win then return end

@@ -21,7 +21,7 @@ in
 lib.debug.throwTestFailures {
   failures = lib.runTests {
     test-lazygit-module-imports-shell-entry = {
-      expr = builtins.elem ./cli.nix ((import ./default.nix { inherit pkgs; }).imports);
+      expr = builtins.elem ./cli.nix ((import ./default.nix { inherit pkgs; inherit (pkgs) lib; config = { }; }).imports);
       expected = true;
     };
     test-zsh-function-routes-args-to-real-binary = {
