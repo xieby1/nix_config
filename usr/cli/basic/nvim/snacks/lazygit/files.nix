@@ -1,7 +1,7 @@
 { ... }: {
   my.nvim.snacks.lazygit.settings = {
     customCommands = [{
-      key = "<enter>";
+      key = "e";
       context = "files";
       command = ''{{ if .SelectedFile }}P="$(git rev-parse --show-toplevel)/"{{ quote .SelectedFile.Name }}; B=$(printf %s "$P" | base64 | tr -d '\n'); nvim --server "$NVIM" --remote-expr "luaeval('_G.SnacksLazygitNvim.open_file(vim.base64.decode(_A[1]))', ['$B'])"{{ end }}'';
       output = "none";

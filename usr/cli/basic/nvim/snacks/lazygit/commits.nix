@@ -1,13 +1,13 @@
 { ... }: {
   my.nvim.snacks.lazygit.settings = {
     customCommands = [{
-      key = "<enter>";
+      key = "<shift+enter>";
       context = "commits";
       command = ''{{ if .SelectedCommit }}nvim --server "$NVIM" --remote-expr "luaeval('_G.SnacksLazygitNvim.open_commit(_A[1])', ['{{ .SelectedCommit.Hash }}'])"{{ end }}'';
       output = "none";
       description = "Open commit diff in Neovim (gitsigns)";
     }{
-      key = "<shift+enter>";
+      key = "D";
       context = "commits";
       command = ''{{ if .SelectedCommit }}nvim --server "$NVIM" --remote-expr "luaeval('_G.SnacksLazygitNvim.diff_current_file(_A[1])', ['{{ .SelectedCommit.Hash }}'])"{{ end }}'';
       output = "none";
