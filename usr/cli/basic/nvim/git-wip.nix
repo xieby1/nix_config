@@ -9,6 +9,11 @@ let
   git-wip-plugin = pkgs.vimUtils.buildVimPlugin {
     name = "git-wip";
     inherit src;
+    # Silence the success message on every :w; failure warnings still notify.
+    postPatch = ''
+      substituteInPlace lua/git-wip/init.lua \
+        --replace-fail '    vim.notify(msg, vim.log.levels.INFO)' ""
+    '';
   };
 in {
   cachix_packages = [ git-wip ];
