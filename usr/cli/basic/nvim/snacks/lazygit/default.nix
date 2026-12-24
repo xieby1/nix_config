@@ -2,15 +2,7 @@
 let
   files = import ./files.nix;
   commits = import ./commits.nix;
-
-  # Loaded after ~/.config/lazygit/config.yml only when lazygit runs inside Neovim (via LG_CONFIG_FILE),
-  # so native lazygit keeps its stock <enter>. Kept out of Snacks' lazygit.config because Snacks' minimal
-  # YAML writer cannot serialize a list of tables (customCommands).
-  nvimLazygitConfig = (pkgs.formats.yaml { }).generate "lazygit-nvim.yml" {
-    customCommands = files.customCommands ++ commits.customCommands;
-    # Native Enter (drill into commit files / focus diff) stays available on I and <enter> outside files/commits.
-    keybinding.universal.goInto = [ "<enter>" "I" ];
-  };
+  nvim_yml = (pkgs.formats.yaml {}).generate "lazygit-nvim-config" config.my.nvim.snacks.lazygit.settings;
 in
 {
   imports = [ ./cli.nix ];
@@ -20,13 +12,38 @@ in
       default = "";
       type = lib.types.lines;
     };
+    my.nvim.snacks.lazygit.settings = lib.mkOption {
+      default = {};
+      type = (pkgs.formats.yaml {}).type;
+    };
   };
   config = {
     my.nvim.snacks.extraLuaConfig = /*lua*/ ''
       do
+        -- Loaded after ~/.config/lazygit/config.yml only when lazygit runs inside Neovim (via LG_CONFIG_FILE),
+        -- so native lazygit keeps its stock <enter>. Kept out of Snacks' lazygit.config because Snacks' minimal
+        -- YAML writer cannot serialize a list of tables (customCommands).
+        local cfg_dir = (vim.env.XDG_CONFIG_HOME or (vim.env.HOME .. '/.config')) .. '/lazygit'
+        local files = {}
+        if vim.uv.fs_stat(cfg_dir .. '/config.yml') then
+          table.insert(files, cfg_dir .. '/config.yml')
+        end
+        table.insert(files, '${nvim_yml}')
+        vim.env.LG_CONFIG_FILE = table.concat(files, ',')
+
         ${config.my.nvim.snacks.lazygit.extraLuaConfig}
       end
     '';
+    home.file.".config/lazygit/nvim.yml" = {
+      enable = config.my.nvim.snacks.lazygit.settings != { };
+      source = nvim_yml;
+    };
+  };
+
+  config.my.nvim.snacks.lazygit.settings = {
+    customCommands = files.customCommands ++ commits.customCommands;
+    # Native Enter (drill into commit files / focus diff) stays available on I and <enter> outside files/commits.
+    keybinding.universal.goInto = [ "<enter>" "I" ];
   };
 
   config.my.nvim.snacks.setupArgs = {
@@ -49,17 +66,8 @@ in
     };
   };
   config.my.nvim.snacks.lazygit.extraLuaConfig = /*lua*/ ''
-    local extra_config = '${nvimLazygitConfig}'
     local M = {}
     _G.SnacksLazygitNvim = M
-
-    local cfg_dir = (vim.env.XDG_CONFIG_HOME or (vim.env.HOME .. '/.config')) .. '/lazygit'
-    local files = {}
-    if vim.uv.fs_stat(cfg_dir .. '/config.yml') then
-      table.insert(files, cfg_dir .. '/config.yml')
-    end
-    table.insert(files, extra_config)
-    vim.env.LG_CONFIG_FILE = table.concat(files, ',')
 
     local term_win = nil -- snacks.win for the lazygit terminal
     local main_win = nil
