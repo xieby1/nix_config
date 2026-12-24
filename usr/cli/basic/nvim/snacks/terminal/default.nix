@@ -49,12 +49,23 @@
       Snacks.terminal.open(nil, { count = 1, cwd = cwd, win = { style = "terminal_current" } })
     end, { desc = "Terminal above current window (cwd)" })
 
-    vim.keymap.set({"n", 'v', 'i', 't'}, "<A-f>", function()
-      Snacks.terminal(nil, { count = 2, cwd = current_file_dir(), win = { style = "terminal_float" } })
-    end, { desc = "Floating terminal (buffer directory)" })
+    -- Snacks.terminal keys by cwd, which varies with the current buffer; keep one
+    -- float per mapping so pressing the key toggles hide/show instead of respawning.
+    local function float_toggle(cwd_fn)
+      local term
+      return function()
+        if term and term:buf_valid() then
+          term:toggle()
+        else
+          term = Snacks.terminal.open(nil, { count = 2, cwd = cwd_fn(), win = { style = "terminal_float" } })
+        end
+      end
+    end
 
-    vim.keymap.set({"n", 'v', 'i', 't'}, "<A-F>", function()
-      Snacks.terminal(nil, { count = 2, cwd = vim.fn.getcwd(), win = { style = "terminal_float" } })
-    end, { desc = "Floating terminal (cwd)" })
+    vim.keymap.set({"n", 'v', 'i', 't'}, "<A-f>", float_toggle(function()
+      return current_file_dir() or vim.fn.getcwd()
+    end), { desc = "Toggle floating terminal (buffer directory)" })
+
+    vim.keymap.set({"n", 'v', 'i', 't'}, "<A-F>", float_toggle(vim.fn.getcwd), { desc = "Toggle floating terminal (cwd)" })
   '';
 }
