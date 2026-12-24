@@ -100,6 +100,12 @@
     url = "http://127.0.0.1:8384";
     icon = "${pkgs.syncthing}/share/icons/hicolor/scalable/apps/syncthing.svg";
   }{
+    name = "pi-web";
+    url = "http://127.0.0.1:8504";
+    icon =  (
+      import <npins> {input=../../../cli/basic/pi/pi-web/sources.json;}
+    ).pi-web + /src/client/public/favicon.svg;
+  }{
     name = "emojidb";
     url = "https://emojidb.org";
     desktopEntryExtras = {
