@@ -13,6 +13,8 @@ let
   };
 in
 {
+  imports = [ ./cli.nix ];
+
   my.nvim.snacks.setupArgs = {
     styles = {
       lazygit = {
