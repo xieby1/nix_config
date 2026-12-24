@@ -1,12 +1,14 @@
-{
-  customCommands = [{
-    key = "<enter>";
-    context = "files";
-    command = ''{{ if .SelectedFile }}P="$(git rev-parse --show-toplevel)/"{{ quote .SelectedFile.Name }}; B=$(printf %s "$P" | base64 | tr -d '\n'); nvim --server "$NVIM" --remote-expr "luaeval('_G.SnacksLazygitNvim.open_file(vim.base64.decode(_A[1]))', ['$B'])"{{ end }}'';
-    output = "none";
-    description = "Open file in Neovim at first diff hunk";
-  }];
-  lua = /*lua*/ ''
+{ ... }: {
+  my.nvim.snacks.lazygit.settings = {
+    customCommands = [{
+      key = "<enter>";
+      context = "files";
+      command = ''{{ if .SelectedFile }}P="$(git rev-parse --show-toplevel)/"{{ quote .SelectedFile.Name }}; B=$(printf %s "$P" | base64 | tr -d '\n'); nvim --server "$NVIM" --remote-expr "luaeval('_G.SnacksLazygitNvim.open_file(vim.base64.decode(_A[1]))', ['$B'])"{{ end }}'';
+      output = "none";
+      description = "Open file in Neovim at first diff hunk";
+    }];
+  };
+  my.nvim.snacks.lazygit.extraLuaConfig = /*lua*/ ''
     function M.open_file(path)
       if term_win and term_win:win_valid() then term_win:hide() end
       local win = target_main_win()

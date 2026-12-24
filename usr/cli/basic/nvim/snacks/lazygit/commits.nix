@@ -1,18 +1,20 @@
-{
-  customCommands = [{
-    key = "<enter>";
-    context = "commits";
-    command = ''{{ if .SelectedCommit }}nvim --server "$NVIM" --remote-expr "luaeval('_G.SnacksLazygitNvim.open_commit(_A[1])', ['{{ .SelectedCommit.Hash }}'])"{{ end }}'';
-    output = "none";
-    description = "Open commit diff in Neovim (gitsigns)";
-  }{
-    key = "<shift+enter>";
-    context = "commits";
-    command = ''{{ if .SelectedCommit }}nvim --server "$NVIM" --remote-expr "luaeval('_G.SnacksLazygitNvim.diff_current_file(_A[1])', ['{{ .SelectedCommit.Hash }}'])"{{ end }}'';
-    output = "none";
-    description = "Diff current Neovim file against commit (gitsigns)";
-  }];
-  lua = /*lua*/ ''
+{ ... }: {
+  my.nvim.snacks.lazygit.settings = {
+    customCommands = [{
+      key = "<enter>";
+      context = "commits";
+      command = ''{{ if .SelectedCommit }}nvim --server "$NVIM" --remote-expr "luaeval('_G.SnacksLazygitNvim.open_commit(_A[1])', ['{{ .SelectedCommit.Hash }}'])"{{ end }}'';
+      output = "none";
+      description = "Open commit diff in Neovim (gitsigns)";
+    }{
+      key = "<shift+enter>";
+      context = "commits";
+      command = ''{{ if .SelectedCommit }}nvim --server "$NVIM" --remote-expr "luaeval('_G.SnacksLazygitNvim.diff_current_file(_A[1])', ['{{ .SelectedCommit.Hash }}'])"{{ end }}'';
+      output = "none";
+      description = "Diff current Neovim file against commit (gitsigns)";
+    }];
+  };
+  my.nvim.snacks.lazygit.extraLuaConfig = /*lua*/ ''
     function M.diff_current_file(hash)
       if term_win and term_win:win_valid() then term_win:hide() end
       local win = target_main_win()

@@ -1,11 +1,14 @@
 { pkgs, lib, config, ... }:
 let
-  files = import ./files.nix;
-  commits = import ./commits.nix;
   nvim_yml = (pkgs.formats.yaml {}).generate "lazygit-nvim-config" config.my.nvim.snacks.lazygit.settings;
 in
 {
-  imports = [ ./cli.nix ];
+  imports = [
+    ./files.nix
+    ./commits.nix
+
+    ./cli.nix
+  ];
 
   options = {
     my.nvim.snacks.lazygit.extraLuaConfig = lib.mkOption {
@@ -40,12 +43,6 @@ in
     };
   };
 
-  config.my.nvim.snacks.lazygit.settings = {
-    customCommands = files.customCommands ++ commits.customCommands;
-    # Native Enter (drill into commit files / focus diff) stays available on I and <enter> outside files/commits.
-    keybinding.universal.goInto = [ "<enter>" "I" ];
-  };
-
   config.my.nvim.snacks.setupArgs = {
     styles = {
       lazygit = {
@@ -65,7 +62,7 @@ in
       editAtLine = ''nvim --server "$NVIM" --remote-send "q" && nvim --server "$NVIM" --remote {{filename}} && nvim --server "$NVIM" --remote-send ":{{line}}<CR>"'';
     };
   };
-  config.my.nvim.snacks.lazygit.extraLuaConfig = /*lua*/ ''
+  config.my.nvim.snacks.lazygit.extraLuaConfig =  lib.mkBefore /*lua*/ ''
     local M = {}
     _G.SnacksLazygitNvim = M
 
@@ -118,8 +115,6 @@ in
       return term
     end
 
-    ${files.lua}
-    ${commits.lua}
     vim.keymap.set('n', '<leader>l', function() Snacks.lazygit() end)
     vim.keymap.set('n', '<leader>L', function() Snacks.lazygit.log_file() end)
   '';
