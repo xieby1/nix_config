@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, lib, config, ... }:
 let
   files = import ./files.nix;
   commits = import ./commits.nix;
@@ -15,7 +15,21 @@ in
 {
   imports = [ ./cli.nix ];
 
-  my.nvim.snacks.setupArgs = {
+  options = {
+    my.nvim.snacks.lazygit.extraLuaConfig = lib.mkOption {
+      default = "";
+      type = lib.types.lines;
+    };
+  };
+  config = {
+    my.nvim.snacks.extraLuaConfig = /*lua*/ ''
+      do
+        ${config.my.nvim.snacks.lazygit.extraLuaConfig}
+      end
+    '';
+  };
+
+  config.my.nvim.snacks.setupArgs = {
     styles = {
       lazygit = {
         width = 0; # full
@@ -34,7 +48,7 @@ in
       editAtLine = ''nvim --server "$NVIM" --remote-send "q" && nvim --server "$NVIM" --remote {{filename}} && nvim --server "$NVIM" --remote-send ":{{line}}<CR>"'';
     };
   };
-  my.nvim.snacks.extraLuaConfig = /*lua*/ ''
+  config.my.nvim.snacks.lazygit.extraLuaConfig = /*lua*/ ''
     local extra_config = '${nvimLazygitConfig}'
     local M = {}
     _G.SnacksLazygitNvim = M
