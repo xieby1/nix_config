@@ -66,8 +66,19 @@ in
     Install.WantedBy = [ "default.target" ];
     Service = {
       ExecStart = "${pi-web}/bin/pi-web-sessiond";
+      # PI_WEB_ASK_USER=false disables pi-web's built-in `ask_user` customTool.
+      # Why: our patched rpiv-ask-user-question extension (extensions/rpiv-mono/
+      # ask-user.patch) registers a single tool named `ask_user` in BOTH terminal TUI
+      # and pi-web so the model sees one schema and set of guidelines. In pi-web it
+      # emits pi-web's native ask envelope (terminate + details.ask), which pi-web's
+      # native <ask-user-card>, submit endpoints, and follow-up answer delivery handle.
+      # Pi's AgentSession._refreshToolRegistry applies extension tools first and SDK
+      # session customTools last (Map.set overwrites), so if pi-web's built-in customTool
+      # stayed enabled it would silently shadow our extension's `ask_user` in web.
+      # Also in sessiond's env: ask-user.patch checks PI_WEB_DATA_DIR to detect pi-web.
       Environment = [
         "PI_WEB_DATA_DIR=${dataDir}"
+        "PI_WEB_ASK_USER=false"
       ];
       # No PATH override: inherit the manager PATH (50-systemd-path.conf) so the
       # embedded terminal gets ~/.nix-profile/bin (pi, node, git, coreutils...).
@@ -85,9 +96,14 @@ in
     Install.WantedBy = [ "default.target" ];
     Service = {
       ExecStart = "${pi-web}/bin/pi-web-server";
+      # Keep PI_WEB_ASK_USER aligned with pi-web-sessiond above: the web server reads
+      # it for Settings UI state (configRoutes marks PI_WEB_ASK_USER as an env override
+      # and shows it locked in Settings so the built-in tool is not toggled back on).
+      # The actual tool removal happens in sessiond (which builds session customTools).
       Environment = [
         "PI_WEB_PORT=${toString port}"
         "PI_WEB_DATA_DIR=${dataDir}"
+        "PI_WEB_ASK_USER=false"
       ];
       Restart = "on-failure";
       RestartSec = 5;

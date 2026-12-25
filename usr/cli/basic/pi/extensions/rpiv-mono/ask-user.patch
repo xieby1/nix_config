@@ -1,0 +1,167 @@
+--- a/ask-user-question.ts
++++ b/ask-user-question.ts
+@@ -1,3 +1,4 @@
++import { randomUUID } from "node:crypto";
+ import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
+ import { isKeyRelease, isKeyRepeat, matchesKey, type OverlayHandle, type TUI } from "@earendil-works/pi-tui";
+ import { type OpenQuestionnaire, registerAnswerChannel } from "./answer-channel.ts";
+@@ -94,8 +95,129 @@
+ 	}
+ }
+ 
+-/** Canonical tool name — single source of truth shared with the reconcile module. */
+-export const ASK_USER_QUESTION_TOOL_NAME = "ask_user_question";
++// ---------------------------------------------------------------------------
++// Pi Web (jmfederico/pi-web) native-card bridge — local patch (ask-user.patch).
++//
++// Why we patch upstream here instead of using rpc-fallback.ts in Pi Web:
++//   - Upstream's RPC walker renders one ui.select()/ui.input() dialog per step.
++//     In Pi Web those appear as separate sequential dialogs (multi-select becomes
++//     a text box where the user types "1,3"), are discarded from the browser once
++//     answered or on page reload, and inherit Pi Web's default 5-minute dialog
++//     timeout. Users strongly prefer Pi Web's native <ask-user-card> form.
++//   - Pi Web's <ask-user-card> is data-driven from the session transcript: its
++//     browser mapper and server-side answer resolver recognize any successful
++//     non-error toolResult with toolName === "ask_user" and details.ask that
++//     passes askUserDomain.validateQuestions — regardless of which code
++//     registered or executed the tool.
++//   - We therefore register under the name "ask_user" (below) and emit Pi Web's
++//     exact result envelope in its RPC mode, while leaving TUI mode untouched.
++// ---------------------------------------------------------------------------
++
++const PI_WEB_TEXT_MAX = 1_000; // pi-web ASK_USER_TEXT_MAX_LENGTH
++// Cap previews so 4 questions x 4 options (16 previews) plus headings stays below
++// pi-web's ASK_USER_CONTEXT_MAX_LENGTH (64 * 1024), so context never needs cutting.
++const PI_WEB_PREVIEW_MAX = 3_500;
++
++/**
++ * True only inside pi-web's extension host, not generic RPC clients (Zed, ACP).
++ * pi-web binds extensions with mode: "rpc"; its systemd units set PI_WEB_DATA_DIR
++ * in the daemon environment (pi-web/default.nix), which hosted Pi sessions inherit.
++ */
++function isPiWebRpcHost(ctx: ExtensionContext): boolean {
++	return (ctx as { mode?: string }).mode === "rpc" && Boolean(process.env.PI_WEB_DATA_DIR);
++}
++
++/** Satisfy pi-web's requireText (non-blank, <=1000 chars) so submit re-validation passes. */
++function piWebText(text: string, fallback: string): string {
++	const trimmed = text.trim();
++	if (trimmed.length === 0) return fallback;
++	return trimmed.length <= PI_WEB_TEXT_MAX ? trimmed : `${trimmed.slice(0, PI_WEB_TEXT_MAX - 1)}…`;
++}
++
++/**
++ * Translate rpiv's QuestionParams into pi-web's ask tool result.
++ *
++ * Unlike TUI mode (synchronous tool result in the same turn), Pi Web's native ask
++ * flow returns terminate: true and ends the run; pi-web then delivers answers as
++ * a "pi-web.ask.answers" follow-up message that wakes a new turn. That trade-off
++ * is deliberate: no promise parked across a human-scale wait that would die on a
++ * sessiond restart, no 5-minute timeout, and a durable Q&A card in the transcript.
++ */
++function buildPiWebAskResult(typed: QuestionParams) {
++	const questions = typed.questions.map((q, qi) => {
++		const seenValues = new Set<string>();
++		const options = q.options.map((o, oi) => {
++			const label = piWebText(o.label, `Option ${oi + 1}`);
++			// pi-web's answer message reports `selected ${value}` to the model (never
++			// label), so value must be readable label text, not an index like "0".
++			// Labels are <=60 chars and unique per question via validateQuestionnaire.
++			let value = label;
++			for (let n = 2; seenValues.has(value); n++) value = `${label} (${n})`;
++			seenValues.add(value);
++			const description = o.description.trim();
++			return {
++				value,
++				label,
++				// Omit detail when blank: pi-web's requireText rejects empty strings.
++				...(description ? { detail: piWebText(description, label) } : {}),
++			};
++		});
++		const header = q.header?.trim();
++		return {
++			id: `q${qi + 1}`,
++			question: piWebText(q.question, `Question ${qi + 1}`),
++			// Pi Web's card has no header chip; its per-question detail sits under the title.
++			...(header ? { detail: header } : {}),
++			options,
++			...(q.multiSelect ? { multiple: true } : {}),
++		};
++	});
++
++	// Pi Web's card has no side-by-side preview pane, but its top-level `context`
++	// field renders Markdown above the questions — fold option previews there.
++	const previewSections = typed.questions.flatMap((q, qi) => {
++		const withPreview = q.options.filter((o) => o.preview && o.preview.trim().length > 0);
++		if (withPreview.length === 0) return [];
++		const title = q.header?.trim() || q.question.trim();
++		const body = withPreview
++			.map((o) => `**${o.label.trim()}**\n\n${o.preview!.trim().slice(0, PI_WEB_PREVIEW_MAX)}`)
++			.join("\n\n");
++		return [`### ${qi + 1}. ${title}\n\n${body}`];
++	});
++	const context = previewSections.join("\n\n");
++
++	const ask = {
++		askId: randomUUID(),
++		askedAt: new Date().toISOString(),
++		...(context ? { context } : {}),
++		questions,
++	};
++	const count = questions.length;
++	return {
++		content: [
++			{
++				type: "text" as const,
++				text: `Posted ${count} question${count === 1 ? "" : "s"} to the user as ask ${ask.askId}. Ending this run; the answers arrive as a follow-up message that wakes you, naming every question the user left unanswered.`,
++			},
++		],
++		// interventionRequired: true is read generically by pi-web's
++		// requestsHumanIntervention() to flag the session as needing user input.
++		details: { ask, interventionRequired: true },
++		terminate: true,
++	};
++}
++
++/**
++ * Canonical tool name — single source of truth shared with reconcile.ts.
++ *
++ * Renamed from "ask_user_question" to "ask_user" (identifier kept unchanged to
++ * minimize patch churn in reconcile.ts). Pi Web only renders its native card and
++ * accepts answer submissions for toolName === "ask_user". Owning this name in both
++ * TUI and Pi Web gives the model one tool and schema; pi-web's built-in customTool
++ * of the same name is disabled via PI_WEB_ASK_USER=false so it cannot overwrite
++ * this extension registration in Pi's tool registry (customTools run last).
++ */
++export const ASK_USER_QUESTION_TOOL_NAME = "ask_user";
+ 
+ const ERROR_NO_UI = "Error: UI not available (running in non-interactive mode)";
+ 
+@@ -467,10 +589,12 @@
+ 
+ export const DEFAULT_PROMPT_SNIPPET = `Ask the user up to ${MAX_QUESTIONS} structured questions (${MIN_OPTIONS}-${MAX_OPTIONS} options each) when requirements are ambiguous`;
+ export const DEFAULT_PROMPT_GUIDELINES: string[] = [
+-	`Use ask_user_question whenever the user's request is underspecified and you cannot proceed without concrete decisions — you can ask up to ${MAX_QUESTIONS} questions per invocation.`,
++	`Use ${ASK_USER_QUESTION_TOOL_NAME} whenever the user's request is underspecified and you cannot proceed without concrete decisions — you can ask up to ${MAX_QUESTIONS} questions per invocation.`,
+ 	`Each question MUST have ${MIN_OPTIONS}-${MAX_OPTIONS} options. Every option requires a concise label (1-5 words) and a description explaining what the choice means or its trade-offs. The user can additionally type a custom answer via the automatically appended "Type something." row on every question, or press Esc to abandon the questionnaire. Do NOT author "Other" or "Type something." labels yourself — reserved labels are rejected at runtime.`,
+ 	`Set multiSelect: true when multiple answers are valid. Provide an options[].preview markdown string when an option benefits from richer side-by-side context (mockups, code snippets, diagrams, configs) — single-select only. The "Type something." row is appended to every question; in preview mode it expands to the full pane width while typing so the custom answer is not cramped into the narrow options column. If you recommend a specific option, make that the first option and append "(Recommended)" to its label.`,
+-	"Do not stack multiple ask_user_question calls back-to-back — group all clarifying questions into one invocation.",
++	// Patched name + no batching: in Pi Web terminate: true ends the whole tool batch
++	// only when every finalized result sets terminate, so sibling calls would run first.
++	`Do not stack multiple ${ASK_USER_QUESTION_TOOL_NAME} calls back-to-back or batch it with other tool calls — group all clarifying questions into one invocation.`,
+ ];
+ 
+ export const DEFAULT_TOOL_DESCRIPTION = `Ask the user one or more structured questions during execution. Use when you need to:
+@@ -534,6 +658,12 @@
+ 			// the sequential dialog walker up front, skipping the TUI render-graph
+ 			// import entirely; RPC builds that predate ctx.mode are caught by the
+ 			// custom()-resolved-undefined backstop below. See ./rpc-fallback.ts.
++			// Local patch: Pi Web gets its native durable <ask-user-card> instead of the
++			// sequential select/input dialogs below; TUI and non-Pi-Web RPC hosts unchanged.
++			if (isPiWebRpcHost(ctx)) {
++				return buildPiWebAskResult(typed);
++			}
++
+ 			const viaRpc = (ctx as { mode?: string }).mode === "rpc" && hasDialogUI(ctx.ui);
+ 			// Open for inbound answers before the prompt goes out: an emitter may answer
+ 			// straight from its prompt listener.
