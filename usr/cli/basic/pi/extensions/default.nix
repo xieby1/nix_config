@@ -15,7 +15,6 @@
     ./heuristic-notify
     ./pi-web-access
     ./pi-title
-    ./pi-subagents
     ./ponytail
     ./rpiv-mono
   ] ++ lib.optionals enableExtendedCLI [
