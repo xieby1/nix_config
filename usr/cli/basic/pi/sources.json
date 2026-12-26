@@ -1,0 +1,18 @@
+{
+  "pins": {
+    "nixpkgs": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "NixOS",
+        "repo": "nixpkgs"
+      },
+      "branch": "master",
+      "submodules": false,
+      "revision": "fe2ab38b720c10c45da9feb08cc199f942a75867",
+      "url": "https://github.com/NixOS/nixpkgs/archive/fe2ab38b720c10c45da9feb08cc199f942a75867.tar.gz",
+      "hash": "sha256-Ms7LY9q+O6Vg4xzR2sea3WYvZeyS1miyUP343RjJTtE="
+    }
+  },
+  "version": 8
+}

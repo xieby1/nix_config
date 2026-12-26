@@ -1,0 +1,18 @@
+{
+  "pins": {
+    "pi-model-project": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "xieby1",
+        "repo": "pi-model-project"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "e2cbb7e7405bbc663f0b6deb861afcb991b3acda",
+      "url": "https://github.com/xieby1/pi-model-project/archive/e2cbb7e7405bbc663f0b6deb861afcb991b3acda.tar.gz",
+      "hash": "sha256-UX+BYCV2xEpi0RkA9jGPA6g8x+ofZ6U4kqdhn6TX2Jo="
+    }
+  },
+  "version": 8
+}

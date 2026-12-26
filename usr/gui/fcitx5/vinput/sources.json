@@ -1,0 +1,31 @@
+{
+  "pins": {
+    "vinput": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "vinput-universe",
+        "repo": "vinput"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "19bf655273daf52bff62717dd27730caa1fd2080",
+      "url": "https://github.com/vinput-universe/vinput/archive/19bf655273daf52bff62717dd27730caa1fd2080.tar.gz",
+      "hash": "sha256-GNsaFa/hG2AsJv3Sn3ZijtQsEqEzStNwiOpQ8gybLv4="
+    },
+    "vinput-registry": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "vinput-universe",
+        "repo": "vinput-registry"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "5b39b073ac1b740aaba0bf104f47202bc9285da1",
+      "url": "https://github.com/vinput-universe/vinput-registry/archive/5b39b073ac1b740aaba0bf104f47202bc9285da1.tar.gz",
+      "hash": "sha256-jqQyJb0lHHZ7JiMssckxcZw1owUdfYJXDazVKx/1H3A="
+    }
+  },
+  "version": 8
+}

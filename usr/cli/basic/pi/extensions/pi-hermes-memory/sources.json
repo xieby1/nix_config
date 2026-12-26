@@ -1,0 +1,18 @@
+{
+  "pins": {
+    "pi-hermes-memory": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "chandra447",
+        "repo": "pi-hermes-memory"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "6cd0d90486ecb6bac8beec4c257b12496642912b",
+      "url": "https://github.com/chandra447/pi-hermes-memory/archive/6cd0d90486ecb6bac8beec4c257b12496642912b.tar.gz",
+      "hash": "sha256-BTcR9LZH4mDv5a9iI+sBKzi7cW4CjX/Wjec821WNaFE="
+    }
+  },
+  "version": 8
+}

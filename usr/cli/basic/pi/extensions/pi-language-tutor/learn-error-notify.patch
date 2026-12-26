@@ -1,0 +1,10 @@
+--- a/src/learn.ts
++++ b/src/learn.ts
+@@ -261,6 +261,7 @@
+     window = open(loadReviewHtml(), { width: 600, height: 500, title: 'Flashcards' })
+     delete process.env.OS_ACTIVITY_MODE
+     window.on('message', handleMessage)
++    window.on('error', (error: Error) => ctx.ui.notify(error.message, 'error'))
+     window.on('closed', () => {
+       persist()
+       window = null

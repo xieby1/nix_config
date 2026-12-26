@@ -1,0 +1,21 @@
+{
+  "pins": {
+    "pi-web": {
+      "type": "GitRelease",
+      "repository": {
+        "type": "GitHub",
+        "owner": "jmfederico",
+        "repo": "pi-web"
+      },
+      "pre_releases": false,
+      "version_upper_bound": null,
+      "release_prefix": null,
+      "submodules": false,
+      "version": "v1.202612.4",
+      "revision": "57a48a4b2373682e8ab6f5a01332abaefe7752fb",
+      "url": "https://api.github.com/repos/jmfederico/pi-web/tarball/refs/tags/v1.202612.4",
+      "hash": "sha256-BfvV36HYC/tH4rEc2QlZIJjhfuVU8B75CSPoOqBBbGk="
+    }
+  },
+  "version": 8
+}

@@ -1,0 +1,98 @@
+--- a/src/grammar.ts
++++ b/src/grammar.ts
+@@ -12,7 +12,7 @@
+ import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent'
+ import { Container, Text } from '@earendil-works/pi-tui'
+ import { loadConfig } from './config.ts'
+-import type { Config, GrammarItem, ReviewResult } from './core.ts'
++import type { Config, GrammarItem, ReviewResult, TutorResult } from './core.ts'
+ import { buildReviewPrompt, parseReviewResult, shouldSkipCheck } from './core.ts'
+ import { addCards, loadCards, saveCards } from './flashcards.ts'
+ import type { ForkContext } from './llm.ts'
+@@ -20,6 +20,7 @@
+ import { showTutorWidget } from './tutor.ts'
+ 
+ const WIDGET_KEY = 'language-learn'
++const REVIEW_CARD_TYPE = 'lang-review'
+ 
+ export interface ReviewDeps {
+   /** Fork of the main session's last LLM request (see createForkTracker). */
+@@ -45,6 +46,29 @@
+   })
+ }
+ 
++function formatCheckMarkdown(items: GrammarItem[], rephrase: string | undefined): string {
++  const lines = ['### ✏ Writing check']
++  for (const item of items) {
++    lines.push(`- "${item.wrong}" → "${item.right}" — ${item.reason}`)
++  }
++  if (rephrase) lines.push('', `◇ ${rephrase}`)
++  return lines.join('\n')
++}
++
++function formatTutorMarkdown(tutor: TutorResult): string {
++  const lines = ['### ✏ Writing tutor']
++  if (tutor.sentence) lines.push('', `◇ ${tutor.sentence}`)
++  if (tutor.words.length > 0) {
++    lines.push('', '**Words**')
++    for (const w of tutor.words) lines.push(`- **${w.word}** — ${w.note}`)
++  }
++  if (tutor.grammar.length > 0) {
++    lines.push('', '**Grammar**')
++    for (const g of tutor.grammar) lines.push(`- **${g.structure}** — ${g.note}`)
++  }
++  return lines.join('\n')
++}
++
+ /** Wire up the review. Returns `disable` for the settings toggle to call. */
+ export function registerReview(
+   pi: ExtensionAPI,
+@@ -53,6 +77,19 @@
+   let abort: AbortController | undefined
+   let reviewSeq = 0
+ 
++  // pi-web renders custom messages in the transcript; keep them display-only.
++  pi.on('context', (event) => ({
++    messages: event.messages.filter(
++      (m) => !(m.role === 'custom' && m.customType === REVIEW_CARD_TYPE)
++    )
++  }))
++
++  const showCard = (markdown: string, details: Record<string, unknown>) =>
++    pi.sendMessage(
++      { customType: REVIEW_CARD_TYPE, content: markdown, display: true, details },
++      { triggerTurn: false }
++    )
++
+   const runReview = async (
+     text: string,
+     cfg: Config,
+@@ -102,7 +139,8 @@
+         // The prompt already withholds tutor mode when it is disabled; this
+         // guard covers a model that returns it anyway.
+         if (cfg.tutor) {
+-          showTutorWidget(ctx, result.tutor)
++          if (ctx.mode === 'tui') showTutorWidget(ctx, result.tutor)
++          else showCard(formatTutorMarkdown(result.tutor), { mode: 'tutor', tutor: result.tutor })
+           say(result.tutor.sentence)
+           // Auto-capture vocabulary as flashcards (deduped by word)
+           if (result.tutor.words.length > 0) {
+@@ -125,7 +163,8 @@
+         ctx.ui.setWidget(WIDGET_KEY, undefined)
+       } else {
+         say(rephrase ?? '')
+-        showCheckWidget(ctx, items, rephrase)
++        if (ctx.mode === 'tui') showCheckWidget(ctx, items, rephrase)
++        else showCard(formatCheckMarkdown(items, rephrase), { mode: 'check', items, rephrase: rephrase ?? null })
+       }
+     } catch {
+       // silent by design: a failed review must never disturb the session
+@@ -134,7 +173,7 @@
+ 
+   pi.on('input', (event, ctx) => {
+     if (event.source !== 'interactive') return
+-    if (!ctx.hasUI || ctx.mode !== 'tui') return
++    if (!ctx.hasUI || (ctx.mode !== 'tui' && ctx.mode !== 'rpc')) return
+ 
+     const cfg = loadConfig()
+     if (cfg.check === 'off') return

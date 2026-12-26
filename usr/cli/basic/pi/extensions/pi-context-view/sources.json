@@ -1,0 +1,21 @@
+{
+  "pins": {
+    "pi-context-view": {
+      "type": "GitRelease",
+      "repository": {
+        "type": "GitHub",
+        "owner": "dimk90",
+        "repo": "pi-context-view"
+      },
+      "pre_releases": false,
+      "version_upper_bound": null,
+      "release_prefix": null,
+      "submodules": false,
+      "version": "v0.10.0",
+      "revision": "083695f814ee2ff9373e1e7ff5196cc5c410e139",
+      "url": "https://api.github.com/repos/dimk90/pi-context-view/tarball/refs/tags/v0.10.0",
+      "hash": "sha256-ZpEzUC0RRSphPwKlZUalJyB3/VvPW3aiHXjuJNQI0CI="
+    }
+  },
+  "version": 8
+}

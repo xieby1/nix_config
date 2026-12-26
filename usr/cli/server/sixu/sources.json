@@ -1,0 +1,17 @@
+{
+  "pins": {
+    "sixu": {
+      "type": "Git",
+      "repository": {
+        "type": "Git",
+        "url": "ssh://root@xieby1.cn/~/Repos/Sixu.git"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "82575ef3561f0965908cf0087367e25cc24ae965",
+      "url": null,
+      "hash": "sha256-PFhYCjGw5Pd12rgz92YxrR/TKYIKu1yyt9xB41xO2hI="
+    }
+  },
+  "version": 8
+}

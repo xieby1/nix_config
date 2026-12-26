@@ -1,0 +1,329 @@
+diff --git a/doc/gitsigns.txt b/doc/gitsigns.txt
+index b619d81..c0c7a34 100644
+--- a/doc/gitsigns.txt
++++ b/doc/gitsigns.txt
+@@ -815,6 +815,22 @@ signs_staged                                    *gitsigns-config-signs_staged*
+ 
+     See |gitsigns-config-signs|.
+ 
++signs_unified                                  *gitsigns-config-signs_unified*
++    Type: `table`
++    Default: >lua
++      { add = { text = '+' }, delete = { text = '-' } }
++<
++    Markers for the displayed unified comparison. Replacements show deleted
++    virtual lines with `-` and added buffer lines with `+`; context has no marker.
++    Only `text` is supported (at most two display cells). Highlights are
++    `GitSignsAdd` and `GitSignsDelete`. Empty text hides that marker.
++
++    Normal and staged Git signs remain visible in other windows. Diagnostic
++    and other plugins' signs retain their usual priority and column space.
++    An automatic sign column reserves at least one slot while unified mode
++    is open, including for pure deletions. Its original setting is restored
++    on close unless changed by the user.
++
+ signs_staged_enable                      *gitsigns-config-signs_staged_enable*
+     Type: `boolean`, Default: `true`
+ 
+diff --git a/lua/gitsigns/config.lua b/lua/gitsigns/config.lua
+index cbd7e91..b2f5104 100644
+--- a/lua/gitsigns/config.lua
++++ b/lua/gitsigns/config.lua
+@@ -82,6 +82,7 @@ local validate = vim.validate
+ --- @field base? string
+ --- @field signs table<Gitsigns.SignType,Gitsigns.SignConfig>
+ --- @field signs_staged table<Gitsigns.SignType,Gitsigns.SignConfig>
++--- @field signs_unified table<'add'|'delete', {text:string}>
+ --- @field signs_staged_enable boolean
+ --- @field count_chars table<string|integer,string>
+ --- @field signcolumn boolean
+@@ -300,6 +301,35 @@ M.schema = {
+     ]],
+   },
+ 
++  signs_unified = {
++    type = function(value)
++      if type(value) ~= 'table' then
++        return false
++      end
++      for kind, sign in pairs(value) do
++        if (kind ~= 'add' and kind ~= 'delete') or type(sign) ~= 'table' then
++          return false
++        end
++        for key, text in pairs(sign) do
++          if key ~= 'text' or type(text) ~= 'string' or text:find('%c') or vim.fn.strdisplaywidth(text) > 2 then
++            return false
++          end
++        end
++      end
++      return true
++    end,
++    deep_extend = true,
++    default = {
++      add = { text = '+' },
++      delete = { text = '-' },
++    },
++    description = [[
++      Markers for the displayed unified comparison, not the staging base.
++      Added buffer lines use GitSignsAdd; deleted virtual lines use GitSignsDelete.
++      Only text is supported (up to two display cells, like normal signs).
++    ]],
++  },
++
+   signs_staged_enable = {
+     type = 'boolean',
+     default = true,
+diff --git a/lua/gitsigns/deleted_preview.lua b/lua/gitsigns/deleted_preview.lua
+index 0972723..731f7b5 100644
+--- a/lua/gitsigns/deleted_preview.lua
++++ b/lua/gitsigns/deleted_preview.lua
+@@ -131,7 +131,7 @@ end
+ --- Build virtual-text chunks matching the window's statuscolumn/number columns.
+ --- @param win integer
+ --- @param lnum integer
+---- @param opts? {extra_hl?: Gitsigns.HlName|Gitsigns.HlStack, absolute_lnum?:boolean}
++--- @param opts? {extra_hl?: Gitsigns.HlName|Gitsigns.HlStack, absolute_lnum?:boolean, sign?:string}
+ --- @return Gitsigns.VirtTextChunk[]
+ local function build_prefix(win, lnum, opts)
+   opts = opts or {}
+@@ -159,6 +159,27 @@ local function build_prefix(win, lnum, opts)
+     vim.list_extend(chunks, body_chunks)
+   end
+ 
++  if opts.sign and opts.sign ~= '' and width > 0 and vim.wo[win].signcolumn ~= 'no' then
++    local sign = opts.sign
++    local cells = vim.fn.strdisplaywidth(sign)
++    if vim.wo[win].signcolumn == 'number' then
++      chunks = {
++        { string.rep(' ', math.max(0, width - 3)), 'Normal' },
++        { sign .. string.rep(' ', 3 - cells), 'GitSignsDelete' },
++      }
++    else
++      local number_width = math.min(lno_width(win), width)
++      local prefix_width = width - number_width
++      if prefix_width >= 2 then
++        chunks = {
++          { string.rep(' ', prefix_width - 2), 'Normal' },
++          { sign .. string.rep(' ', 2 - cells), 'GitSignsDelete' },
++        }
++        vim.list_extend(chunks, fallback_lno_chunks(win, lnum, number_width, opts.absolute_lnum))
++      end
++    end
++  end
++
+   local extra_hl = opts.extra_hl
+   if extra_hl then
+     for _, chunk in ipairs(chunks) do
+@@ -225,7 +246,7 @@ end
+ 
+ --- @param lines Gitsigns.CapturedLine[]
+ --- @param start_lnum integer
+---- @param opts? {win?:integer, lno_hl?:boolean, absolute_lnum?:boolean}
++--- @param opts? {win?:integer, lno_hl?:boolean, absolute_lnum?:boolean, sign?:string}
+ --- @return Gitsigns.VirtTextChunk[][]
+ local function render_virt_lines(lines, start_lnum, opts)
+   opts = opts or {}
+@@ -237,6 +258,7 @@ local function render_virt_lines(lines, start_lnum, opts)
+       return build_prefix(win, start_lnum + line_index - 1, {
+         extra_hl = 'GitSignsVirtLnum',
+         absolute_lnum = opts.absolute_lnum,
++        sign = opts.sign,
+       })
+     end
+   end
+@@ -327,7 +349,7 @@ end
+ --- @param ns integer
+ --- @param hunk Gitsigns.Hunk.Hunk
+ --- @param staged boolean?
+---- @param opts? {win?:integer, lno_hl?:boolean, leftcol?:boolean, word_diff?:boolean, lines?:Gitsigns.CapturedLine[], id?:integer, absolute_lnum?:boolean}
++--- @param opts? {win?:integer, lno_hl?:boolean, leftcol?:boolean, word_diff?:boolean, lines?:Gitsigns.CapturedLine[], id?:integer, absolute_lnum?:boolean, sign?:string}
+ --- @return integer markid
+ function M.place_inline_preview_lines(bufnr, ns, hunk, staged, opts)
+   opts = opts or {}
+diff --git a/lua/gitsigns/sign_renderer.lua b/lua/gitsigns/sign_renderer.lua
+index 669ba70..dcd22a8 100644
+--- a/lua/gitsigns/sign_renderer.lua
++++ b/lua/gitsigns/sign_renderer.lua
+@@ -12,6 +12,71 @@ local signs_staged = Signs.new(true)
+ local M = {}
+ 
+ local statuscolumn_active = false
++local glyphs = {} ---@type table<integer, {ns:integer, buf:integer}>
++
++local function unified_view(win)
++  local unified = package.loaded['gitsigns.unified']
++  return unified and unified.get_view(win)
++end
++
++local function unified_sign(view, lnum)
++  for _, hunk in ipairs(view.hunks or {}) do
++    if lnum >= hunk.added.start and lnum < hunk.added.start + hunk.added.count then
++      return config.signs_unified.add.text
++    end
++  end
++  return ''
++end
++
++-- A separate, window-scoped namespace hides only Git signs in unified views.
++local function render_glyphs(ctx)
++  local view = unified_view(ctx.winid)
++  local entry = glyphs[ctx.winid]
++  if not entry and not ctx.bcache and not view then
++    return
++  end
++  if not entry then
++    entry = { ns = api.nvim_create_namespace('gitsigns_glyphs_' .. ctx.winid), buf = ctx.bufnr }
++    api.nvim__ns_set(entry.ns, { wins = { ctx.winid } })
++    glyphs[ctx.winid] = entry
++  end
++  if api.nvim_buf_is_valid(entry.buf) then
++    api.nvim_buf_clear_namespace(entry.buf, entry.ns, 0, -1)
++  end
++  entry.buf = ctx.bufnr
++  if not config.signcolumn then
++    return
++  end
++  local function place(row, text, hl)
++    if text ~= '' then
++      api.nvim_buf_set_extmark(ctx.bufnr, entry.ns, row, 0, {
++        sign_text = text, sign_hl_group = hl, priority = config.sign_priority,
++      })
++    end
++  end
++  local last = math.min(ctx.botline, api.nvim_buf_line_count(ctx.bufnr) - 1)
++  if view then
++    for _, hunk in ipairs(view.hunks or {}) do
++      for row = math.max(ctx.topline, hunk.added.start - 1), math.min(last, hunk.added.start + hunk.added.count - 2) do
++        place(row, config.signs_unified.add.text, 'GitSignsAdd')
++      end
++    end
++  else
++    for _, signs in ipairs({ signs_normal, signs_staged }) do
++      local marks = api.nvim_buf_get_extmarks(ctx.bufnr, signs.ns, { ctx.topline, 0 }, { last, -1 }, {})
++      if #marks == 0 then
++        -- Retain one offscreen sign so an automatic gutter does not collapse.
++        marks = api.nvim_buf_get_extmarks(ctx.bufnr, signs.ns, 0, -1, { limit = 1 })
++      end
++      for _, mark in ipairs(marks) do
++        local sign = (signs.signs[ctx.bufnr] or {})[mark[1]]
++        if sign then
++          place(mark[2], sign[1], sign[2])
++        end
++      end
++    end
++  end
++end
+ 
+ --- @param bufnr? integer
+ --- @param top? integer
+@@ -41,6 +106,11 @@ function M.statuscolumn(bufnr, lnum)
+     config._statuscolumn = true
+   end
+ 
++  local view = unified_view(api.nvim_get_current_win())
++  if view and view.buf == bufnr then
++    return '%#GitSignsAdd#' .. unified_sign(view, lnum):gsub('%%', '%%%%') .. '%* '
++  end
++
+   local res = {} --- @type string[]
+   local res_len = 0
+   for _, signs in ipairs({ signs_normal, signs_staged }) do
+@@ -163,9 +233,22 @@ do -- Module-level activation
+     if ctx.bcache and ctx.bcache.hunks then
+       apply_win(ctx.bufnr, ctx.bcache, ctx.topline + 1, ctx.botline + 1)
+     end
++    render_glyphs(ctx)
+     return false
+   end)
+ 
++  api.nvim_create_autocmd('WinClosed', {
++    group = 'gitsigns',
++    callback = function(args)
++      local win = tonumber(args.match)
++      local entry = glyphs[win]
++      if entry and api.nvim_buf_is_valid(entry.buf) then
++        api.nvim_buf_clear_namespace(entry.buf, entry.ns, 0, -1)
++      end
++      glyphs[win] = nil
++    end,
++  })
++
+   Config.subscribe({ 'signcolumn', 'numhl', 'linehl', 'show_deleted', 'word_diff' }, function()
+     M.reset()
+   end)
+diff --git a/lua/gitsigns/signs.lua b/lua/gitsigns/signs.lua
+index bc144e8..6c698c6 100644
+--- a/lua/gitsigns/signs.lua
++++ b/lua/gitsigns/signs.lua
+@@ -112,7 +112,7 @@ function M:add(bufnr, signs, filter)
+       local sign_hl_group = self:hl(ty, 'hl')
+       local ok, id_or_err = pcall(api.nvim_buf_set_extmark, bufnr, self.ns, lnum - 1, 0, {
+         id = lnum,
+-        sign_text = config.signcolumn and text or '',
++        -- Glyphs are rendered per window; these highlights remain buffer-wide.
+         priority = config.sign_priority,
+         sign_hl_group = self:hl(ty, 'hl'),
+         number_hl_group = self:hl(ty, 'numhl'),
+diff --git a/lua/gitsigns/unified.lua b/lua/gitsigns/unified.lua
+index 6ff20f7..576a15f 100644
+--- a/lua/gitsigns/unified.lua
++++ b/lua/gitsigns/unified.lua
+@@ -3,6 +3,7 @@ local HunkPreview = require('gitsigns.hunk_preview')
+ local DeletedPreview = require('gitsigns.deleted_preview')
+ local DiffBuffers = require('gitsigns.diff_buffers')
+ local util = require('gitsigns.util')
++local config = require('gitsigns.config').config
+ 
+ local api = vim.api
+ local M = {}
+@@ -20,6 +21,8 @@ local M = {}
+ --- @field previews Gitsigns.UnifiedPreview[]?
+ --- @field numberwidth? integer Original width, if widened for base line numbers.
+ --- @field min_numberwidth? integer Last width applied by this view.
++--- @field signcolumn? string Original option if space was reserved for virtual signs.
++--- @field min_signcolumn? string Last option applied by this view.
+ 
+ local views = {} --- @type table<integer, Gitsigns.UnifiedView>
+ local attached = {} --- @type table<integer, true>
+@@ -40,6 +43,9 @@ function M.close(win, keep_base)
+   then
+     vim.wo[win].numberwidth = view.numberwidth
+   end
++  if view.signcolumn and api.nvim_win_is_valid(win) and vim.wo[win].signcolumn == view.min_signcolumn then
++    vim.wo[win].signcolumn = view.signcolumn
++  end
+   if api.nvim_buf_is_valid(view.buf) then
+     api.nvim_buf_clear_namespace(view.buf, view.ns, 0, -1)
+   end
+@@ -104,6 +110,7 @@ local function render_previews(win, view, top, bot)
+           absolute_lnum = true,
+           leftcol = true,
+           lines = preview.lines,
++          sign = (config.signcolumn or config._statuscolumn) and config.signs_unified.delete.text or nil,
+         })
+     end
+   end
+@@ -184,6 +191,7 @@ local function watch(buf)
+         used = true
+         -- The old hunk positions are stale until the asynchronous diff finishes.
+         view.previews = nil
++        view.hunks = nil
+         vim.schedule(function()
+           async.run(update, win):raise_on_error()
+         end)
+@@ -227,6 +235,15 @@ function M.show(win, base_buf, created, loaded)
+   api.nvim__ns_set(ns, { wins = { win } })
+   local view = { buf = buf, base = base_buf, ns = ns }
+   views[win] = view
++  -- Virtual deleted lines do not make an automatic sign column allocate space.
++  local scl = vim.wo[win].signcolumn
++  local number_fallback = scl == 'number' and not vim.wo[win].number and not vim.wo[win].relativenumber
++  if config.signcolumn and (scl == 'auto' or scl:match('^auto:%d$') or number_fallback) then
++    local max = tonumber(scl:match('%d')) or 1
++    view.signcolumn = scl
++    view.min_signcolumn = max == 1 and 'yes' or ('auto:1-' .. max)
++    vim.wo[win].signcolumn = view.min_signcolumn
++  end
+   require('gitsigns.actions.preview').clear_preview_inline(buf)
+   watch(buf)
+   watch(base_buf)

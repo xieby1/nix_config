@@ -1,0 +1,12 @@
+--- a/lua/snacks/terminal.lua
++++ b/lua/snacks/terminal.lua
+@@ -138,9 +138,5 @@
+   if auto_close then
+     terminal:on("TermClose", function()
+-      if type(vim.v.event) == "table" and vim.v.event.status ~= 0 then
+-        Snacks.notify.error("Terminal exited with code " .. vim.v.event.status .. ".\nCheck for any errors.")
+-        return
+-      end
+       terminal:close()
+       vim.cmd.checktime()
+     end, { buf = true })
