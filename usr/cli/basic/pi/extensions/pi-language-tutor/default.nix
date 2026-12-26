@@ -7,6 +7,7 @@ in {
     patches = [
       ./report-review-events.patch
       ./learn-error-notify.patch
+      ./pi-web-review.patch
     ];
     postPatch = ''
       substituteInPlace src/config.ts src/flashcards.ts src/flashcard-settings.ts \
@@ -27,6 +28,9 @@ in {
       patch -p1 -d "$out/lib/node_modules/pi-language-tutor/node_modules/glimpseui" < ${./glimpse-stderr.patch}
     '';
   } + /lib/node_modules/pi-language-tutor;
+
+  # Render `lang-review` custom messages as distinct cards in pi-web.
+  home.file.".local/state/pi-web/plugins/languagetutor.card".source = ./pi-web-card;
 
   # Atomic writes replace file symlinks; link the writable directory instead.
   home.file.".pi/agent/pi-language-tutor".source = config.lib.file.mkOutOfStoreSymlink ~/Gist/Data/pi/pi-language-tutor;
