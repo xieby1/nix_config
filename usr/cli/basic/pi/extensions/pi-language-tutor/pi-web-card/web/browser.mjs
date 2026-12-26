@@ -93,14 +93,43 @@ const STYLES = `
   .item { display: grid; grid-template-columns: minmax(90px, max-content) 1fr; gap: 10px; padding-block: 5px; font-size: 13.5px; line-height: 1.5; align-items: baseline; }
   .term { font-weight: 600; color: var(--pi-purple, var(--pi-accent)); overflow-wrap: anywhere; }
   .note { color: var(--pi-text); overflow-wrap: anywhere; }
+  .header-side { display: inline-flex; align-items: center; gap: 10px; }
+  .speak {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid color-mix(in srgb, var(--card-accent) 35%, transparent);
+    background: transparent;
+    color: var(--card-accent);
+    cursor: pointer;
+  }
+  .speak:hover { background: color-mix(in srgb, var(--card-accent) 15%, transparent); }
+  .speak svg { width: 15px; height: 15px; }
   @media (max-width: 480px) { .item { grid-template-columns: 1fr; gap: 2px; } }
 `
 
-function renderCheck(html, data) {
+const SPEAKER_PATH = 'M3 9v6h4l5 4V5L7 9H3Zm13.5 3a4.5 4.5 0 0 0-2.1-3.8v7.6a4.5 4.5 0 0 0 2.1-3.8Zm0-8.5v2.1a8 8 0 0 1 0 12.8v2.1a10 10 0 0 0 0-17Z'
+
+function speakButton(html, id, text) {
+  if (!text) return null
+  const speak = (event) => {
+    event.stopPropagation()
+    window.dispatchEvent(new CustomEvent('pi-read-aloud:speak', { detail: { id, text } }))
+  }
+  return html`<button type="button" class="speak" title="朗读英文目标句" aria-label="朗读英文目标句" @click=${speak}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d=${SPEAKER_PATH}></path></svg>
+  </button>`
+}
+
+function renderCheck(html, data, entryId) {
   return html`
     <style>${STYLES}</style>
     <section class="card check" aria-label="Writing check">
-      <header><span>✏ Writing check</span><span class="meta">写作批改${data.items.length ? ` · ${data.items.length} 处` : ''}</span></header>
+      <header><span>✏ Writing check</span><div class="header-side"><span class="meta">写作批改${data.items.length ? ` · ${data.items.length} 处` : ''}</span>${speakButton(html, entryId ?? data.rephrase, data.rephrase)}</div></header>
       <div class="body">
         ${data.items.length ? html`<ul class="fixes">${data.items.map((item) => html`
           <li class="fix">
@@ -112,11 +141,11 @@ function renderCheck(html, data) {
     </section>`
 }
 
-function renderTutor(html, data) {
+function renderTutor(html, data, entryId) {
   return html`
     <style>${STYLES}</style>
     <section class="card tutor" aria-label="Writing tutor">
-      <header><span>🎓 Writing tutor</span><span class="meta">母语提示 · 地道表达</span></header>
+      <header><span>🎓 Writing tutor</span><div class="header-side"><span class="meta">母语提示 · 地道表达</span>${speakButton(html, entryId ?? data.sentence, data.sentence)}</div></header>
       <div class="body">
         ${data.sentence ? html`<div class="sentence">◇ ${data.sentence}</div>` : null}
         ${data.words.length ? html`
@@ -146,11 +175,11 @@ export default {
               if (!details || typeof details !== 'object') return undefined
               if (details.mode === 'check') {
                 const data = cleanCheck(details)
-                return data ? renderCheck(html, data) : undefined
+                return data ? renderCheck(html, data, entry.entryId) : undefined
               }
               if (details.mode === 'tutor') {
                 const data = cleanTutor(details)
-                return data ? renderTutor(html, data) : undefined
+                return data ? renderTutor(html, data, entry.entryId) : undefined
               }
               return undefined
             },
