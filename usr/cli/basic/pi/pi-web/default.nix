@@ -20,6 +20,12 @@ let
     inherit nodejs;
     nativeBuildInputs = [ pkgs.makeWrapper ];
 
+    # Render ```mermaid blocks as diagrams by default instead of the Highlighted code view.
+    postPatch = ''
+      substituteInPlace pi-web-plugins/mermaid/pi-web-plugin.ts \
+        --replace-fail 'languages: ["mermaid"],' 'renderMode: "automatic", languages: ["mermaid"],'
+    '';
+
     installPhase = ''
       runHook preInstall
       mkdir -p $out/lib/node_modules/pi-web $out/bin
