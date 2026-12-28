@@ -1,8 +1,8 @@
 diff --git a/pi-web-plugins/files/FilesPanel.test.ts b/pi-web-plugins/files/FilesPanel.test.ts
-index 8deea58..9ccaf3a 100644
+index 8deea58..8e419b1 100644
 --- a/pi-web-plugins/files/FilesPanel.test.ts
 +++ b/pi-web-plugins/files/FilesPanel.test.ts
-@@ -59,6 +59,56 @@ describe("Files panel component boundary", () => {
+@@ -59,6 +59,65 @@ describe("Files panel component boundary", () => {
      expect(icon.url).toBeUndefined();
    });
  
@@ -15,21 +15,30 @@ index 8deea58..9ccaf3a 100644
 +    await vi.waitFor(() => { expect(panel.shadowRoot?.textContent).toContain("README.md"); });
 +    const split = () => requiredElement(panel.shadowRoot?.querySelector(".split"), "split");
 +    const treeToggle = () => requiredElement(panel.shadowRoot?.querySelector<HTMLButtonElement>("button.tree-toggle"), "tree toggle");
-+    expect(treeToggle().querySelector("svg")).not.toBeNull();
++    const direction = () => {
++      const path = requiredElement(treeToggle().querySelector('svg path:last-child'), "direction chevron");
++      const [, y1, , y2, , y3] = (path.getAttribute('d') ?? '').match(/[\d.]+/g)?.map(Number) ?? [];
++      expect(y1).toBe(y3);
++      return (y2 ?? 0) > (y1 ?? 0) ? "down" : "up";
++    };
 +    expect(split().classList.contains("tree-collapsed")).toBe(false);
 +    expect(treeToggle().getAttribute("aria-pressed")).toBe("true");
++    expect(direction()).toBe("up");
 +
 +    treeToggle().click();
 +    await panel.updateComplete;
 +    expect(split().classList.contains("tree-collapsed")).toBe(true);
 +    expect(treeToggle().getAttribute("aria-pressed")).toBe("false");
++    expect(direction()).toBe("down");
 +    treeToggle().click();
 +    await panel.updateComplete;
 +    expect(split().classList.contains("tree-collapsed")).toBe(false);
++    expect(direction()).toBe("up");
 +
 +    await panel.runtime?.selectFile(context, "README.md");
 +    await panel.updateComplete;
 +    expect(split().classList.contains("tree-collapsed")).toBe(true);
++    expect(direction()).toBe("down");
 +
 +    treeToggle().click();
 +    await panel.updateComplete;
@@ -60,7 +69,7 @@ index 8deea58..9ccaf3a 100644
      const context = createContext();
      const panel = await mountPanel(context);
 diff --git a/pi-web-plugins/files/FilesPanel.ts b/pi-web-plugins/files/FilesPanel.ts
-index 2959c02..2a68bcf 100644
+index 2959c02..b124c6e 100644
 --- a/pi-web-plugins/files/FilesPanel.ts
 +++ b/pi-web-plugins/files/FilesPanel.ts
 @@ -65,6 +65,8 @@ export class WorkspaceFilesPanel extends LitElement {
@@ -137,12 +146,13 @@ index 2959c02..2a68bcf 100644
        }}>
          <span class="ui-file-leading" aria-hidden="true">${entry.type === "directory" ? (expanded ? "▾" : "▸") : html`<pi-web-files-icon .url=${this.icons?.resolveIcon(entry.path)}></pi-web-files-icon>`}</span>
          <span class="ui-file-label" dir="ltr">${entry.name}</span>
-@@ -552,6 +575,10 @@ export class WorkspaceFilesPanel extends LitElement {
+@@ -552,6 +575,11 @@ export class WorkspaceFilesPanel extends LitElement {
      .capability-error { box-sizing: border-box; width: min(100%, 420px); margin: auto; display: grid; gap: 8px; color: var(--pi-danger); padding: 24px; text-align: center; }
      .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
      .split { flex: 1 1 auto; min-height: 0; display: grid; grid-template-rows: minmax(160px, 34%) minmax(0, 1fr); }
-+    .split.tree-collapsed { grid-template-rows: minmax(0, 1fr); }
++    .split { grid-template-rows: minmax(0, 1fr); }
 +    .split.tree-collapsed .list { display: none; }
++    .split:not(.tree-collapsed) .viewer { display: none; }
 +    .tree-toggle { display: inline-flex; align-items: center; justify-content: center; }
 +    .tree-toggle svg { width: 16px; height: 16px; display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
      .list { border-bottom: 1px solid var(--pi-border); }
