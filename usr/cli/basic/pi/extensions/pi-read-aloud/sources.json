@@ -9,9 +9,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "46538128bc54aa54f7a829a4def045d3fc680336",
-      "url": "https://github.com/xieby1/pi-read-aloud/archive/46538128bc54aa54f7a829a4def045d3fc680336.tar.gz",
-      "hash": "sha256-RVBRcTirMLPeGh97frYUB8cFbn/R/9XmMC/gfUwqiYw="
+      "revision": "bf2f16cf7ed14f492aa265c9075c96248ca348d5",
+      "url": "https://github.com/xieby1/pi-read-aloud/archive/bf2f16cf7ed14f492aa265c9075c96248ca348d5.tar.gz",
+      "hash": "sha256-YboOVzx1UUwFXlrU392IAumUDai1fxg7iMnF6Q6+QQE="
     }
   },
   "version": 8
