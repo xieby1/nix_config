@@ -13,7 +13,7 @@ let
     pname = "pi-web";
     version = sources.pi-web.version;
     src = sources.pi-web;
-    patches = [ ./tree-button.patch ];
+    patches = [ ./tree-button.patch ./tree-no-tools.patch ];
 
     npmDepsFetcherVersion = 2;
     npmDepsHash = "sha256-9UZd0ymPeZCE7VusLLFv3ed24KvgvV+x+71NaYMA8nM=";
