@@ -37,8 +37,9 @@ in {
   #   ask envelope (`terminate: true`, `details.ask`, `interventionRequired: true`):
   #     * option `value` = option label (pi-web reports `selected <value>` to the model,
   #       never label, so value must be readable text); `detail` = description/header;
-  #     * option previews are folded into pi-web's top-level Markdown `context` field
-  #       (up to 64 KiB) since pi-web's card has no side-by-side preview pane;
+  #     * optional `context` (matching pi-web's native `ask_user` schema) is passed into
+  #       pi-web's top-level Markdown `context` field; when omitted, option previews are
+  #       folded into it (up to 64 KiB) since pi-web's card has no side-by-side preview pane;
   #     * string lengths are clamped to pi-web's requireText limit (1000 chars) so
   #       browser submit re-validation (resolveAskUserRequest) never rejects the ask.
   #

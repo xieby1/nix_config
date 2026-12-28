@@ -5,7 +5,7 @@
  import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
  import { isKeyRelease, isKeyRepeat, matchesKey, type OverlayHandle, type TUI } from "@earendil-works/pi-tui";
  import { type OpenQuestionnaire, registerAnswerChannel } from "./answer-channel.ts";
-@@ -94,8 +95,129 @@
+@@ -94,8 +95,146 @@
  	}
  }
  
@@ -30,9 +30,25 @@
 +// ---------------------------------------------------------------------------
 +
 +const PI_WEB_TEXT_MAX = 1_000; // pi-web ASK_USER_TEXT_MAX_LENGTH
++const PI_WEB_CONTEXT_MAX = 64 * 1024; // pi-web ASK_USER_CONTEXT_MAX_LENGTH
 +// Cap previews so 4 questions x 4 options (16 previews) plus headings stays below
-+// pi-web's ASK_USER_CONTEXT_MAX_LENGTH (64 * 1024), so context never needs cutting.
++// pi-web's ASK_USER_CONTEXT_MAX_LENGTH (64 * 1024) when context is derived from previews.
 +const PI_WEB_PREVIEW_MAX = 3_500;
++
++// Match pi-web's native `ask_user` optional top-level `context` param (Markdown shown
++// above the questions, e.g. a plan/proposal to review) alongside rpiv's `questions`.
++const AskUserParamsWithContextSchema = {
++	...QuestionParamsSchema,
++	properties: {
++		...QuestionParamsSchema.properties,
++		context: {
++			type: "string",
++			maxLength: PI_WEB_CONTEXT_MAX,
++			description:
++				"Markdown shown above the questions: everything the user must review before answering, such as a full proposal, draft, or plan.",
++		},
++	},
++};
 +
 +/**
 + * True only inside pi-web's extension host, not generic RPC clients (Zed, ACP).
@@ -59,7 +75,7 @@
 + * is deliberate: no promise parked across a human-scale wait that would die on a
 + * sessiond restart, no 5-minute timeout, and a durable Q&A card in the transcript.
 + */
-+function buildPiWebAskResult(typed: QuestionParams) {
++function buildPiWebAskResult(typed: QuestionParams & { context?: string }) {
 +	const questions = typed.questions.map((q, qi) => {
 +		const seenValues = new Set<string>();
 +		const options = q.options.map((o, oi) => {
@@ -90,7 +106,8 @@
 +	});
 +
 +	// Pi Web's card has no side-by-side preview pane, but its top-level `context`
-+	// field renders Markdown above the questions — fold option previews there.
++	// field renders Markdown above the questions — use explicit context when given,
++	// else fold option previews there.
 +	const previewSections = typed.questions.flatMap((q, qi) => {
 +		const withPreview = q.options.filter((o) => o.preview && o.preview.trim().length > 0);
 +		if (withPreview.length === 0) return [];
@@ -100,7 +117,7 @@
 +			.join("\n\n");
 +		return [`### ${qi + 1}. ${title}\n\n${body}`];
 +	});
-+	const context = previewSections.join("\n\n");
++	const context = (typed.context?.trim() || previewSections.join("\n\n")).slice(0, PI_WEB_CONTEXT_MAX);
 +
 +	const ask = {
 +		askId: randomUUID(),
@@ -137,7 +154,7 @@
  
  const ERROR_NO_UI = "Error: UI not available (running in non-interactive mode)";
  
-@@ -467,10 +589,12 @@
+@@ -467,10 +606,12 @@
  
  export const DEFAULT_PROMPT_SNIPPET = `Ask the user up to ${MAX_QUESTIONS} structured questions (${MIN_OPTIONS}-${MAX_OPTIONS} options each) when requirements are ambiguous`;
  export const DEFAULT_PROMPT_GUIDELINES: string[] = [
@@ -152,7 +169,16 @@
  ];
  
  export const DEFAULT_TOOL_DESCRIPTION = `Ask the user one or more structured questions during execution. Use when you need to:
-@@ -534,6 +658,12 @@
+@@ -505,7 +646,7 @@
+ 		description: guidance.description ?? DEFAULT_TOOL_DESCRIPTION,
+ 		promptSnippet: guidance.promptSnippet ?? DEFAULT_PROMPT_SNIPPET,
+ 		promptGuidelines: guidance.promptGuidelines ?? DEFAULT_PROMPT_GUIDELINES,
+-		parameters: QuestionParamsSchema,
++		parameters: AskUserParamsWithContextSchema,
+ 		// Undo double-encoded nested arguments before Pi validates them (#244).
+ 		prepareArguments: prepareQuestionArguments,
+ 		renderCall: (args, theme) => renderAskCall(args, theme),
+@@ -534,6 +675,12 @@
  			// the sequential dialog walker up front, skipping the TUI render-graph
  			// import entirely; RPC builds that predate ctx.mode are caught by the
  			// custom()-resolved-undefined backstop below. See ./rpc-fallback.ts.
