@@ -1,0 +1,252 @@
+diff --git a/pi-web-plugins/language-spanish/catalogs.ts b/pi-web-plugins/language-spanish/catalogs.ts
+index 976875b..c438607 100644
+--- a/pi-web-plugins/language-spanish/catalogs.ts
++++ b/pi-web-plugins/language-spanish/catalogs.ts
+@@ -1320,6 +1320,7 @@ const catalogs: Record<string, Record<string, string>> = {
+     "noModel": "sin modelo",
+     "status": "Estado de la sesión",
+     "selectModel": "Seleccionar modelo",
++    "treeTitle": "Navegar por el árbol de la sesión (/tree)",
+     "thinking": "Nivel de razonamiento: {level}",
+     "context": "Contexto de plugins pendiente",
+     "remove": "Quitar {name}",
+diff --git a/pi-web-plugins/language-swedish/catalogs.ts b/pi-web-plugins/language-swedish/catalogs.ts
+index ff169e5..384e24b 100644
+--- a/pi-web-plugins/language-swedish/catalogs.ts
++++ b/pi-web-plugins/language-swedish/catalogs.ts
+@@ -607,6 +607,7 @@ const catalogs: Record<string, Record<string, string>> = {
+     "noModel": "ingen modell",
+     "status": "Sessionsstatus",
+     "selectModel": "Välj modell",
++    "treeTitle": "Navigera i sessionsträdet (/tree)",
+     "thinking": "Resonemangsnivå: {level}",
+     "context": "Väntande tilläggskontext",
+     "remove": "Ta bort {name}",
+diff --git a/src/client/src/components/PiWebApp.rendering.test.ts b/src/client/src/components/PiWebApp.rendering.test.ts
+index e2f78d2..180dd90 100644
+--- a/src/client/src/components/PiWebApp.rendering.test.ts
++++ b/src/client/src/components/PiWebApp.rendering.test.ts
+@@ -7,7 +7,8 @@ import { useDeferredContent, settleDeferredContent } from "../formatting/deferre
+ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+ import { initialAppState, type AppState } from "../appState";
+ import type { SessionInfo, SessionStatus, SessionWarning, Workspace } from "../api";
+-import { configApi } from "../api";
++import { api, configApi } from "../api";
++import type { SessionTreeNavigator } from "./SessionTreeNavigator";
+ import { SessionController } from "../controllers/sessionController";
+ import { reportBrowserError, sessionBrowserErrorScope, workspaceBrowserErrorScope, type BrowserErrorRecovery } from "../browserErrors";
+ import { machineSessionKey } from "../machineKeys";
+@@ -902,6 +903,51 @@ describe("application rendering boundaries", () => {
+     expect(app.shadowRoot?.querySelector("app-mobile-main-tabs")).toBeNull();
+   });
+ 
++  it("opens the session tree without submitting the draft and guards replacement on continue", async () => {
++    const run = vi.spyOn(api, "runCommand").mockResolvedValue({ type: "tree", tree: {
++      nodes: [{ id: "root", parentId: null, kind: "user", summary: "Hello" }], activeLeafId: "root", activePathIds: ["root"],
++    } });
++    const navigate = vi.spyOn(SessionController.prototype, "navigateTree").mockResolvedValue({ cancelled: true });
++    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
++    vi.stubGlobal("confirm", confirm);
++    const key = machineSessionKey("local", session.id);
++    saveDraft(key, "unsent");
++    saveStagedAttachments(key, [{ id: "file", kind: "file", name: "notes.txt", mimeType: "text/plain", data: "aGk=", size: 2 }]);
++    const app = await mountApp({ selectedSession: session, status: sessionStatus(session.id) });
++    await settle(app);
++    const editor = promptEditor(app);
++    const button = editor.renderRoot.querySelector<HTMLButtonElement>('[data-composer-action="tree"]');
++    if (!button) throw new Error("Missing Tree button");
++    button.click();
++    await settle(app);
++    expect(run).toHaveBeenCalledWith(session, "/tree", "local");
++    const dialog = app.renderRoot.querySelector<SessionTreeNavigator>("session-tree-navigator");
++    if (!dialog) throw new Error("Missing tree navigator");
++    expect(confirm).not.toHaveBeenCalled();
++    await dialog.onNavigate?.("root", { mode: "none" });
++    expect(navigate).not.toHaveBeenCalled();
++    await dialog.onNavigate?.("root", { mode: "none" });
++    expect(navigate).toHaveBeenCalledOnce();
++    dialog.onCancel?.();
++    await settle(app);
++    expect(editor.view?.state.doc.toString()).toBe("unsent");
++    expect(editor.renderRoot.querySelector(".attachments")?.textContent).toContain("notes.txt");
++  });
++
++  it("disables tree navigation before startup completes and during work", async () => {
++    const app = await mountApp({ selectedSession: session });
++    for (const patch of [
++      { selectedSession: { ...session, id: "creating:pending" }, status: sessionStatus("creating:pending") },
++      { selectedSession: session, status: { ...sessionStatus(session.id), isStreaming: true } },
++      { status: { ...sessionStatus(session.id), isCompacting: true } },
++      { selectedSession: { ...session, archived: true }, status: sessionStatus(session.id) },
++    ]) {
++      patchState(app, patch);
++      await settle(app);
++      expect(promptEditor(app).renderRoot.querySelector<HTMLButtonElement>('[data-composer-action="tree"]')?.disabled).toBe(true);
++    }
++  });
++
+   it("composes transcript, composer, and status under one conversation boundary", async () => {
+     const status = { ...sessionStatus(session.id), isStreaming: true };
+     const app = await mountApp({ selectedSession: session, status });
+diff --git a/src/client/src/components/PiWebApp.ts b/src/client/src/components/PiWebApp.ts
+index e8b8187..1c6baa8 100644
+--- a/src/client/src/components/PiWebApp.ts
++++ b/src/client/src/components/PiWebApp.ts
+@@ -103,7 +103,7 @@ import "./SessionCleanupDialog";
+ import "./SessionRenameDialog";
+ import "./RestartDialog";
+ import type { RestartDialog } from "./RestartDialog";
+-import "./SessionTreeNavigator";
++import { sessionTreeEntryReturnsToEditor } from "./SessionTreeNavigator";
+ import "./ConversationLayout";
+ import type { QuestionActions } from "./questionActions";
+ import { openTranscriptQuestion } from "../chatQuestions";
+@@ -2788,7 +2788,13 @@ export class PiWebApp extends LitElement {
+     };
+   }
+ 
++  private readonly handleOpenTree = () => { void this.sessions.runCommand("/tree"); };
++
+   private async navigateSessionTree(targetId: string, summaryChoice: SessionTreeSummaryChoice): Promise<SessionTreeNavigateResult> {
++    const target = this.state.treeDialog?.nodes.find(node => node.id === targetId);
++    const hasDraft = (this.promptEditor?.view?.state.doc.length ?? 0) > 0;
++    if (hasDraft && target && sessionTreeEntryReturnsToEditor(target.kind)
++      && !window.confirm(chatActionMessages.t("backDraft"))) return { cancelled: true };
+     const originMachineId = selectedMachineId(this.state);
+     const originSessionId = this.state.selectedSession?.id;
+     const originNavigationSeq = this.navigationSelectionSeq;
+@@ -4864,7 +4870,9 @@ export class PiWebApp extends LitElement {
+             <conversation-layout .questionActions=${questionActions} .onChatMode=${this.handleChatMode} .status=${state.status} .activity=${state.activity} .sending=${state.sendingPrompts[state.selectedSession.id] === true} .visualEffects=${this.chatBehaviors.visualEffects}>
+             ${this.renderChatView(state, state.selectedSession)}
+             <div class="composer-area" slot="composer">
+-              <prompt-editor .chatNavigation=${this.chatNavigation} ?inert=${activityNoticeVisible || this.isRevertingMessage(state)} .promptChips=${this.selectedPromptChips()} .onRemoveChip=${this.handleRemovePromptChip} .shortcuts=${this.shortcutConfig} .defaultStreamingBehavior=${this.defaultStreamingBehavior} .sessionId=${state.selectedSession.id} .cwd=${state.selectedWorkspace?.path} .machineId=${selectedMachineId(state)} .projectId=${state.selectedWorkspace?.projectId} .workspaceId=${state.selectedWorkspace?.id} .attachmentsFolder=${workspaceEffectiveAttachmentsFolder(state.selectedWorkspace?.effectiveConfig, this.workspaceAttachmentsDefaultFolder)} .disabled=${state.selectedSession.archived === true || activityNoticeVisible || this.isRevertingMessage(state)} .canSteer=${state.status?.isStreaming === true} .isCompacting=${state.status?.isCompacting === true} .canStop=${state.status?.isStreaming === true || state.status?.isBashRunning === true || state.status?.isCompacting === true || (state.status?.pendingMessageCount ?? 0) > 0} .status=${state.status} .availableThinkingLevels=${state.availableThinkingLevels} .sending=${state.sendingPrompts[state.selectedSession.id] === true} .onFocusSessions=${this.focusSessions} .onSend=${this.handleSendPrompt} .onStop=${this.handleStopActiveWork} .onSelectModel=${this.handleSelectModel} .onSelectThinking=${this.handleSelectThinking}></prompt-editor>
++              <prompt-editor .chatNavigation=${this.chatNavigation} ?inert=${activityNoticeVisible || this.isRevertingMessage(state)} .promptChips=${this.selectedPromptChips()} .onRemoveChip=${this.handleRemovePromptChip} .shortcuts=${this.shortcutConfig} .defaultStreamingBehavior=${this.defaultStreamingBehavior} .sessionId=${state.selectedSession.id} .cwd=${state.selectedWorkspace?.path} .machineId=${selectedMachineId(state)} .projectId=${state.selectedWorkspace?.projectId} .workspaceId=${state.selectedWorkspace?.id} .attachmentsFolder=${workspaceEffectiveAttachmentsFolder(state.selectedWorkspace?.effectiveConfig, this.workspaceAttachmentsDefaultFolder)} .disabled=${state.selectedSession.archived === true || activityNoticeVisible || this.isRevertingMessage(state)} .canSteer=${state.status?.isStreaming === true} .isCompacting=${state.status?.isCompacting === true} .canStop=${state.status?.isStreaming === true || state.status?.isBashRunning === true || state.status?.isCompacting === true || (state.status?.pendingMessageCount ?? 0) > 0} .status=${state.status} .availableThinkingLevels=${state.availableThinkingLevels} .sending=${state.sendingPrompts[state.selectedSession.id] === true} .onFocusSessions=${this.focusSessions} .onSend=${this.handleSendPrompt} .onStop=${this.handleStopActiveWork} .onSelectModel=${this.handleSelectModel} .onSelectThinking=${this.handleSelectThinking}
++                .onOpenTree=${isCreatingSessionId(state.selectedSession.id) || state.activity?.phase === "active" || isSessionActive(state.status) ? undefined : this.handleOpenTree}
++              ></prompt-editor>
+               ${this.renderSessionActivityNotice()}
+             </div>
+             ${this.renderStatusBar(state)}
+diff --git a/src/client/src/components/PromptEditor.shortcuts.test.ts b/src/client/src/components/PromptEditor.shortcuts.test.ts
+index b472c13..c80bc39 100644
+--- a/src/client/src/components/PromptEditor.shortcuts.test.ts
++++ b/src/client/src/components/PromptEditor.shortcuts.test.ts
+@@ -68,7 +68,8 @@ describe("composer send behavior", () => {
+     editor.defaultStreamingBehavior = preference;
+     editor.canSteer = true;
+     await editor.updateComplete;
+-    expect([...editor.renderRoot.querySelectorAll<HTMLButtonElement>(".actions button")].map((button) => button.getAttribute("aria-label"))).toEqual(["Queue message", "Steer current response", "Stop current work"]);
++    const sendActions = () => [...editor.renderRoot.querySelectorAll<HTMLButtonElement>(".ui-composer-actions button")].map(button => button.getAttribute("aria-label"));
++    expect(sendActions()).toEqual(["Queue message", "Steer current response", "Stop current work"]);
+     const steer = editor.shadowRoot?.querySelector<HTMLButtonElement>(".steer-button");
+     steer?.click();
+     expect(editor.onSend).toHaveBeenCalledOnce();
+@@ -77,7 +78,7 @@ describe("composer send behavior", () => {
+     editor.defaultStreamingBehavior = preference === "steer" ? "followUp" : "steer";
+     await editor.updateComplete;
+     expect(editor.renderRoot.querySelector(".default-send-action")?.getAttribute("aria-label")).toBe(preference === "steer" ? "Queue message" : "Steer current response");
+-    expect([...editor.renderRoot.querySelectorAll<HTMLButtonElement>(".actions button")].map((button) => button.getAttribute("aria-label"))).toEqual(["Queue message", "Steer current response", "Stop current work"]);
++    expect(sendActions()).toEqual(["Queue message", "Steer current response", "Stop current work"]);
+   });
+ });
+ 
+diff --git a/src/client/src/components/PromptEditor.ts b/src/client/src/components/PromptEditor.ts
+index b96a0ab..a7f8ee7 100644
+--- a/src/client/src/components/PromptEditor.ts
++++ b/src/client/src/components/PromptEditor.ts
+@@ -23,7 +23,7 @@ import { MOBILE_PROMPT_ENTER_MEDIA_QUERY, shouldUsePromptEnterShiftShortcut } fr
+ import { composerSendShortcut, matchesComposerSend } from "../composerShortcuts";
+ import { normalizeShortcut, type ShortcutPreferenceConfig } from "../keyboardShortcuts";
+ import { promptEditorStyles, type CompletionItem } from "./shared";
+-import { renderAttachIcon, renderCameraIcon, renderPhotosIcon, renderSendIcon, renderQueueIcon, renderSteerIcon, renderStopIcon, renderThinkingGauge } from "./promptEditorIcons";
++import { renderAttachIcon, renderCameraIcon, renderPhotosIcon, renderSendIcon, renderQueueIcon, renderSteerIcon, renderStopIcon, renderThinkingGauge, renderTreeIcon } from "./promptEditorIcons";
+ import { AnchoredPopupController } from "./anchoredPopup";
+ import { thinkingGauge, thinkingLevelLabel } from "../../../shared/thinkingLevels";
+ import "./AutocompleteMenu";
+@@ -99,6 +99,7 @@ export class PromptEditor extends LitElement {
+   @property({ attribute: false }) onStop?: () => void;
+   @property({ attribute: false }) onSelectModel?: () => void;
+   @property({ attribute: false }) onSelectThinking?: () => void;
++  @property({ attribute: false }) onOpenTree?: () => void;
+   @property({ attribute: false }) availableThinkingLevels: readonly string[] = [];
+   @query(".markdown-editor") private editorHost?: HTMLDivElement;
+   @query(".attachment-input") private attachmentInput?: HTMLInputElement;
+@@ -266,7 +267,14 @@ export class PromptEditor extends LitElement {
+           <autocomplete-menu .onClose=${() => { this.closeCompletions(); }} .items=${this.completions} .selectedIndex=${this.selectedIndex} .onPick=${(item: CompletionItem) => { this.pick(item); }}></autocomplete-menu>
+         </div>
+         <div class="actions ui-toolbar ui-toolbar--primary ui-toolbar--borderless ui-composer-toolbar">
+-          ${this.renderCompactStatus()}
++          <div class="compact-status" aria-label=${messages.t("status")}>
++            <div class="ui-toolbar-group ui-toolbar-group--bounded ui-composer-settings">
++              ${this.renderModelSettings()}
++              <button type="button" class="ui-button ui-button--icon icon-button" data-composer-action="tree" aria-haspopup="dialog"
++                ?disabled=${busy || !this.status || !this.onOpenTree} title=${messages.t("treeTitle")} aria-label=${messages.t("treeTitle")}
++                @click=${this.onOpenTree}>${renderTreeIcon()}</button>
++            </div>
++          </div>
+           <div class="ui-toolbar-group ui-composer-actions">
+             <button class="ui-button ui-button--icon icon-button send-button ${defaultAction === submitAction ? "default-send-action" : ""}" data-composer-action=${submitAction} data-default=${defaultAction === submitAction} ?disabled=${busy} title=${messages.t(queuesInput ? "queueTitle" : "send")} aria-label=${messages.t(queuesInput ? "queue" : "send")} @click=${() => { this.send("followUp"); }}>${queuesInput ? renderQueueIcon() : renderSendIcon()}</button>
+             ${this.canSteer && !this.isCompacting ? html`<button class="ui-button ui-button--icon icon-button steer-button ${defaultAction === "steer" ? "default-send-action" : ""}" data-composer-action="steer" data-default=${defaultAction === "steer"} ?disabled=${busy} title=${messages.t("steerTitle")} aria-label=${messages.t("steer")} @click=${() => { this.send("steer"); }}>${renderSteerIcon()}</button>` : null}
+@@ -311,18 +319,14 @@ export class PromptEditor extends LitElement {
+     return this.editor;
+   }
+ 
+-  private renderCompactStatus() {
++  private renderModelSettings() {
+     const status = this.status;
+     if (status === undefined) return null;
+     const model = status.model?.id ?? messages.t("noModel");
+     const provider = status.model?.provider !== undefined && status.model.provider !== "" ? `${status.model.provider}/` : "";
+     return html`
+-      <div class="compact-status" aria-label=${messages.t("status")}>
+-        <div class="ui-toolbar-group ui-toolbar-group--bounded ui-composer-settings">
+-          <button class="ui-button select-model" data-composer-action="model" title=${messages.t("selectModel")} @click=${() => this.onSelectModel?.()}>${provider}${model}</button>
+-          <button class="ui-button ui-button--icon select-thinking icon-button" data-composer-action="thinking" title=${messages.t("thinking", { level: thinkingLevelLabel(status.thinkingLevel) })} aria-label=${messages.t("thinking", { level: thinkingLevelLabel(status.thinkingLevel) })} @click=${() => this.onSelectThinking?.()}>${renderThinkingGauge(thinkingGauge(status.thinkingLevel, this.availableThinkingLevels))}</button>
+-        </div>
+-      </div>
++      <button class="ui-button select-model" data-composer-action="model" title=${messages.t("selectModel")} @click=${() => this.onSelectModel?.()}>${provider}${model}</button>
++      <button class="ui-button ui-button--icon select-thinking icon-button" data-composer-action="thinking" title=${messages.t("thinking", { level: thinkingLevelLabel(status.thinkingLevel) })} aria-label=${messages.t("thinking", { level: thinkingLevelLabel(status.thinkingLevel) })} @click=${() => this.onSelectThinking?.()}>${renderThinkingGauge(thinkingGauge(status.thinkingLevel, this.availableThinkingLevels))}</button>
+     `;
+   }
+ 
+@@ -840,7 +844,7 @@ export class PromptEditor extends LitElement {
+ }
+ 
+ // The only `status` fields the template reads directly are the model identity
+-// and thinking level (shown in renderCompactStatus). Everything else the editor
++// and thinking level (shown in renderModelSettings). Everything else the editor
+ // cares about (canSteer/canStop/isCompacting/sending) is passed as a separate
+ // property that Lit already diffs by value. Comparing just these fields lets us
+ // ignore the per-token status churn that does not change anything on screen.
+diff --git a/src/client/src/components/promptEditor.messages.ts b/src/client/src/components/promptEditor.messages.ts
+index 21abffd..e47e711 100644
+--- a/src/client/src/components/promptEditor.messages.ts
++++ b/src/client/src/components/promptEditor.messages.ts
+@@ -24,6 +24,7 @@ export default {
+   noModel: message("no model", "Fallback when no model is selected"),
+   status: message("Session status", "Model and thinking controls group name"),
+   selectModel: message("Select model", "Model selector tooltip"),
++  treeTitle: message("Navigate session tree (/tree)", "Session tree button tooltip and accessible name; /tree is a literal command"),
+   thinking: message<{ level: string }>("Thinking level: {level}", "Thinking selector accessible name and tooltip; level is a runtime identifier"),
+   context: message("Pending plugin context", "Staged plugin context group name"),
+   remove: message<{ name: string }>("Remove {name}", "Remove a named context chip or attachment; name is unmodified user/plugin content"),
+diff --git a/src/client/src/components/promptEditorIcons.ts b/src/client/src/components/promptEditorIcons.ts
+index 45bffc8..413bf14 100644
+--- a/src/client/src/components/promptEditorIcons.ts
++++ b/src/client/src/components/promptEditorIcons.ts
+@@ -32,6 +32,16 @@ export function renderAttachIcon(): TemplateResult {
+   `;
+ }
+ 
++export function renderTreeIcon(): TemplateResult {
++  return svg`
++    <svg class="prompt-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
++      <path d="M6 3v12m0 0c0-6 12 0 12-6"></path>
++      <circle cx="6" cy="18" r="3"></circle>
++      <circle cx="18" cy="6" r="3"></circle>
++    </svg>
++  `;
++}
++
+ export function renderSendIcon(): TemplateResult {
+   return svg`
+     <svg class="prompt-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
