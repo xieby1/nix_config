@@ -18,6 +18,8 @@ let
       ./tree-no-tools.patch
       ./files-toggles.patch
       ./code-highlight-all-langs.patch
+      # Keep file viewer filename and actions on one row below 640px (upstream stacks them).
+      ./viewer-header-line.patch
     ];
 
     npmDepsFetcherVersion = 2;
