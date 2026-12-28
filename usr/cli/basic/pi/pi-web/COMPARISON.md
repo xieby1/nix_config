@@ -76,8 +76,8 @@ Config reuse is **not** blocked by bundling — all three read `~/.pi/agent` (or
   - **English-only**; feature gaps noted 2026-09 (not all re-checked): no PDF/DOCX/audio preview
     (#119); no ANSI tool output (#121); no chat minimap (#118); no per-message rewind/fork
     (#237, #221); no web push (#193).
-  - Auto-installs bundled Pi packages (`pi-session-naming` etc.) into `settings.json` → needs
-    our `pi-package-dismissals.json` + `yq` activation cleanup and `test.nix`.
+  - Auto-installs bundled Pi packages (`pi-session-naming` etc.) into `settings.json`; its
+    `pi-package-provisioning.json` ledger prevents reinstalling already-provisioned ones.
   - `pi-read-aloud` browser plugin uses jmfederico's `piWeb.plugins` host — only works here
     (and under compatible plugin hosts), not under agegr.
   - Session views go blank after a session-daemon restart, no replay (#185).
@@ -241,9 +241,8 @@ still intact:
    always-on box (Stability stats are from 2026-09).
 
 Accepted trade-offs of staying on jmfederico: English-only UI, fewer client features
-(preview/fork/push gaps listed above), `pi-package-dismissals.json` + `yq` cleanup for its
-auto-installed packages, session views blanking after a sessiond restart (#185), slower
-bug closure. Also on agegr, idle eviction itself is milder than first assumed (only idle
+(preview/fork/push gaps listed above), session views blanking after a sessiond restart
+(#185), slower bug closure. Also on agegr, idle eviction itself is milder than first assumed (only idle
 sessions sleep, and `PI_WEB_IDLE_TIMEOUT_MS=0` disables it) — the blockers are subpath,
 restart survival, bundled SDK and plugin incompatibility.
 
@@ -258,9 +257,9 @@ outweigh bundled SDK, in-process runtime and subpath friction.
   `pi-web-web.service` (`bin/pi-web-server`), `PI_WEB_DATA_DIR=~/.local/state/pi-web`,
   `PI_WEB_PORT` from `./port.nix` (`8504`); units inherit manager PATH so terminal/bash find
   our Nix `pi`. Units are declarative — never run `pi-web install`.
-- Auto-install of jmfederico's bundled packages is suppressed via
-  `pi-package-dismissals.json` plus an idempotent `yq` activation cleanup of
-  `@jmfederico/pi-session-naming` in `~/.pi/agent/settings.json` (tested in `./test.nix`).
+- Bundled package auto-install state (`pi-package-provisioning.json` and
+  `pi-package-dismissals.json`) lives writable in `~/.local/state/pi-web/`, owned by pi-web;
+  Home Manager manages none of those JSON files.
 - Caddy on aliyun (`usr/cli/server/caddy/pi-web/`): `handle /pi/dell/*` with `import auth`
   (Authelia), `uri strip_prefix /pi/dell`, `reverse_proxy` to local bridge port `9008`;
   `pi-web-bridge-dell.service` (`socat`) forwards that loopback port over aliyun's userspace

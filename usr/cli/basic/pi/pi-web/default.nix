@@ -1,4 +1,4 @@
-{ config, pkgs, lib, ... }:
+{ config, pkgs, ... }:
 let
   sources = import <npins> {input = ./sources.json;};
   inherit (config.home) homeDirectory;
@@ -51,27 +51,9 @@ in
 {
   home.packages = [ pi-web ];
 
-  # Prevent pi-web from auto-installing packages into the managed Pi settings.
-  home.file.".local/state/pi-web/pi-package-dismissals.json".text = builtins.toJSON {
-    dismissals = map (packageId: {
-      profileDir = "${homeDirectory}/.pi/agent";
-      inherit packageId;
-      dismissedAt = "1970-01-01T00:00:00.000Z";
-    }) [ "@jmfederico/pi-session-naming" "@jmfederico/pi-relay" "@jmfederico/pi-web-workflows" ];
-  };
+  # Bundled package provisioning is owned by pi-web's own pi-package-provisioning.json
+  # ledger (~/.local/state/pi-web/); it never reinstalls already-provisioned packages.
 
-  # A dismissal prevents reinstalling; remove references installed before it existed.
-  home.activation.disablePiWebSessionNaming = lib.hm.dag.entryAfter [ "onFilesChange" ] ''
-    if [[ -f "${homeDirectory}/.pi/agent/settings.json" ]]; then
-      run ${lib.getExe pkgs.yq-go} -i '
-        .packages = ((.packages // []) | map(select(
-          ((.source // .) | test("(^npm:@jmfederico/pi-session-naming(@.*)?$|^@jmfederico/pi-session-naming(@.*)?$|/pi-web/dist/pi-packages/session-naming/?$)")) | not
-        )))
-      ' "${homeDirectory}/.pi/agent/settings.json"
-    fi
-  '';
-
-  # Web/API restarts do not interrupt in-flight work; the daemon owns the runtimes.
   systemd.user.services.pi-web-sessiond = {
     Unit = {
       Description = "pi-web session daemon (owns Pi session runtimes)";
@@ -101,6 +83,7 @@ in
     };
   };
 
+  # Web/API restarts do not interrupt in-flight work; the daemon owns the runtimes.
   systemd.user.services.pi-web-web = {
     Unit = {
       Description = "pi-web web/API server";
