@@ -1,0 +1,76 @@
+diff --git a/pi-web-plugins/code-highlight/pi-web-plugin.ts b/pi-web-plugins/code-highlight/pi-web-plugin.ts
+index 6d8b5c9..ba94465 100644
+--- a/pi-web-plugins/code-highlight/pi-web-plugin.ts
++++ b/pi-web-plugins/code-highlight/pi-web-plugin.ts
+@@ -1,9 +1,13 @@
+ import type { ContentRenderRequest, StylesheetIntegrationCapabilityV1, SyntaxHighlightingCapability, PluginCapability, PiWebPlugin } from "@jmfederico/pi-web/plugin-api";
+-import hljs from "highlight.js/lib/common";
++import hljs from "highlight.js";
+ import { HighlightedCode } from "./HighlightedCode";
+ import { TokenHighlightedCode } from "./TokenHighlightedCode";
+ import definitions from "./codeHighlight.messages";
+ 
++// shortcut: all 193 default grammars; ambiguous extensions like .m/.cls follow highlight.js's upstream aliases.
++hljs.registerAliases(["vhd"], { languageName: "vhdl" });
++const specialFileLanguages: Record<string, string> = { dockerfile: "dockerfile", "cmakelists.txt": "cmake" };
++
+ const stylesheetIntegrationCapability: PluginCapability<StylesheetIntegrationCapabilityV1, 1> = {
+   pluginId: "pi-web", id: "stylesheet-integration", version: 1,
+   parse(value) {
+@@ -40,7 +44,8 @@ function builtInLanguage(request: Pick<ContentRenderRequest, "language" | "fileP
+   const language = request.language?.trim().split(/\s/u)[0]?.toLowerCase();
+   const name = request.filePath?.split(/[\\/]/u).at(-1);
+   const extension = name?.includes(".") === true ? name.split(".").at(-1)?.toLowerCase() : undefined;
+-  const candidate = language !== undefined && hljs.getLanguage(language) !== undefined ? language : extension;
++  const fileLanguage = name === undefined ? undefined : specialFileLanguages[name.toLowerCase()];
++  const candidate = language !== undefined && hljs.getLanguage(language) !== undefined ? language : fileLanguage ?? extension;
+   const grammar = candidate === undefined ? undefined : hljs.getLanguage(candidate);
+   // Plain text and its aliases add neither syntax coloring nor a useful alternate view.
+   return grammar !== undefined && grammar !== hljs.getLanguage("plaintext") ? candidate : undefined;
+diff --git a/src/client/src/formatting/codeHighlight.test.ts b/src/client/src/formatting/codeHighlight.test.ts
+index 7ec0c52..9a5120c 100644
+--- a/src/client/src/formatting/codeHighlight.test.ts
++++ b/src/client/src/formatting/codeHighlight.test.ts
+@@ -52,14 +52,14 @@ it("highlights completed chat fences automatically, preserves source safely, and
+ 
+ it("extends the one Highlighted renderer with plugin grammars and filename matching", async () => {
+   const source = 'let x = "<script>";';
+-  const view = await mount(`\`\`\`nix\n${source}\n\`\`\``, async (registry) => {
+-    expect(registry.contentRendering.listRenderers({ machineId: "local", text: source, language: "nix" })).toEqual([]);
+-    await registry.register({ id: "nix-grammar", plugin: {
+-      apiVersion: 5, name: "Nix grammar", activate: () => ({ contributions: { syntaxHighlighters: [{
+-        id: "nix", languages: ["nix"], fileExtensions: ["nix"], highlight: () => [{ from: 0, to: 3, kind: "keyword" }],
++  const view = await mount(`\`\`\`zig\n${source}\n\`\`\``, async (registry) => {
++    expect(registry.contentRendering.listRenderers({ machineId: "local", text: source, language: "zig" })).toEqual([]);
++    await registry.register({ id: "zig-grammar", plugin: {
++      apiVersion: 5, name: "Zig grammar", activate: () => ({ contributions: { syntaxHighlighters: [{
++        id: "zig", languages: ["zig"], fileExtensions: ["zig"], highlight: () => [{ from: 0, to: 3, kind: "keyword" }],
+       }] } }),
+     } });
+-    expect(registry.contentRendering.listRenderers({ machineId: "local", text: source, filePath: "flake.nix" }))
++    expect(registry.contentRendering.listRenderers({ machineId: "local", text: source, filePath: "build.zig" }))
+       .toEqual([{ id: "code-highlight:highlighted", label: "Highlighted", title: "Highlighted", renderMode: "automatic" }]);
+   });
+   const host = view.renderRoot.querySelector<ContentRendererHost>("pi-web-content-renderer");
+@@ -155,6 +155,21 @@ it.each(["text", "plaintext", "txt", "TEXT", "text extra"])("keeps explicit plai
+   expect(view.renderRoot.querySelector(".code-block-wrapper button")).not.toBeNull();
+ });
+ 
++it("highlights the full default grammar set, aliases and special filenames", async () => {
++  const registry = new PluginRegistry();
++  await registry.register({ id: "code-highlight", plugin: adaptPublicPlugin(plugin) });
++  for (const filePath of [
++    "flake.nix", "Main.scala", "rtl/top.v", "rtl/top.sv", "rtl/defs.svh",
++    "top.vhdl", "top.vhd", "scripts/run.tcl", "Dockerfile", "deploy.dockerfile",
++    "cmake/utils.cmake", "CMakeLists.txt", "proto/api.proto", "src/Main.hs", "src/lib.rs",
++  ]) {
++    expect(registry.contentRendering.listRenderers({ machineId: "local", text: "sample", filePath }), filePath).toHaveLength(1);
++  }
++  expect(registry.contentRendering.listRenderers({ machineId: "local", text: "{ pkgs }: pkgs.hello", language: "nix" })).toHaveLength(1);
++  expect(registry.contentRendering.listRenderers({ machineId: "local", text: "main = putStrLn \"hi\"", language: "haskell" })).toHaveLength(1);
++  await registry.dispose();
++});
++
+ it("skips plain-text files and respects explicit plain text over a code filename", async () => {
+   const registry = new PluginRegistry();
+   await registry.register({ id: "code-highlight", plugin: adaptPublicPlugin(plugin) });
