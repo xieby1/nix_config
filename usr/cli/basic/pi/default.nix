@@ -37,6 +37,9 @@ in {
     yq-merge.".pi/agent/settings.json" = {
       generator = builtins.toJSON;
       expr = {
+        # Activate tool_search so deferred tools (e.g. scheduled-tasks) are discoverable.
+        # `+` form keeps the default read/bash/edit/write tools.
+        defaultTools = [ "+tool_search" ];
         # Only fullscreen provides prompt navigation.
         tuiMode = "fullscreen";
         fullscreenWheelScrollLines = 1;
