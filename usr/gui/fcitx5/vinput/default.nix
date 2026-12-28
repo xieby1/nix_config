@@ -3,6 +3,7 @@
   model = import ./model.nix { inherit pkgs; };
   modelName = lib.removePrefix "model.sherpa-onnx." model.modelId;
   pins = import <npins> { input = ./sources.json; };
+  # TODO: Switch to pkgs.fcitx5-vinput once nixpkgs packages the latest vinput (>= 3.0.1, upstream dropped flake.nix on main).
   vinput = (pkgs.flake-compat { src = pins.vinput; }).defaultNix.packages.${system}.fcitx5-vinput;
   doubao = {
     id = "provider.doubaoime.streaming";

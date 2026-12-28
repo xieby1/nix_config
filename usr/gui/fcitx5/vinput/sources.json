@@ -1,17 +1,20 @@
 {
   "pins": {
     "vinput": {
-      "type": "Git",
+      "type": "GitRelease",
       "repository": {
         "type": "GitHub",
         "owner": "vinput-universe",
         "repo": "vinput"
       },
-      "branch": "main",
+      "pre_releases": false,
+      "version_upper_bound": null,
+      "release_prefix": null,
       "submodules": false,
-      "revision": "29e99438c3b84eeb9a0cea742f6b42fc399d6634",
-      "url": "https://github.com/vinput-universe/vinput/archive/29e99438c3b84eeb9a0cea742f6b42fc399d6634.tar.gz",
-      "hash": "sha256-kmOtD9/pvBQppWDOl5OYxrXvXL/yiYaH8Wityfzn4u8="
+      "version": "v3.0.1",
+      "revision": "72865a6daedecf8f9151669d7696fb22ff97eaae",
+      "url": "https://api.github.com/repos/vinput-universe/vinput/tarball/refs/tags/v3.0.1",
+      "hash": "sha256-GJ9M7hVcvXII43OcElI8O/XlCSXWCJSHR8qCb573EOI="
     },
     "vinput-registry": {
       "type": "Git",
