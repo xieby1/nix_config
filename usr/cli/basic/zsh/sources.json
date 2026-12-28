@@ -9,9 +9,9 @@
       },
       "branch": "master",
       "submodules": false,
-      "revision": "96b3015c75f5b618d06b37eb8d55d294e7ac0bca",
-      "url": "https://github.com/jeffreytse/zsh-vi-mode/archive/96b3015c75f5b618d06b37eb8d55d294e7ac0bca.tar.gz",
-      "hash": "sha256-VzYV4tR9SRe96qtxyoOfrmwCFMnSNqPLXkB94RMMois="
+      "revision": "d1d28bd6a32814029d380bc467c58b5a845a0e52",
+      "url": "https://github.com/jeffreytse/zsh-vi-mode/archive/d1d28bd6a32814029d380bc467c58b5a845a0e52.tar.gz",
+      "hash": "sha256-ytv67hoIQee7ihUe+4VnOSrpODzPF0+iXSjTVLRrq5Q="
     }
   },
   "version": 8

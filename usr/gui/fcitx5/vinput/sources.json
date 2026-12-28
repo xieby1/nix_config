@@ -9,9 +9,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "19bf655273daf52bff62717dd27730caa1fd2080",
-      "url": "https://github.com/vinput-universe/vinput/archive/19bf655273daf52bff62717dd27730caa1fd2080.tar.gz",
-      "hash": "sha256-GNsaFa/hG2AsJv3Sn3ZijtQsEqEzStNwiOpQ8gybLv4="
+      "revision": "29e99438c3b84eeb9a0cea742f6b42fc399d6634",
+      "url": "https://github.com/vinput-universe/vinput/archive/29e99438c3b84eeb9a0cea742f6b42fc399d6634.tar.gz",
+      "hash": "sha256-kmOtD9/pvBQppWDOl5OYxrXvXL/yiYaH8Wityfzn4u8="
     },
     "vinput-registry": {
       "type": "Git",
@@ -22,9 +22,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "5b39b073ac1b740aaba0bf104f47202bc9285da1",
-      "url": "https://github.com/vinput-universe/vinput-registry/archive/5b39b073ac1b740aaba0bf104f47202bc9285da1.tar.gz",
-      "hash": "sha256-jqQyJb0lHHZ7JiMssckxcZw1owUdfYJXDazVKx/1H3A="
+      "revision": "7cd46bc946696f81f6e7069e44f0183858280b66",
+      "url": "https://github.com/vinput-universe/vinput-registry/archive/7cd46bc946696f81f6e7069e44f0183858280b66.tar.gz",
+      "hash": "sha256-w5u37Ce5WvtbX0WeZ2RfZXv9kY3e3mhH5zPPGR5tn94="
     }
   },
   "version": 8

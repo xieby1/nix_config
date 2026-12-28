@@ -9,9 +9,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "8ea60d7e3a4379bc1700231d4e5c8869175a6967",
-      "url": "https://github.com/lewis6991/gitsigns.nvim/archive/8ea60d7e3a4379bc1700231d4e5c8869175a6967.tar.gz",
-      "hash": "sha256-jnfmrvtxXDeDoyGbFUILEyD4suhCA5MHRXLNhYAQAGs="
+      "revision": "af9d944f1975414b5642cc189fb80af65f04d547",
+      "url": "https://github.com/lewis6991/gitsigns.nvim/archive/af9d944f1975414b5642cc189fb80af65f04d547.tar.gz",
+      "hash": "sha256-Og9AryGxxU4qme6VAeNxO7HjqSeMLS0V6WF4UA8CrnI="
     }
   },
   "version": 8

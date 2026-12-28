@@ -9,9 +9,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "2c85485ea28e5e3754650829e0bca612960e1b73",
-      "url": "https://github.com/axkirillov/hbac.nvim/archive/2c85485ea28e5e3754650829e0bca612960e1b73.tar.gz",
-      "hash": "sha256-A+C9N7xorS7DV0w8N5TjyD7OvWdxUQ4PJaKW3kwkQS0="
+      "revision": "600896c302fb9232559b93200ed2caab8bd8e28e",
+      "url": "https://github.com/axkirillov/hbac.nvim/archive/600896c302fb9232559b93200ed2caab8bd8e28e.tar.gz",
+      "hash": "sha256-8hqEtfrGK0Od04JgzRegPnGCyQMgpnR0b6xQ3pa4vs0="
     }
   },
   "version": 8
