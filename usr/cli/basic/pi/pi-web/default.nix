@@ -20,6 +20,8 @@ let
       ./code-highlight-all-langs.patch
       # Keep file viewer filename and actions on one row below 640px (upstream stacks them).
       ./viewer-header-line.patch
+      # Moonshot rejects Type.Enum (no `type`) and const; emit type:string + enum instead.
+      ./scheduled-tasks-moonshot-schema.patch
     ];
 
     npmDepsFetcherVersion = 2;
