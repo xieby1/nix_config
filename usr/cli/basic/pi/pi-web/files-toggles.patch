@@ -1,0 +1,186 @@
+diff --git a/pi-web-plugins/files/FilesPanel.test.ts b/pi-web-plugins/files/FilesPanel.test.ts
+index 8deea58..9ccaf3a 100644
+--- a/pi-web-plugins/files/FilesPanel.test.ts
++++ b/pi-web-plugins/files/FilesPanel.test.ts
+@@ -59,6 +59,56 @@ describe("Files panel component boundary", () => {
+     expect(icon.url).toBeUndefined();
+   });
+ 
++  it("shows the tree when no file is open, hides it whenever a file opens, and lets the icon button override until selection changes", async () => {
++    const files = createFiles({
++      listFiles: () => Promise.resolve(treeResponse("", [{ name: "README.md", path: "README.md", type: "file" }, { name: "other.md", path: "other.md", type: "file" }])),
++    });
++    const context = createContext({ files });
++    const panel = await mountPanel(context);
++    await vi.waitFor(() => { expect(panel.shadowRoot?.textContent).toContain("README.md"); });
++    const split = () => requiredElement(panel.shadowRoot?.querySelector(".split"), "split");
++    const treeToggle = () => requiredElement(panel.shadowRoot?.querySelector<HTMLButtonElement>("button.tree-toggle"), "tree toggle");
++    expect(treeToggle().querySelector("svg")).not.toBeNull();
++    expect(split().classList.contains("tree-collapsed")).toBe(false);
++    expect(treeToggle().getAttribute("aria-pressed")).toBe("true");
++
++    treeToggle().click();
++    await panel.updateComplete;
++    expect(split().classList.contains("tree-collapsed")).toBe(true);
++    expect(treeToggle().getAttribute("aria-pressed")).toBe("false");
++    treeToggle().click();
++    await panel.updateComplete;
++    expect(split().classList.contains("tree-collapsed")).toBe(false);
++
++    await panel.runtime?.selectFile(context, "README.md");
++    await panel.updateComplete;
++    expect(split().classList.contains("tree-collapsed")).toBe(true);
++
++    treeToggle().click();
++    await panel.updateComplete;
++    expect(split().classList.contains("tree-collapsed")).toBe(false);
++    await panel.runtime?.selectFile(context, "other.md");
++    await panel.updateComplete;
++    expect(split().classList.contains("tree-collapsed")).toBe(true);
++
++    panel.runtime?.clearSelection(context);
++    await panel.updateComplete;
++    expect(split().classList.contains("tree-collapsed")).toBe(false);
++
++    panel.context = { ...context, workspace: { ...context.workspace, id: "workspace-2" } };
++    await panel.updateComplete;
++    expect(split().classList.contains("tree-collapsed")).toBe(false);
++  });
++
++  it("hides the tree for an initial deep-linked file open", async () => {
++    const context = createContext({ navigation: createNavigation({ file: "README.md" }) });
++    const panel = await mountPanel(context);
++    await vi.waitFor(() => {
++      const split = panel.shadowRoot?.querySelector(".split");
++      expect(split?.classList.contains("tree-collapsed")).toBe(true);
++    });
++  });
++
+   it("passes file previewing and the workspace's files helpers to its viewer", async () => {
+     const context = createContext();
+     const panel = await mountPanel(context);
+diff --git a/pi-web-plugins/files/FilesPanel.ts b/pi-web-plugins/files/FilesPanel.ts
+index 2959c02..2a68bcf 100644
+--- a/pi-web-plugins/files/FilesPanel.ts
++++ b/pi-web-plugins/files/FilesPanel.ts
+@@ -65,6 +65,8 @@ export class WorkspaceFilesPanel extends LitElement {
+   @state() private createDirs = true;
+   @state() private formError: (() => string) | undefined;
+   @state() private dragActive = false;
++  @state() private treeCollapsed = false;
++  private autoTreeKey = "";
+   private dragDepth = 0;
+   private scope: FilesScopeState | undefined;
+   private unsubscribeRuntime: (() => void) | undefined;
+@@ -78,10 +80,13 @@ export class WorkspaceFilesPanel extends LitElement {
+   private visibilityObserver: ResizeObserver | undefined;
+ 
+   protected override willUpdate(changedProperties: PropertyValues<this>): void {
++    if (changedProperties.has("context") || changedProperties.has("runtime")) {
++      const nextKey = this.context === undefined ? undefined : workspaceContextKey(this.context);
++      if (this.boundScopeKey !== undefined && nextKey !== this.boundScopeKey) this.resetPendingUpload();
++      this.bindRuntime(nextKey);
++    }
++    this.syncTreeToSelection();
+     if (!changedProperties.has("context") && !changedProperties.has("runtime")) return;
+-    const nextKey = this.context === undefined ? undefined : workspaceContextKey(this.context);
+-    if (this.boundScopeKey !== undefined && nextKey !== this.boundScopeKey) this.resetPendingUpload();
+-    this.bindRuntime(nextKey);
+     const nextNavigationModeKey = workspaceNavigationModeKey(this.context);
+     if (nextNavigationModeKey !== this.navigationModeKey) {
+       this.navigationModeKey = nextNavigationModeKey;
+@@ -164,12 +169,19 @@ export class WorkspaceFilesPanel extends LitElement {
+           <div class="toolbar-actions ui-toolbar-group">
+             <button class="ui-button" @click=${this.openFilePicker}>${this.text.messages.t("upload")}</button>
+             <button class="ui-button" @click=${() => { void runtime.refreshFiles(context); }}>${this.text.messages.t("refresh")}</button>
++            <button type="button" class="ui-button tree-toggle" aria-label=${this.text.messages.t("toggleTree")} aria-pressed=${String(!this.treeCollapsed)} title=${this.text.messages.t("toggleTree")} @click=${() => { this.treeCollapsed = !this.treeCollapsed; }}>
++              <svg viewBox="0 0 24 24" aria-hidden="true">
++                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
++                <path d="M3 9h18"></path>
++                <path d=${this.treeCollapsed ? "M9 13.5 L12 16.5 L15 13.5" : "M9 16.5 L12 13.5 L15 16.5"}></path>
++              </svg>
++            </button>
+           </div>
+           <input id="workspace-upload-input" class="visually-hidden" type="file" multiple @change=${this.handleFileInputChange} />
+         </section>
+         ${scope.error === undefined ? null : html`<p class="files-error" role="alert">${scope.error}</p>`}
+         ${this.renderUploadProgress(context, runtime, scope)}
+-        <section class="split">
++        <section class=${this.treeCollapsed ? "split tree-collapsed" : "split"}>
+           <div class="list tree ui-file-list" @scroll=${this.handleTreeScroll}>
+             ${scope.fileTree.length === 0 ? html`<p class="muted">${this.text.messages.t("noFiles")}</p>` : scope.fileTree.map((entry) => this.renderTreeEntry(context, runtime, scope, entry, 0))}
+           </div>
+@@ -231,6 +243,14 @@ export class WorkspaceFilesPanel extends LitElement {
+     this.scope = runtime.prepare(context);
+   }
+ 
++  private syncTreeToSelection(): void {
++    const selectedFile = this.scope?.selectedFilePath;
++    const key = JSON.stringify([this.boundScopeKey, selectedFile ?? null]);
++    if (key === this.autoTreeKey) return;
++    this.autoTreeKey = key;
++    this.treeCollapsed = selectedFile !== undefined && selectedFile !== "";
++  }
++
+   private rememberExplorerScroll(): void {
+     const list = this.renderRoot.querySelector<HTMLElement>(".list.tree");
+     if (!this.isConnected || !this.isPanelVisible() || this.scrollRestorePending || list === null || this.boundContext === undefined) return;
+@@ -276,7 +296,10 @@ export class WorkspaceFilesPanel extends LitElement {
+     return html`
+       <button type="button" class=${`row ui-button ui-file-row ${selected ? "selected" : ""}`} style=${`--depth:${String(depth)}`} title=${entry.path} aria-current=${selected ? "page" : nothing} aria-expanded=${entry.type === "directory" ? String(expanded) : nothing} @click=${() => {
+         if (entry.type === "directory") void runtime.expandDir(context, entry.path);
+-        else void runtime.selectFile(context, entry.path);
++        else {
++          this.treeCollapsed = true;
++          void runtime.selectFile(context, entry.path);
++        }
+       }}>
+         <span class="ui-file-leading" aria-hidden="true">${entry.type === "directory" ? (expanded ? "▾" : "▸") : html`<pi-web-files-icon .url=${this.icons?.resolveIcon(entry.path)}></pi-web-files-icon>`}</span>
+         <span class="ui-file-label" dir="ltr">${entry.name}</span>
+@@ -552,6 +575,10 @@ export class WorkspaceFilesPanel extends LitElement {
+     .capability-error { box-sizing: border-box; width: min(100%, 420px); margin: auto; display: grid; gap: 8px; color: var(--pi-danger); padding: 24px; text-align: center; }
+     .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+     .split { flex: 1 1 auto; min-height: 0; display: grid; grid-template-rows: minmax(160px, 34%) minmax(0, 1fr); }
++    .split.tree-collapsed { grid-template-rows: minmax(0, 1fr); }
++    .split.tree-collapsed .list { display: none; }
++    .tree-toggle { display: inline-flex; align-items: center; justify-content: center; }
++    .tree-toggle svg { width: 16px; height: 16px; display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+     .list { border-bottom: 1px solid var(--pi-border); }
+     .viewer { min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+     pi-web-files-viewer { flex: 1 1 auto; min-height: 0; }
+diff --git a/pi-web-plugins/files/files.messages.ts b/pi-web-plugins/files/files.messages.ts
+index 7be2a84..61d29d9 100644
+--- a/pi-web-plugins/files/files.messages.ts
++++ b/pi-web-plugins/files/files.messages.ts
+@@ -19,6 +19,7 @@ export default {
+   stale: text("stale", "File tree needs refreshing"),
+   upload: text("Upload", "Open chooser or submit reviewed upload"),
+   refresh: text("Refresh", "Refresh tree action"),
++  toggleTree: text("Toggle file tree", "Icon button tooltip and accessible name for toggling file tree visibility; the tree follows whether a file is open unless manually toggled"),
+   noFiles: text("No files loaded.", "Empty file tree"),
+   drop: text("Drop files to upload", "Drop target heading"),
+   dropHelp: text("Uploads immediately to the default folder.", "Dropping bypasses upload review"),
+diff --git a/pi-web-plugins/language-spanish/catalogs.ts b/pi-web-plugins/language-spanish/catalogs.ts
+index 371e474..9265b4f 100644
+--- a/pi-web-plugins/language-spanish/catalogs.ts
++++ b/pi-web-plugins/language-spanish/catalogs.ts
+@@ -1543,6 +1543,7 @@ const catalogs: Record<string, Record<string, string>> = {
+     "stale": "desactualizado",
+     "upload": "Subir",
+     "refresh": "Actualizar",
++    "toggleTree": "Mostrar u ocultar el árbol de archivos",
+     "noFiles": "No hay archivos cargados.",
+     "drop": "Suelta archivos para subirlos",
+     "dropHelp": "Se suben inmediatamente a la carpeta predeterminada.",
+diff --git a/pi-web-plugins/language-swedish/catalogs.ts b/pi-web-plugins/language-swedish/catalogs.ts
+index 16fb458..727a8fc 100644
+--- a/pi-web-plugins/language-swedish/catalogs.ts
++++ b/pi-web-plugins/language-swedish/catalogs.ts
+@@ -1543,6 +1543,7 @@ const catalogs: Record<string, Record<string, string>> = {
+     "stale": "inaktuell",
+     "upload": "Ladda upp",
+     "refresh": "Uppdatera",
++    "toggleTree": "Visa eller dölj filträdet",
+     "noFiles": "Inga filer inlästa.",
+     "drop": "Släpp filer för att ladda upp",
+     "dropHelp": "Laddar upp direkt till standardmappen.",
