@@ -25,12 +25,12 @@
       small = "MiniMax-M3.1-Flash";
     };
     moonshotai-cn = {
-      large = "kimi-k3.1-pro";
-      small = "kimi-k3.1-pro";
+      large = "kimi-k3.2-flash";
+      small = "kimi-k3.2-flash";
     };
     kimi-code-plan-cn = {
-      large = "k3.1-pro";
-      small = "k3.1-pro";
+      large = "k3.2-flash";
+      small = "k3.2-flash";
     };
     google = {
       large = "gemini-4-neon";
