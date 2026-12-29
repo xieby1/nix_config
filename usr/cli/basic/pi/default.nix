@@ -6,6 +6,7 @@ let
   pipkgs = import sources.nixpkgs {};
 in {
   imports = [
+    ./session-cleanup
     ./footer-session-size
     ./tree-prune
     ./fullscreen-scrollable-widgets
