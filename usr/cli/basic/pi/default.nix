@@ -50,7 +50,6 @@ in {
     };
 
     my.configFile.".pi/agent/keybindings.json" = {
-      mode = "merge";
       format = pkgs.formats.json {};
       settings = {
         "tui.altScreen.lineUp" = "shift+up";
