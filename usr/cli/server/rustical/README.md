@@ -1,26 +1,11 @@
-# Rustical base-path patch
+# Rustical subpath deployment is not supported upstream
 
-`package.nix` applies `base-path.patch` to `pkgs.rustical` (based on 0.16.7). The patch implements the subpath deployment described in [upstream issue #148](https://github.com/lennart-k/rustical/issues/148).
+Upstream Rustical does **not** support serving under a URL subpath (such as `/cal`).
 
-```toml
-[http]
-base_path = "/cal"
-```
+In [upstream issue #148](https://github.com/lennart-k/rustical/issues/148) (`Consider option of having base URI`), the maintainer closed the request as completed **without implementing a base URI**: subpath support makes frontend URLs and templates messy, and the recommended solution is to serve Rustical on its own **subdomain** instead. Neither Rustical 0.20.3 nor `main` has a `base_path` / `base_uri` option in `src/config.rs`.
 
-Omit `base_path` to keep root deployment. For `/cal`, the proxy must forward `/cal` and `/cal/*` without stripping the prefix. Host-root CalDAV/CardDAV discovery can be forwarded to Rustical's prefixed `/.well-known/caldav` and `/.well-known/carddav` paths. The OIDC redirect URI is `https://xieby1.cn/cal/frontend/login/oidc/callback`.
+The local `base-path.patch` (`[http] base_path = "/cal"`), `package.nix`, and `test.py` have been removed so they are not carried or rebased across updates.
 
-## Verify locally
+## Deployment approach
 
-From the Nix config root:
-
-```sh
-RUSTICAL="$(nix-build --no-out-link -E 'import ./server/rustical/package.nix { pkgs = import <nixpkgs> {}; }')/bin/rustical"
-export RUSTICAL
-nix-shell -p python3 openssl caddy authelia --run 'python3 server/rustical/test.py "$RUSTICAL"'
-```
-
-The integration test uses loopback only, with a temporary TLS CA, OIDC credentials and SQLite databases. `localhost.localdomain` must resolve to `127.0.0.1`. It exercises root and prefixed mounts, same-origin HTTPS routing, Authelia OIDC with TOTP, app-password revocation, and CalDAV event operations. It checks frontend responses and client setup URLs over HTTP, not through native client or browser UI automation.
-
-## Rebase on an upgrade
-
-Apply the patch to a clean checkout of the new packaged tag and review upstream changes for newly hardcoded root paths. If frontend source changes, regenerate `crates/frontend/public/assets/js/bundle.mjs` using upstream's `deno task build` in `crates/frontend/js-components`, and include that diff. The Nix package embeds the bundle rather than rebuilding it. Export the updated patch and rerun the build and local integration test before shipping.
+If Rustical is deployed again, give it a dedicated subdomain (for example `cal.xieby1.cn`) behind Caddy + Authelia at the root path, and forward host-root CalDAV/CardDAV discovery paths (`/.well-known/caldav`, `/.well-known/carddav`) to the unprefixed backend. Do not strip a subpath prefix in the reverse proxy, and do not reintroduce a local `base_path` patch.

@@ -1,25 +1,25 @@
-# Why pi-powerline-footer is not ideal here
-
-`pi-powerline-footer` is well maintained and already provides useful model, Git, context, token, and cost information. The problem is fit, not popularity.
-
-| What we want | What the extension requires |
-| --- | --- |
-| A status line without changing Pi's input editor | It replaces the editor, including its prompt, borders, bash integration, and rendering paths. `padding = 0` fixed only the status line; removing the editor's leading space needed a source patch. The `> ` prompt needed yet another change. |
-| One space between segments | With `separator = "none"`, upstream joins a one-space glyph with a space on each side, producing three spaces. This required a local patch to the join and width calculation. |
-| A small, focused footer | The package also supplies a welcome screen, bash mode, a prompt queue, stash and shortcuts, and working vibes. We do not need those features to display a footer. |
-| Arbitrary user-defined segments | `customItems` displays values published through `ctx.ui.setStatus(key, value)`, with a prefix and color. More involved calculations or rendering still need a companion extension; there is no footer-level custom render callback. |
-
-The default left-segment list also had to be repeated just to put `path` first: `layout.left` replaces that group rather than moving one entry. The pinned source and editor-spacing patch would need rechecking on each update.
-
-**Decision:** use Pi's native editor and footer. To show the session file size inline with Pi's own stats, `usr/cli/basic/pi/footer-session-size/main.patch` adds a single `S…` field without replacing the footer. `ctx.ui.setStatus()` puts values on a separate line; a footer-only extension would need to reimplement the native stats. Reconsider a custom footer only if multiple new rendered segments justify that maintenance.
-
+diff --git a/packages/coding-agent/src/modes/interactive/components/footer.ts b/packages/coding-agent/src/modes/interactive/components/footer.ts
+index 881833e..dad6199 100644
 --- a/packages/coding-agent/src/modes/interactive/components/footer.ts
 +++ b/packages/coding-agent/src/modes/interactive/components/footer.ts
-@@ -0,0 +1 @@
+@@ -1,3 +1,4 @@
 +import { statSync } from "node:fs";
-@@ -55,0 +57 @@
+ import { isAbsolute, relative, resolve, sep } from "node:path";
+ import { type Component, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
+ import type { AgentSession } from "../../../core/agent-session.ts";
+@@ -54,6 +55,7 @@ interface SessionStats {
+ 	usageTotals: UsageTotals;
+ 	latestCacheHitRate: number | undefined;
+ 	contextUsage: ContextUsage | undefined;
 +	sessionFileSize: number | undefined;
-@@ -140,0 +143,12 @@
+ }
+ 
+ /**
+@@ -142,6 +144,19 @@ export class FooterComponent implements Component {
+ 		// Calculate context usage from session (handles compaction correctly).
+ 		// After compaction, tokens are unknown until the next LLM response.
+ 		const contextUsage = this.session.getContextUsage();
++
 +		// Read the session file size here rather than in render(), which runs on every frame.
 +		// The cache above invalidates whenever an entry is appended, which is also when the file grows.
 +		const sessionFile = sessionManager.getSessionFile();
@@ -32,28 +32,66 @@ The default left-segment list also had to be repeated just to put `path` first: 
 +			}
 +		}
 +
-@@ -152,0 +167 @@
+ 		this.sessionStats = {
+ 			session: this.session,
+ 			sessionId,
+@@ -151,13 +166,14 @@ export class FooterComponent implements Component {
+ 			usageTotals,
+ 			latestCacheHitRate,
+ 			contextUsage,
 +			sessionFileSize,
-@@ -159 +174 @@
+ 		};
+ 		return this.sessionStats;
+ 	}
+ 
+ 	render(width: number): string[] {
+ 		const state = this.session.state;
 -		const { usageTotals, latestCacheHitRate, contextUsage } = this.getSessionStats();
 +		const { usageTotals, latestCacheHitRate, contextUsage, sessionFileSize } = this.getSessionStats();
-@@ -195,0 +211,4 @@
-+		}
-+
+ 		const contextWindow = contextUsage?.contextWindow ?? state.model?.contextWindow ?? 0;
+ 		const contextPercentValue = contextUsage?.percent ?? 0;
+ 		const contextPercent = contextUsage?.percent !== null ? contextPercentValue.toFixed(1) : "?";
+@@ -205,6 +221,9 @@ export class FooterComponent implements Component {
+ 		} else {
+ 			contextPercentStr = contextPercentDisplay;
+ 		}
 +		if (sessionFileSize !== undefined) {
 +			statsParts.push(`S${formatTokens(sessionFileSize)}`);
++		}
+ 		statsParts.push(contextPercentStr);
+ 		if (areExperimentalFeaturesEnabled()) {
+ 			statsParts.push(`${theme.fg("dim", "•")} ${theme.bold(theme.fg("warning", "xp"))}`);
+diff --git a/packages/coding-agent/test/footer-width.test.ts b/packages/coding-agent/test/footer-width.test.ts
+index ad489b3..c4d4fc0 100644
 --- a/packages/coding-agent/test/footer-width.test.ts
 +++ b/packages/coding-agent/test/footer-width.test.ts
-@@ -0,0 +1,3 @@
+@@ -1,3 +1,6 @@
 +import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 +import { tmpdir } from "node:os";
 +import { join } from "node:path";
-@@ -18,0 +22 @@
+ import { visibleWidth } from "@earendil-works/pi-tui";
+ import { beforeAll, describe, expect, it } from "vitest";
+ import type { AgentSession } from "../src/core/agent-session.ts";
+@@ -27,6 +30,7 @@ function createSession(options: {
+ 	toolUsage?: AssistantUsage;
+ 	usingSubscription?: boolean;
+ 	routedModel?: { model: { id: string }; thinkingLevel?: string };
 +	sessionFile?: string;
-@@ -83,0 +88 @@
-+		getSessionFile: () => options.sessionFile,
-@@ -280,0 +286,16 @@
-+	});
+ }): AgentSession {
+ 	const usage = options.usage;
+ 	const entries: Array<Record<string, unknown>> = [];
+@@ -84,6 +88,7 @@ function createSession(options: {
+ 			getLeafId: () => null,
+ 			getSessionName: () => options.sessionName,
+ 			getCwd: () => "/tmp/project",
++			getSessionFile: () => options.sessionFile,
+ 		},
+ 		getContextUsage: () => ({ contextWindow: 200_000, percent: 12.3 }),
+ 		routedModel: options.routedModel,
+@@ -277,6 +282,23 @@ describe("FooterComponent width handling", () => {
+ 		expect(stripAnsi(footer.render(120)[1])).not.toMatch(/\((sub|payg)\)/);
+ 	});
+ 
 +	it("shows the session file size and refreshes after a persisted entry", () => {
 +		const dir = mkdtempSync(join(tmpdir(), "pi-footer-"));
 +		try {
@@ -69,3 +107,8 @@ The default left-segment list also had to be repeated just to put `path` first: 
 +		} finally {
 +			rmSync(dir, { recursive: true, force: true });
 +		}
++	});
++
+ 	it("keeps the last Radius response local to its session", () => {
+ 		const first = createSession({ sessionName: "", provider: "radius" });
+ 		const second = createSession({ sessionName: "", provider: "radius" });

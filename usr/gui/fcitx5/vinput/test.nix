@@ -9,9 +9,8 @@ let
     };
   };
   cfg = hm.config;
-  vinput = builtins.filter (p: lib.getName p == "fcitx5-vinput") cfg.i18n.inputMethod.fcitx5.addons;
+  vinput = builtins.filter (p: lib.getName p == "fcitx5-vinput-lite") cfg.i18n.inputMethod.fcitx5.addons;
   daemon = cfg.systemd.user.services.vinput-daemon or {};
-  modelName = "x-asr-960ms-streaming-zipformer-transducer-zh-en-punct-int8";
 in lib.debug.throwTestFailures { failures = lib.runTests {
   test-addon = {
     expr = builtins.length vinput;
@@ -50,33 +49,20 @@ in lib.debug.throwTestFailures { failures = lib.runTests {
     };
     expected = { addons = []; daemon = false; };
   };
-  test-managed-model = {
-    expr = let
-      modelPath = "vinput/models/sherpa-onnx/${modelName}";
-      models = builtins.filter (lib.hasPrefix "vinput/models/") (builtins.attrNames cfg.xdg.dataFile);
-      model = cfg.xdg.dataFile.${modelPath}.source;
-      manifest = lib.importJSON (model + "/vinput-model.json");
-    in models == [ modelPath ]
-      && manifest.backend == "sherpa-streaming"
-      && manifest.runtime == "online"
-      && manifest.language == "zh_en"
-      && lib.all (file: builtins.pathExists (model + "/${file}")) [
-        manifest.model.tokens manifest.model.bpe_vocab
-        manifest.model.transducer.encoder manifest.model.transducer.decoder manifest.model.transducer.joiner
-      ];
-    expected = true;
+  test-no-local-model = {
+    expr = builtins.filter (lib.hasPrefix "vinput/models/") (builtins.attrNames cfg.xdg.dataFile);
+    expected = [];
   };
   test-config = let
     file = cfg.home.file.".config/vinput/config.nix.json";
     settings = builtins.fromJSON (builtins.unsafeDiscardStringContext file.text);
     provider = lib.findFirst (p: p.id == settings.asr.active_provider) {} settings.asr.providers;
-    local = lib.findFirst (p: p.id == "sherpa-onnx" && p.type == "local") {} settings.asr.providers;
   in {
     expr = {
       writableConfig = file.onChange != "" && !(cfg.home.file ? ".config/vinput/config.json");
       inherit (provider) id type command;
+      providers = map (p: p.id) settings.asr.providers;
       script = builtins.length provider.args == 1 && builtins.pathExists (builtins.head provider.args);
-      inherit (local) model;
       inherit (settings.scenes) active_scene;
       llm = settings.llm.providers;
       boundScenes = builtins.filter (s: s ? provider_id) settings.scenes.definitions;
@@ -86,8 +72,8 @@ in lib.debug.throwTestFailures { failures = lib.runTests {
       id = "provider.doubaoime.streaming";
       type = "command";
       command = "python3";
+      providers = [ "provider.doubaoime.streaming" ];
       script = true;
-      model = "model.sherpa-onnx.${modelName}";
       active_scene = "__raw__";
       llm = [];
       boundScenes = [];

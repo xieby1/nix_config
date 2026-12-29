@@ -24,7 +24,7 @@ let
     ];
 
     npmDepsFetcherVersion = 2;
-    npmDepsHash = "sha256-9UZd0ymPeZCE7VusLLFv3ed24KvgvV+x+71NaYMA8nM=";
+    npmDepsHash = "sha256-DBNqMDHON5SKwV3e13GN3+yyp57DlQATanP1AfpGxNI=";
 
     inherit nodejs;
     nativeBuildInputs = [ pkgs.makeWrapper ];

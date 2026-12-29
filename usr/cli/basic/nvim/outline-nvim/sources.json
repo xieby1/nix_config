@@ -9,9 +9,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "22dda7329cf608368cbf725effd43daf98c27f32",
-      "url": "https://github.com/epheien/outline-treesitter-provider.nvim/archive/22dda7329cf608368cbf725effd43daf98c27f32.tar.gz",
-      "hash": "sha256-PFRiaQPxh+PPFGF1+yMIJIM/tGDOH7CO0xyoayDn78I="
+      "revision": "08d8f520fdf5a4eb795f251fe0a09488c5d8335f",
+      "url": "https://github.com/epheien/outline-treesitter-provider.nvim/archive/08d8f520fdf5a4eb795f251fe0a09488c5d8335f.tar.gz",
+      "hash": "sha256-ABKiLEcdaqkSwQyQQhEduZZLu4NHzeRWeLnDMt9Q/nU="
     }
   },
   "version": 8

@@ -9,9 +9,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "2958f72c9469c2cc2d8624036f348d4c1df4c0f2",
-      "url": "https://github.com/max72bra/DankPluginBingWallpaper/archive/2958f72c9469c2cc2d8624036f348d4c1df4c0f2.tar.gz",
-      "hash": "sha256-SYG5h0Wy34XgaGedgSwnzcU6XodOYVI6B4WO9YqzGcw="
+      "revision": "60987d1ba7d205ec8d69ea437b0045a40c7cd673",
+      "url": "https://github.com/max72bra/DankPluginBingWallpaper/archive/60987d1ba7d205ec8d69ea437b0045a40c7cd673.tar.gz",
+      "hash": "sha256-4bfD1wde4Fa4uFU3HkFZdIwUDw6L9w+31ysAs8Ir0NM="
     },
     "dms-unified-taskbar": {
       "type": "Git",
@@ -22,9 +22,9 @@
       },
       "branch": "master",
       "submodules": false,
-      "revision": "eba5b385cfbbda85587fa0a4feefe293563617ff",
-      "url": "https://github.com/jslandau/dms-unified-taskbar/archive/eba5b385cfbbda85587fa0a4feefe293563617ff.tar.gz",
-      "hash": "sha256-gOLipzxMKrGqP0DZdWzEszGzgwtz2FJde+nHiU8CwZo="
+      "revision": "ce5c4b6c665746aa683cf0fa94adc35e3d6d5aff",
+      "url": "https://github.com/jslandau/dms-unified-taskbar/archive/ce5c4b6c665746aa683cf0fa94adc35e3d6d5aff.tar.gz",
+      "hash": "sha256-60OKN37N0hrMg9MszTjiAf9P/f+GrmpsuNCIfyK7Dk4="
     }
   },
   "version": 8
