@@ -1,2 +1,0 @@
-- [ ] nvim: niri like window resize
-  - niri: super+shift+{-/+}: -/+25% width
