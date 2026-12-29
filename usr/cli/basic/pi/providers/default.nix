@@ -15,11 +15,9 @@
     (import ./models-dev-to-custom-provider ai.jw2-deepseek)
   ];
   my.configFile.".pi/agent/models.json" = {
-    mode = "merge";
     format = pkgs.formats.json {};
   };
   my.configFile.".pi/agent/auth.json" = {
-    mode = "merge";
     format = pkgs.formats.json {};
     settings = {
       deepseek = {type="api_key"; key=ai.deepseek.api_key;};
