@@ -18,6 +18,8 @@
     format = pkgs.formats.json {};
   };
   my.configFile.".pi/agent/auth.json" = {
+    # NOTE: pi wants a writable auth.json.
+    mode = "merge";
     format = pkgs.formats.json {};
     settings = {
       deepseek = {type="api_key"; key=ai.deepseek.api_key;};
