@@ -30,8 +30,8 @@
           rangeSelectUp = "";
           prevPage = "<pgup>";
           nextPage = "<pgdown>";
-          scrollUpMain = "<s-up>";
-          scrollDownMain = "<s-down>";
+          scrollUpMain = [ "<s-up>" ];
+          scrollDownMain = [ "<s-down>" ];
         };
       };
       promptToReturnFromSubprocess = false;
