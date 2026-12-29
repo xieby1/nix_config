@@ -12,9 +12,10 @@
       startupWMClass = class;
     })
   ];
-  yq-merge.".config/mihomo-tui/config.yaml" = {
-    generator = builtins.toJSON;
-    expr = let
+  my.configFile.".config/mihomo-tui/config.yaml" = {
+    mode = "merge";
+    format = pkgs.formats.json {};
+    settings = let
       clash-config-base = builtins.fromJSON (builtins.readFile ~/Gist/clash/base.json);
     in {
       mihomo-api = "http://${clash-config-base.external-controller}";

@@ -1,7 +1,9 @@
 { pkgs, ... }: let
   settings-relpath = ".config/DankMaterialShell/settings.json";
 in {
-  yq-merge.${settings-relpath} = {
+  my.configFile.${settings-relpath} = {
+    mode = "merge";
+    format = pkgs.formats.json {};
     preOnChange = ''
       if [[ ! -e ~/${settings-relpath} ]]; then
         cat ${import ./default-settings.nix} > ~/${settings-relpath}
@@ -10,8 +12,7 @@ in {
                            | .barConfigs[0].centerWidgets=[]
                            | .barConfigs[0].rightWidgets=[]' ~/${settings-relpath}
     '';
-    generator = builtins.toJSON;
-    expr = {
+    settings = {
       currentThemeName = "dynamic";
       currentThemeCategory = "dynamic";
       cursorSettings.theme = "Adwaita";

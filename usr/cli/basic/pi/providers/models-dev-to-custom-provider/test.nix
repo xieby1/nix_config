@@ -14,7 +14,7 @@ let
     api = "https://example.invalid/v1";
     api_key = "test-key";
     inherit npm models;
-  }).yq-merge.".pi/agent/models.json".expr.providers.test-provider;
+  }).my.configFile.".pi/agent/models.json".settings.providers.test-provider;
 in lib.debug.throwTestFailures { failures = lib.runTests {
   test-openai-protocol = {
     expr = (convert "@ai-sdk/openai" { inherit model; }).api;

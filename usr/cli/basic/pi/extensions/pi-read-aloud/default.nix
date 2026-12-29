@@ -6,10 +6,11 @@ in {
   imports = [ (sources.pi-read-aloud + "/module.nix") ];
 
   # Opt in to Alt+C for the locally patched pi-language-tutor review events.
-  yq-merge = lib.mkIf isSupported {
+  my.configFile = lib.mkIf isSupported {
     ".pi/agent/pi-read-aloud.json" = {
-      generator = builtins.toJSON;
-      expr.tutorShortcut = true;
+      mode = "merge";
+      format = pkgs.formats.json {};
+      settings.tutorShortcut = true;
     };
   };
 }

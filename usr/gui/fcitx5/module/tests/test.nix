@@ -5,11 +5,11 @@ let
     configuration = {
       imports = [
         ../.
-        ../../../../yq-merge
+        ../../../../config-file
       ];
       home = { stateVersion = "25.11"; username = "dummy"; homeDirectory = "/dummy"; };
       my.config-fcitx5.".config/fcitx5/conf/chttrans.conf" = {
-        expr = {
+        settings = {
           globalSection = {
             Engine = "OpenCC";
           };
@@ -28,8 +28,7 @@ in pkgs.lib.debug.throwTestFailures { failures = pkgs.lib.runTests {
       cd $out
       echo '[Hotkey]' > .config/fcitx5/conf/chttrans.conf
       echo '0=Miao' >> .config/fcitx5/conf/chttrans.conf
-      cat > .config/fcitx5/conf/yq-merge.chttrans.conf <<EOF
-      ${hm.config.home.file.".config/fcitx5/conf/chttrans.conf".text}EOF
+      ln -s ${hm.config.home.file.".config/fcitx5/conf/chttrans.conf".source} .config/fcitx5/conf/yq-merge.chttrans.conf
       run() { "$@"; }
       ${hm.config.home.file.".config/fcitx5/conf/chttrans.conf".onChange}
     '';

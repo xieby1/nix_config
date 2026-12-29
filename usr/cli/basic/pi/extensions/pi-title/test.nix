@@ -19,7 +19,7 @@ in pkgs.lib.debug.throwTestFailures { failures = pkgs.lib.runTests {
     expected = [ "jsonc-parser" ];
   };
   test-title-settings = {
-    expr = module.yq-merge.".pi/agent/pi-title.jsonc".expr;
+    expr = module.my.configFile.".pi/agent/pi-title.jsonc".settings;
     expected = { refreshTurns = 5; model = "test-provider/test-model:low"; };
   };
 }; }

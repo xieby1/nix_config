@@ -19,7 +19,7 @@ in pkgs.lib.debug.throwTestFailures { failures = pkgs.lib.runTests {
               home.homeDirectory = mkOption { type = types.str; };
               home.packages = mkOption { type = types.listOf types.package; default = []; };
               home.file = mkOption { type = types.attrsOf types.anything; default = {}; };
-              yq-merge = mkOption { type = types.attrsOf types.anything; default = {}; };
+              my.configFile = mkOption { type = types.attrsOf types.anything; default = {}; };
               systemd.user.services = mkOption { type = types.attrsOf types.anything; default = {}; };
             };
             config.home.homeDirectory = "/home/test";
@@ -49,7 +49,7 @@ in pkgs.lib.debug.throwTestFailures { failures = pkgs.lib.runTests {
               home.homeDirectory = mkOption { type = types.str; };
               home.packages = mkOption { type = types.listOf types.package; default = []; };
               home.file = mkOption { type = types.attrsOf types.anything; default = {}; };
-              yq-merge = mkOption { type = types.attrsOf types.anything; default = {}; };
+              my.configFile = mkOption { type = types.attrsOf types.anything; default = {}; };
               systemd.user.services = mkOption { type = types.attrsOf types.anything; default = {}; };
             };
             config.home.homeDirectory = "/home/test";

@@ -13,9 +13,10 @@ in {
     dontNpmBuild = true;
   } + "/lib/node_modules/pi-title";
 
-  yq-merge.".pi/agent/pi-title.jsonc" = {
-    generator = builtins.toJSON;
-    expr = {
+  my.configFile.".pi/agent/pi-title.jsonc" = {
+    mode = "merge";
+    format = pkgs.formats.json {};
+    settings = {
       refreshTurns = 5;
       model = let
         effort = lib.findFirst (option: option.type == "effort")

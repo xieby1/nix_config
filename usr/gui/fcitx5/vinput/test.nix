@@ -4,7 +4,7 @@ let
   hm = import <home-manager/modules> {
     inherit pkgs;
     configuration = {
-      imports = [ ../. ../../../yq-merge ../../../cachix-push.nix ];
+      imports = [ ../. ../../../config-file ../../../cachix-push.nix ];
       home = { stateVersion = "25.11"; username = "dummy"; homeDirectory = "/dummy"; };
     };
   };

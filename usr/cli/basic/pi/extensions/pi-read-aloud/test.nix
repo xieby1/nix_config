@@ -7,7 +7,7 @@ let
       {
         options.home.file = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = {}; };
         options.home.packages = lib.mkOption { type = lib.types.listOf lib.types.package; default = []; };
-        options.yq-merge = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = {}; };
+        options.my.configFile = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = {}; };
       }
       ./default.nix
     ];
@@ -24,12 +24,12 @@ in lib.debug.throwTestFailures { failures = lib.runTests {
     expected = true;
   };
   test-tutor-shortcut-enabled-locally = {
-    expr = cfg.yq-merge.".pi/agent/pi-read-aloud.json".expr;
+    expr = cfg.my.configFile.".pi/agent/pi-read-aloud.json".settings;
     expected = { tutorShortcut = true; };
   };
   test-mpv-installed = { expr = cfg.home.packages; expected = [ pkgs.mpv-unwrapped ]; };
   test-unsupported-platform-stays-disabled = {
-    expr = { home.file = unsupported.home.file; home.packages = unsupported.home.packages; yq-merge = unsupported.yq-merge; };
-    expected = { home.file = {}; home.packages = []; yq-merge = {}; };
+    expr = { home.file = unsupported.home.file; home.packages = unsupported.home.packages; my.configFile = unsupported.my.configFile; };
+    expected = { home.file = {}; home.packages = []; my.configFile = {}; };
   };
 }; }

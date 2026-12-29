@@ -159,7 +159,7 @@ Re-checked 2026-12-23 against `main` `c1c21b8` (2026-12-23, 12 commits past `v0.
     terminal Alt+R (`pi` extension) is unaffected.
   - **Declarative config conflicts**: Settings / Plugins / Skills / MCP UIs write `models.json`,
     `settings.json` (incl. `packages` and skills frontmatter) and `mcp.json`, fighting our
-    `yq-merge` management and store-symlinked extensions.
+    `my.configFile` merge mode and store-symlinked extensions.
   - **Nix packaging cost**: npm tarball lacks `package-lock.json` (use the git tag's lockfile for
     `buildNpmPackage`); `node-pty` native module needs build scripts/toolchain enabled
     (`postinstall` `bin/prepare-terminal.js` is only a macOS chmod, fine on Linux); Node
@@ -192,9 +192,9 @@ Caveats:
 - **SDK source differs** (above): jmfederico runs our Nix pi; agegr and xing-shuyin run their own bundled npm SDK.
 - **Both inject their own extension** → ours *plus* theirs, not pure reuse.
 - **xing-shuyin adds a second MCP surface** (`~/.pi-web/mcp.json`) beside our extension.
-- **Declarative conflict**: our `settings.json`/`models.json` are yq-merge-managed and our
+- **Declarative conflict**: our `settings.json`/`models.json` use `my.configFile` merge mode and our
   `extensions/` are read-only store symlinks; both UIs' Settings panels write those files,
-  so treat them read-only or fold changes back into yq-merge. xing-shuyin also writes
+  so treat them read-only or fold changes back into `my.configFile`. xing-shuyin also writes
   `provider-keys.json` into the agent dir.
 - **TUI-only extensions** (`titlebar-spinner.ts`, `pi-heuristic-notify.ts`) likely no-op or
   warn under a headless web runtime.

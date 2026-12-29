@@ -6,7 +6,7 @@ let
     configuration = {
       imports = [
         ../../../cachix-push.nix
-        ../../../yq-merge
+        ../../../config-file
         ../../../syncthing-gist-ignore.nix
         ./.
         settings

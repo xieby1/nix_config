@@ -3,9 +3,11 @@ let
   lib = pkgs.lib;
   stubPkg = pkgs.hello;
   module = import ./. {
+    inherit pkgs;
     config = { my.pi.web.finalPackage = stubPkg; };
   };
   evaluated = lib.evalModules {
+    specialArgs = { inherit pkgs; };
     modules = [
       ./default.nix
       ({ lib, ... }: with lib; {
@@ -13,7 +15,7 @@ let
           my.pi.web.overrides = mkOption { type = types.listOf (types.functionTo types.package); default = []; };
           my.pi.web.finalPackage = mkOption { type = types.package; };
           home.file = mkOption { type = types.attrsOf types.anything; default = {}; };
-          yq-merge = mkOption { type = types.attrsOf types.anything; default = {}; };
+          my.configFile = mkOption { type = types.attrsOf types.anything; default = {}; };
         };
         config.my.pi.web.finalPackage = stubPkg;
       })
@@ -57,7 +59,7 @@ in lib.debug.throwTestFailures {
       };
     };
     test-config-json-enables-scheduled-tasks = {
-      expr = evaluatedCfg.yq-merge.".config/pi-web/config.json".expr.plugins."scheduled-tasks";
+      expr = evaluatedCfg.my.configFile.".config/pi-web/config.json".settings.plugins."scheduled-tasks";
       expected = { enabled = true; settings.defaultTimezone = "Asia/Shanghai"; };
     };
   };

@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, pkgs, ... }:
 let
   pkgDir = "${config.my.pi.web.finalPackage}/lib/node_modules/pi-web/dist/pi-packages/scheduled-tasks";
 in
@@ -31,10 +31,11 @@ in
   };
 
   # defaultEnabled=false upstream; config.json is where plugin switches live.
-  # yq-merge deep-merges attrsets, so UI toggles for other plugins survive.
-  yq-merge.".config/pi-web/config.json" = {
-    generator = builtins.toJSON;
-    expr.plugins."scheduled-tasks" = {
+  # Merge so UI toggles for other plugins survive.
+  my.configFile.".config/pi-web/config.json" = {
+    mode = "merge";
+    format = pkgs.formats.json {};
+    settings.plugins."scheduled-tasks" = {
       enabled = true;
       settings.defaultTimezone = "Asia/Shanghai";
     };

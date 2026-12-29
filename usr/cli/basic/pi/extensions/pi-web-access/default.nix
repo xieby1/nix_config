@@ -1,12 +1,13 @@
 { pkgs, lib, ai, ... }: let
   sources = import <npins> {input = ./sources.json;};
 in {
-  # Search-provider keys live in Pi's agent dir, not in Nix. Written by yq-merge
+  # Search-provider keys live in Pi's agent dir, not in Nix. Written in merge mode
   # (a real file, not a store symlink) so the extension's `/websearch` edits keep
   # working; the keys still end up in the store, same as auth.json.
-  yq-merge.".pi/agent/web-search.json" = {
-    generator = builtins.toJSON;
-    expr = {
+  my.configFile.".pi/agent/web-search.json" = {
+    mode = "merge";
+    format = pkgs.formats.json {};
+    settings = {
       webSearch.allowedProviders = [ "exa" "tavily" "deepseek" ];
       tavilyApiKey = ai.tavily.api_key;
       deepseekApiKey = ai.deepseek.api_key;

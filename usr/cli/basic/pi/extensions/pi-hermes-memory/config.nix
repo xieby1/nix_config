@@ -13,16 +13,17 @@
 in {
   # Bound the session-search DB: prune indexed sessions untouched for 90 days on
   # startup. Rows only -- the JSONL transcripts on disk are never deleted.
-  yq-merge.".pi/agent/hermes-memory-config.json" = {
-    generator = builtins.toJSON;
-    expr.sessionRetentionDays = 90;
+  my.configFile.".pi/agent/hermes-memory-config.json" = {
+    mode = "merge";
+    format = pkgs.formats.json {};
+    settings.sessionRetentionDays = 90;
     # Bounded rounds; the single-shot run kept hitting the 180s default on the
     # oversized stores. Without this, consolidation is one whole-store call.
-    expr.consolidationChunking = true;
-    expr.consolidationTimeoutMs = defaults.consolidationTimeoutMs * timeoutMultiplier; # Shared across all rounds.
-    expr.consolidationChunkChars = defaults.consolidationChunkChars * chunkMultiplier;
-    expr.memoryCharLimit = defaults.memoryCharLimit * limitMultiplier;
-    expr.userCharLimit = defaults.userCharLimit * limitMultiplier;
-    expr.projectCharLimit = defaults.projectCharLimit * limitMultiplier;
+    settings.consolidationChunking = true;
+    settings.consolidationTimeoutMs = defaults.consolidationTimeoutMs * timeoutMultiplier; # Shared across all rounds.
+    settings.consolidationChunkChars = defaults.consolidationChunkChars * chunkMultiplier;
+    settings.memoryCharLimit = defaults.memoryCharLimit * limitMultiplier;
+    settings.userCharLimit = defaults.userCharLimit * limitMultiplier;
+    settings.projectCharLimit = defaults.projectCharLimit * limitMultiplier;
   };
 }

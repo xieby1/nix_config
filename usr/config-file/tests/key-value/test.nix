@@ -6,9 +6,10 @@ let
       imports = [../../.];
       home = {stateVersion="25.11"; username="dummy"; homeDirectory="/dummy";};
       # Config to be tested
-      yq-merge.".config/env" = {
-        generator = pkgs.lib.generators.toKeyValue {};
-        expr = { miao = "miao miao!"; wang = "wang~"; };
+      my.configFile.".config/env" = {
+        mode = "merge";
+        format = pkgs.formats.keyValue {};
+        settings = { miao = "miao miao!"; wang = "wang~"; };
         yqExtraArgs = "-p props -o props --properties-separator='='";
       };
     };
@@ -19,7 +20,7 @@ in pkgs.lib.debug.throwTestFailures { failures = pkgs.lib.runTests {
     expected = ".config/yq-merge.env";
   };
   test-text = {
-    expr = hm.config.home.file.".config/env".text;
+    expr = builtins.readFile hm.config.home.file.".config/env".source;
     expected = "miao=miao miao!\nwang=wang~\n";
   };
   test-onChange = let
@@ -29,8 +30,7 @@ in pkgs.lib.debug.throwTestFailures { failures = pkgs.lib.runTests {
       cd $out
       echo miao=1 > .config/env
       echo zhi=1 >> .config/env
-      cat > .config/yq-merge.env <<EOF
-      ${hm.config.home.file.".config/env".text}EOF
+      ln -s ${hm.config.home.file.".config/env".source} .config/yq-merge.env
       run() { "$@"; }
       ${hm.config.home.file.".config/env".onChange}
     '';

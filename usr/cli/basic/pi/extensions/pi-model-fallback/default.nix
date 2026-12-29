@@ -17,14 +17,14 @@ in {
     dontNpmBuild = true;
   } + "/lib/node_modules/pi-model-fallback";
 
-  # yq-merge deep-merges into the live file, so key and rule *deletions* here do
-  # nothing and number arrays union. After removing a key or narrowing
-  # `statuses`, delete ~/.pi/agent/model-fallback/config.json and switch again.
+  # Merge mode preserves omitted keys and array entries. Remove stale rules
+  # or statuses from the live file too; only a changed fragment triggers a merge.
   # `version` is required by validateConfigShape: without it the extension only
   # warns "config error" and stays inert.
-  yq-merge.".pi/agent/model-fallback/config.json" = {
-    generator = builtins.toJSON;
-    expr = {
+  my.configFile.".pi/agent/model-fallback/config.json" = {
+    mode = "merge";
+    format = pkgs.formats.json {};
+    settings = {
       version = 1;
       rules = [
         {

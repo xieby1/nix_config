@@ -31,7 +31,7 @@ in {
 
   imports = [ ./module ./quick-phrase-fzf ./vinput ];
   my.config-fcitx5.".config/fcitx5/config" = {
-    expr.sections = {
+    settings.sections = {
       # Disable default super+space, shift+super+space
       "Hotkey/EnumerateGroupForwardKeys"."0" = "";
       "Hotkey/EnumerateGroupBackwardKeys"."0" = "";
@@ -41,7 +41,7 @@ in {
     };
   };
   my.config-fcitx5.".config/fcitx5/profile" = {
-    expr.sections = {
+    settings.sections = {
       "Groups/0" = {
         Name="Default";
         "Default Layout"="us";
@@ -61,7 +61,7 @@ in {
     };
   };
   my.config-fcitx5.".config/fcitx5/conf/classicui.conf" = {
-    expr.globalSection = {
+    settings.globalSection = {
       Font=''"Sans Serif 16"'';
       MenuFont=''"Sans Serif 16"'';
       TrayFont=''"Sans Serif 16"'';
@@ -74,13 +74,13 @@ in {
     };
   };
   my.config-fcitx5.".config/fcitx5/conf/punctuation.conf" = {
-    expr.globalSection = {
+    settings.globalSection = {
       # Half width punctuation after latin letter or number
       HalfWidthPuncAfterLetterOrNumber = "False";
     };
   };
   my.config-fcitx5.".config/fcitx5/conf/chttrans.conf" = {
-    expr.sections = {
+    settings.sections = {
       Hotkey."0" = "Alt+F";
     };
   };
@@ -98,7 +98,7 @@ in {
     target = ".local/share/fcitx5/punctuation/punc.mb.zh_CN";
   };
 
-  my.config-fcitx5.".config/fcitx5/conf/pinyin.conf".expr.globalSection = {
+  my.config-fcitx5.".config/fcitx5/conf/pinyin.conf".settings.globalSection = {
     # Disable pre edit, as the pre edit cause feishu online sheet/doc in firefox pre-edit text duplications which is annoying.
     PreeditMode="Do not show";
   };

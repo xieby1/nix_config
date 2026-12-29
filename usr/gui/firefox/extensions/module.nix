@@ -65,19 +65,25 @@
   };
 
   config = {
-    yq-merge = (builtins.listToAttrs (lib.flatten (
+    my.configFile = (builtins.listToAttrs (lib.flatten (
       lib.mapAttrsToList (profile: per-profile-settings: (
         lib.mapAttrsToList (extensionId: per-extension-settings: {
           name = "${config.programs.firefox.configPath}/${profile}/browser-extension-data/${extensionId}/storage.js";
-          value = { generator = builtins.toJSON; expr = per-extension-settings.storage; };
+          value = {
+            mode = "merge";
+            format = pkgs.formats.json {};
+            settings = per-extension-settings.storage;
+          };
         }) per-profile-settings.browser-extension-data
       )) config.firefox-extensions
     ))) // (
       lib.mapAttrs' (profile: per-profile-settings: {
         name = "${config.programs.firefox.configPath}/${profile}/extension-settings.json";
-        value = { generator = builtins.toJSON; expr = ({
-          version = 3;
-        } // per-profile-settings.extension-settings); };
+        value = {
+          mode = "merge";
+          format = pkgs.formats.json {};
+          settings = { version = 3; } // per-profile-settings.extension-settings;
+        };
       }) config.firefox-extensions
     );
 

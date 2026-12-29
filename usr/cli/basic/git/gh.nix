@@ -8,15 +8,17 @@
         makeWrapper ${pkgs.gh}/bin/gh $out/bin/gh-${user} --set GH_CONFIG_DIR ${config.home.homeDirectory}/.config/gh/${user}
       ''
     )];
-    yq-merge.".config/gh/${user}/config.yml" = {
-      generator = builtins.toJSON;
-      expr = {
+    my.configFile.".config/gh/${user}/config.yml" = {
+      mode = "merge";
+      format = pkgs.formats.json {};
+      settings = {
         git_protocol = "ssh";
       };
     };
-    yq-merge.".config/gh/${user}/hosts.yml" = {
-      generator = builtins.toJSON;
-      expr = {
+    my.configFile.".config/gh/${user}/hosts.yml" = {
+      mode = "merge";
+      format = pkgs.formats.json {};
+      settings = {
         "github.com" = {
           user = "${user}";
           oauth_token = pkgs.lib.trim (builtins.readFile ~/Gist/Vault/AI/github-${user}.txt);

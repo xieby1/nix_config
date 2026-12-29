@@ -16,7 +16,7 @@
   imports = [
     ./ai
     ./cachix-push.nix
-    ./yq-merge
+    ./config-file
     ./syncthing-gist-ignore.nix
     (lib.modules.importApply ./cli { inherit enableExtendedCLI enableServer; })
   ]

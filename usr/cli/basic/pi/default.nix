@@ -1,5 +1,5 @@
 { enableExtendedCLI }:
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
 let
   sources = import <npins> {input = ./sources.json;};
   # Pi updates independently of the main Nixpkgs pin.
@@ -34,9 +34,10 @@ in {
   config = {
     home.packages = [ config.my.pi.finalPackage ];
 
-    yq-merge.".pi/agent/settings.json" = {
-      generator = builtins.toJSON;
-      expr = {
+    my.configFile.".pi/agent/settings.json" = {
+      mode = "merge";
+      format = pkgs.formats.json {};
+      settings = {
         # Activate tool_search so deferred tools (e.g. scheduled-tasks) are discoverable.
         # `+` form keeps the default read/bash/edit/write tools.
         defaultTools = [ "+tool_search" ];
@@ -47,9 +48,10 @@ in {
       };
     };
 
-    yq-merge.".pi/agent/keybindings.json" = {
-      generator = builtins.toJSON;
-      expr = {
+    my.configFile.".pi/agent/keybindings.json" = {
+      mode = "merge";
+      format = pkgs.formats.json {};
+      settings = {
         "tui.altScreen.lineUp" = "shift+up";
         "tui.altScreen.lineDown" = "shift+down";
         "tui.altScreen.previousPrompt" = "alt+shift+up";
