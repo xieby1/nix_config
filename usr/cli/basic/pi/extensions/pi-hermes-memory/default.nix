@@ -1,8 +1,6 @@
 { config, pkgs, lib, ... }: let
   sources = import <npins> {input = ./sources.json;};
 in {
-  imports = [ ./config.nix ];
-
   home.file.".pi/agent/extensions/pi-hermes-memory" = {
     source = pkgs.buildNpmPackage {
       name = "pi-hermes-memory";
@@ -41,4 +39,11 @@ in {
     # .sync-conflict copies and no useful data.
     "/Data/pi/.pi-hermes-locks.*"
   ];
+
+  my.configFile.".pi/agent/hermes-memory-config.json" = {
+    format = pkgs.formats.json {};
+    # Bound the session-search DB: prune indexed sessions untouched for 90 days on
+    # startup. Rows only -- the JSONL transcripts on disk are never deleted.
+    settings.sessionRetentionDays = 90;
+  };
 }
