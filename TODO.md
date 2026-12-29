@@ -1,0 +1,5 @@
+- [ ] niri: drop local `shm-sharing` patch once niri reaches ≥ 26.12
+  - Replaced upstream — droppable once niri reaches ≥ 26.12
+  - niri PR #1791 (PipeWire SHM fallback) merged on 2026-09-12 and is in niri ≥ 26.12; nixpkgs pin currently packages niri 26.04.
+  - Then remove `usr/gui/de/niri/shm-sharing/main.patch` and the niri overlay in `usr/gui/de/niri/shm-sharing/default.nix`, and verify DingTalk screen sharing.
+  - If dmabuf negotiation still interferes, set native `debug."disable-pipewire-dmabuf" = true` in niri settings instead of patching.
