@@ -11,10 +11,10 @@
       "version_upper_bound": null,
       "release_prefix": null,
       "submodules": false,
-      "version": "v0.10.0",
-      "revision": "083695f814ee2ff9373e1e7ff5196cc5c410e139",
-      "url": "https://api.github.com/repos/dimk90/pi-context-view/tarball/refs/tags/v0.10.0",
-      "hash": "sha256-ZpEzUC0RRSphPwKlZUalJyB3/VvPW3aiHXjuJNQI0CI="
+      "version": "v0.11.0",
+      "revision": "8f1dab81b738349eaa55b99d7be3b9f820c7fccc",
+      "url": "https://api.github.com/repos/dimk90/pi-context-view/tarball/refs/tags/v0.11.0",
+      "hash": "sha256-llknGZoFitsHfj4WxSWsW08Fv44NAKzCBFQgHcTDF0Y="
     }
   },
   "version": 8
