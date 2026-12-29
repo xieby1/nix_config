@@ -10,7 +10,6 @@
     # Pi's native retry owns the lifecycle; we don't need the extension's continuation or nudge features.
     ./pi-context-view
     ./pi-model-fallback
-    ./pi-model-project
     ./pi-usage
     ./heuristic-notify
     ./pi-web-access
