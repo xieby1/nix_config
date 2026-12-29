@@ -14,7 +14,6 @@ in {
   # Bound the session-search DB: prune indexed sessions untouched for 90 days on
   # startup. Rows only -- the JSONL transcripts on disk are never deleted.
   my.configFile.".pi/agent/hermes-memory-config.json" = {
-    mode = "merge";
     format = pkgs.formats.json {};
     settings.sessionRetentionDays = 90;
     # Bounded rounds; the single-shot run kept hitting the 180s default on the
