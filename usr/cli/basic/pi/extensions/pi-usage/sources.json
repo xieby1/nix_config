@@ -1,0 +1,18 @@
+{
+  "pins": {
+    "pi-usage": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "xieby1",
+        "repo": "pi-usage"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "8ca99597aa157f89ef86209f1aea3629a071c32c",
+      "url": "https://github.com/xieby1/pi-usage/archive/8ca99597aa157f89ef86209f1aea3629a071c32c.tar.gz",
+      "hash": "sha256-lVl+k5NUnl3cibwdREIO7oeV7ZKOPzLJowD+bYtSwYA="
+    }
+  },
+  "version": 8
+}

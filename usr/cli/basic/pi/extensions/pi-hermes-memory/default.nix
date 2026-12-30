@@ -1,0 +1,49 @@
+{ config, pkgs, lib, ... }: let
+  sources = import <npins> {input = ./sources.json;};
+in {
+  home.file.".pi/agent/extensions/pi-hermes-memory" = {
+    source = pkgs.buildNpmPackage {
+      name = "pi-hermes-memory";
+      src = sources.pi-hermes-memory;
+      # Pi supplies @earendil-works/* at runtime; dropping devDependencies and
+      # peerDependencies also removes the nested lock entries whose missing
+      # integrity used to require lock-integrity.patch.
+      postPatch = ''
+        ${lib.getExe pkgs.jq} 'del(.devDependencies, .peerDependencies, .scripts)' package.json > package.json.tmp && mv package.json.tmp package.json
+        cp ${./package-lock.json} package-lock.json
+      '';
+      npmDepsFetcherVersion = 2;
+      npmDepsHash = "sha256-nkilK9ggEW07Y8iLYVfnfM5eBQ+2XQGXJKP/k4qkWFE=";
+      dontNpmBuild = true;
+      # Pi uses the first path segment of pi.extensions entry as the banner
+      # display name. Upstream uses "./src/index.ts" which shows as "src".
+      # Move the entrypoint to "./index.ts" so it falls back to package name.
+      postInstall = ''
+        cd $out/lib/node_modules/pi-hermes-memory
+        sed -i 's|"./src/index.ts"|"./index.ts"|' package.json
+        echo 'export { default } from "./src/index.ts";' > index.ts
+      '';
+    } + /lib/node_modules/pi-hermes-memory;
+  };
+
+  home.file.".pi/agent/projects-memory".source = config.lib.file.mkOutOfStoreSymlink ~/Gist/Data/pi/projects-memory;
+
+  # pi-hermes-memory writes MEMORY.md/USER.md via temp-file + rename, which would
+  # replace per-file symlinks. Symlink the whole writable directory instead.
+  home.file.".pi/agent/pi-hermes-memory".source = config.lib.file.mkOutOfStoreSymlink ~/Gist/Data/pi/pi-hermes-memory;
+  my.syncthing.Gist-stignore = lib.mkAfter [
+    "/Data/pi/pi-hermes-memory/sessions.db"
+    "/Data/pi/pi-hermes-memory/sessions.db-*"
+    # A SQLite inter-process lock DB, created next to the memory directory and
+    # only meaningful on the machine holding it. Syncing it produced a pile of
+    # .sync-conflict copies and no useful data.
+    "/Data/pi/.pi-hermes-locks.*"
+  ];
+
+  my.configFile.".pi/agent/hermes-memory-config.json" = {
+    format = pkgs.formats.json {};
+    # Bound the session-search DB: prune indexed sessions untouched for 90 days on
+    # startup. Rows only -- the JSONL transcripts on disk are never deleted.
+    settings.sessionRetentionDays = 90;
+  };
+}

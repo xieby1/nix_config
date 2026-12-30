@@ -1,0 +1,244 @@
+diff --git a/src/client/src/api/parsers.test.ts b/src/client/src/api/parsers.test.ts
+index 9dc373b..0c414a4 100644
+--- a/src/client/src/api/parsers.test.ts
++++ b/src/client/src/api/parsers.test.ts
+@@ -1634,6 +1634,7 @@ function sessionTreeWire() {
+     parentId: index === 0 ? null : `entry-${String(index - 1)}`,
+     kind,
+     summary: `${kind} summary`,
++    ...(kind === "tool-result" ? { hidden: true } : {}),
+     ...(index === 0 ? { timestamp: "2026-07-20T00:00:00.000Z", label: "root label" } : {}),
+   }));
+   return {
+diff --git a/src/client/src/api/parsers.ts b/src/client/src/api/parsers.ts
+index 8ea413f..c26fb2e 100644
+--- a/src/client/src/api/parsers.ts
++++ b/src/client/src/api/parsers.ts
+@@ -2074,6 +2074,7 @@ function parseSessionTreeNode(value: unknown): SessionTreeNode {
+     id: requireNonBlankString(record, "id"),
+     parentId: requireNullableString(record, "parentId"),
+     kind: parseSessionTreeNodeKind(record["kind"]),
++    ...optionalField("hidden", optionalBoolean(record, "hidden")),
+     summary: requireString(record, "summary"),
+     ...optionalField("summaryPresentation", parseSessionTreeSummaryPresentation(record["summaryPresentation"])),
+     ...optionalField("timestamp", optionalString(record, "timestamp")),
+diff --git a/src/client/src/sessionTreeModel.test.ts b/src/client/src/sessionTreeModel.test.ts
+index 654f67c..9f4672c 100644
+--- a/src/client/src/sessionTreeModel.test.ts
++++ b/src/client/src/sessionTreeModel.test.ts
+@@ -48,6 +48,25 @@ describe("session tree hierarchy model", () => {
+     expect(visibleSessionTreeRows(model, new Set(["root"])).map((row) => row.node.id)).toEqual(["root"]);
+   });
+ 
++  it("reconnects forks through hidden entries and selects the visible ancestor without moving the leaf", () => {
++    const model = buildSessionTreeModel({
++      nodes: [
++        { ...node("settings", null), hidden: true }, node("root", "settings"),
++        { ...node("call", "root"), hidden: true }, { ...node("tool", "call"), hidden: true },
++        node("answer", "tool"), { ...node("leaf", "answer"), hidden: true }, node("side", "call"),
++      ],
++      activeLeafId: "leaf", activePathIds: [],
++    });
++    const rows = visibleSessionTreeRows(model, new Set());
++    expect(rows.map((row) => [row.node.id, row.branchDepth, row.activePath])).toEqual([
++      ["root", 0, true], ["answer", 1, true], ["side", 1, false],
++    ]);
++    expect(rows.some((row) => row.activeLeaf)).toBe(false);
++    expect(initialSessionTreeSelection(model)).toBe("answer");
++    expect(transitionSessionTreeKey(model, { selectedId: "answer", foldedIds: new Set() }, "ArrowLeft").selectedId).toBe("root");
++    expect(visibleSessionTreeRows(model, new Set(["root"])).map((row) => row.node.id)).toEqual(["root"]);
++  });
++
+   it("keeps linear history in one visual lane and indents only after forks", () => {
+     const model = buildSessionTreeModel({
+       nodes: [
+diff --git a/src/client/src/sessionTreeModel.ts b/src/client/src/sessionTreeModel.ts
+index 1d00430..24ecb14 100644
+--- a/src/client/src/sessionTreeModel.ts
++++ b/src/client/src/sessionTreeModel.ts
+@@ -49,10 +49,10 @@ export function buildSessionTreeModel(snapshot: SessionTreeSnapshot): SessionTre
+     // malformed duplicate deterministic without creating duplicate treeitems.
+     if (nodesById.has(node.id)) continue;
+     nodesById.set(node.id, node);
+-    orderedIds.push(node.id);
++    if (node.hidden !== true) orderedIds.push(node.id);
+   }
+ 
+-  const parentById = normalizedSessionTreeParents(nodesById, orderedIds);
++  const parentById = normalizedSessionTreeParents(nodesById);
+ 
+   const mutableChildren = new Map<string, string[]>();
+   for (const id of orderedIds) mutableChildren.set(id, []);
+@@ -138,8 +138,10 @@ export function visibleSessionTreeRows(model: SessionTreeModel, foldedIds: Reado
+ }
+ 
+ export function initialSessionTreeSelection(model: SessionTreeModel): string | undefined {
+-  if (model.activeLeafId !== null) return model.activeLeafId;
+-  return model.orderedIds.at(-1);
++  const leaf = model.activeLeafId;
++  if (leaf === null) return model.orderedIds.at(-1);
++  if (model.nodesById.get(leaf)?.hidden !== true) return leaf;
++  return model.parentById.get(leaf) ?? model.orderedIds.at(-1);
+ }
+ 
+ export function transitionSessionTreeKey(model: SessionTreeModel, state: SessionTreeKeyState, key: string): SessionTreeKeyTransition {
+@@ -214,11 +216,10 @@ export function validateSessionTreeSummaryChoice(
+ 
+ function normalizedSessionTreeParents(
+   nodesById: ReadonlyMap<string, SessionTreeNode>,
+-  orderedIds: readonly string[],
+ ): Map<string, string | null> {
+   const parentById = new Map<string, string | null>();
+-  for (const id of orderedIds) {
+-    const candidate = nodesById.get(id)?.parentId ?? null;
++  for (const [id, node] of nodesById) {
++    const candidate = node.parentId;
+     parentById.set(id, candidate !== null && candidate !== id && nodesById.has(candidate) ? candidate : null);
+   }
+ 
+@@ -226,7 +227,7 @@ function normalizedSessionTreeParents(
+   // the edge that first closes a cycle, keeping normalization linear for large,
+   // deeply nested histories.
+   const stateById = new Map<string, "visiting" | "visited">();
+-  for (const startId of orderedIds) {
++  for (const startId of nodesById.keys()) {
+     if (stateById.has(startId)) continue;
+     const path: string[] = [];
+     let currentId: string | null = startId;
+@@ -239,7 +240,12 @@ function normalizedSessionTreeParents(
+       const cycleClosingId = path.at(-1);
+       if (cycleClosingId !== undefined) parentById.set(cycleClosingId, null);
+     }
+-    for (const id of path) stateById.set(id, "visited");
++    // Resolve parents first so even a long hidden chain collapses in one pass.
++    for (const id of path.reverse()) {
++      const parent = parentById.get(id);
++      if (parent != null && nodesById.get(parent)?.hidden === true) parentById.set(id, parentById.get(parent) ?? null);
++      stateById.set(id, "visited");
++    }
+   }
+   return parentById;
+ }
+diff --git a/src/server/sessions/piSessionService.tree.test.ts b/src/server/sessions/piSessionService.tree.test.ts
+index 4b18bb4..159d709 100644
+--- a/src/server/sessions/piSessionService.tree.test.ts
++++ b/src/server/sessions/piSessionService.tree.test.ts
+@@ -240,6 +240,36 @@ describe("PiSessionService session-tree behavior", () => {
+     }
+   });
+ 
++  it("marks entries hidden only when the session uses Pi's no-tools filter", async () => {
++    const call = { type: "toolCall", name: "read" };
++    const message = (id: string, value: unknown) => treeNode({ type: "message", id, parentId: null, message: value });
++    const roots = [
++      message("user", { role: "user" }),
++      message("call", { role: "assistant", content: [call, { type: "text", text: " " }], stopReason: "toolUse" }),
++      message("mixed", { role: "assistant", content: [call, { type: "text", text: "Checking" }] }),
++      message("error", { role: "assistant", content: [], stopReason: "error" }),
++      message("aborted", { role: "assistant", content: [call], stopReason: "aborted" }),
++      message("leaf-1", { role: "assistant", content: [call] }),
++      message("tool", { role: "toolResult" }),
++      ...["usage", "label", "context_edit", "custom", "model_change", "thinking_level_change", "session_info", "compaction", "branch_summary"]
++        .map((type) => treeNode({ type, id: type, parentId: null })),
++    ];
++    const { service, fake } = treeHarness({ getTree: () => roots }, { navigateTree: vi.fn<NavigateTree>() });
++    try {
++      for (const mode of ["no-tools", "all"] as const) {
++        fake.session.settingsManager.getTreeFilterMode = () => mode;
++        const result = await service.runCommand(sessionRef(SESSION_ID), "/tree");
++        if (result.type !== "tree") throw new Error("Expected a tree");
++        expect(result.tree.nodes).toHaveLength(roots.length);
++        expect(result.tree.nodes.filter((node) => node.hidden === true).map((node) => node.id)).toEqual(mode === "all" ? [] : [
++          "call", "tool", "usage", "label", "context_edit", "custom", "model_change", "thinking_level_change", "session_info",
++        ]);
++      }
++    } finally {
++      await service.dispose();
++    }
++  });
++
+   it("opens /tree from the live manager through the safe projection boundary", async () => {
+     const navigateTree = vi.fn<NavigateTree>(() => Promise.resolve({ cancelled: false }));
+     const roots = [treeNode({
+diff --git a/src/server/sessions/piSessionService.ts b/src/server/sessions/piSessionService.ts
+index ab7dd4f..252dc5d 100644
+--- a/src/server/sessions/piSessionService.ts
++++ b/src/server/sessions/piSessionService.ts
+@@ -503,6 +503,7 @@ export interface PiAgentSession {
+    */
+   settingsManager: {
+     isProjectTrusted?(): boolean;
++    getTreeFilterMode?: SettingsManager["getTreeFilterMode"];
+     getWarnings(): { anthropicExtraUsage?: boolean };
+     setWarnings(warnings: { anthropicExtraUsage?: boolean }): void;
+     getEnabledModels(): string[] | undefined;
+@@ -1451,7 +1452,8 @@ export class PiSessionService implements SessionRouteService {
+         reloadSession: (session) => this.reloadSessionRuntime(session),
+         getSessionTree: (session) => {
+           if (typeof session.sessionManager.getTree !== "function" || typeof session.navigateTree !== "function") return undefined;
+-          return projectSessionTree(session.sessionManager.getTree(), session.sessionManager.getLeafId());
++          const hideTools = session.settingsManager.getTreeFilterMode?.() === "no-tools";
++          return projectSessionTree(session.sessionManager.getTree(), session.sessionManager.getLeafId(), hideTools);
+         },
+         hasActiveWork: (session) => this.hasActiveWork(session),
+         isTreeNavigationActive: (session) => this.treeNavigations.has(session),
+diff --git a/src/server/sessions/sessionTreeProjection.ts b/src/server/sessions/sessionTreeProjection.ts
+index 183812b..2877f78 100644
+--- a/src/server/sessions/sessionTreeProjection.ts
++++ b/src/server/sessions/sessionTreeProjection.ts
+@@ -31,6 +31,7 @@ interface EntryProjection {
+ export function projectSessionTree(
+   roots: readonly ProjectableSessionTreeNode[],
+   activeLeafId: string | null,
++  hideTools = false,
+ ): SessionTreeSnapshot {
+   const nodes: SessionTreeNode[] = [];
+   const projectedIds = new Set<string>();
+@@ -50,7 +51,9 @@ export function projectSessionTree(
+     }
+     if (projectedIds.has(node.entry.id)) throw new Error("Pi returned duplicate session-tree entry IDs");
+     projectedIds.add(node.entry.id);
+-    nodes.push(projectNode(node, node.entry));
++    const projected = projectNode(node, node.entry);
++    if (hideTools && hiddenInNoTools(node.entry, activeLeafId)) projected.hidden = true;
++    nodes.push(projected);
+ 
+     for (let index = node.children.length - 1; index >= 0; index -= 1) {
+       const child = node.children[index];
+@@ -69,6 +72,23 @@ export function projectSessionTree(
+   };
+ }
+ 
++// Match Pi's TreeList.applyFilter before summaries truncate text or omit stop reasons.
++function hiddenInNoTools(entry: ProjectableSessionEntry, activeLeafId: string | null): boolean {
++  if (entry.type !== "message") {
++    return ["usage", "label", "context_edit", "custom", "model_change", "thinking_level_change", "session_info"].includes(entry.type);
++  }
++  const message = entry["message"];
++  if (!isRecord(message)) return false;
++  if (message["role"] === "toolResult") return true;
++  if (message["role"] !== "assistant" || entry.id === activeLeafId) return false;
++  const reason = message["stopReason"];
++  if (typeof reason === "string" && reason !== "" && reason !== "stop" && reason !== "toolUse") return false;
++  const content = message["content"];
++  if (typeof content === "string") return content.trim() === "";
++  return !Array.isArray(content) || !content.some((part: unknown) =>
++    isRecord(part) && part["type"] === "text" && typeof part["text"] === "string" && part["text"].trim() !== "");
++}
++
+ function projectNode(node: ProjectableSessionTreeNode, entry: ProjectableSessionEntry): SessionTreeNode {
+   const projection = projectEntry(entry);
+   const timestamp = optionalPlainText(entry["timestamp"], TIMESTAMP_MAX_LENGTH);
+diff --git a/src/shared/apiTypes.ts b/src/shared/apiTypes.ts
+index e6c823c..334b6ef 100644
+--- a/src/shared/apiTypes.ts
++++ b/src/shared/apiTypes.ts
+@@ -1413,6 +1413,8 @@ export interface SessionTreeNode {
+   id: string;
+   parentId: string | null;
+   kind: SessionTreeNodeKind;
++  /** Filtered from the navigator, retained for ancestry and leaf checks. */
++  hidden?: boolean;
+   /** English compatibility preview for older clients. */
+   summary: string;
+   /** Absent on older servers; clients must retain summary as a raw fallback. */

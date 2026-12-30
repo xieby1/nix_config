@@ -1,0 +1,18 @@
+{
+  "pins": {
+    "gitsigns": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "lewis6991",
+        "repo": "gitsigns.nvim"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "af9d944f1975414b5642cc189fb80af65f04d547",
+      "url": "https://github.com/lewis6991/gitsigns.nvim/archive/af9d944f1975414b5642cc189fb80af65f04d547.tar.gz",
+      "hash": "sha256-Og9AryGxxU4qme6VAeNxO7HjqSeMLS0V6WF4UA8CrnI="
+    }
+  },
+  "version": 8
+}

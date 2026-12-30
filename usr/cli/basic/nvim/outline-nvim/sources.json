@@ -1,0 +1,18 @@
+{
+  "pins": {
+    "outline-treesitter-provider": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "epheien",
+        "repo": "outline-treesitter-provider.nvim"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "08d8f520fdf5a4eb795f251fe0a09488c5d8335f",
+      "url": "https://github.com/epheien/outline-treesitter-provider.nvim/archive/08d8f520fdf5a4eb795f251fe0a09488c5d8335f.tar.gz",
+      "hash": "sha256-ABKiLEcdaqkSwQyQQhEduZZLu4NHzeRWeLnDMt9Q/nU="
+    }
+  },
+  "version": 8
+}

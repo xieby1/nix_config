@@ -1,0 +1,18 @@
+{
+  "pins": {
+    "zsh-vi-mode": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "jeffreytse",
+        "repo": "zsh-vi-mode"
+      },
+      "branch": "master",
+      "submodules": false,
+      "revision": "46f4fcfc3123df19cc7ff152056bbedbde749130",
+      "url": "https://github.com/jeffreytse/zsh-vi-mode/archive/46f4fcfc3123df19cc7ff152056bbedbde749130.tar.gz",
+      "hash": "sha256-2q/suxiVGObDbSscWOlcelx3yo7OX6HcajDP1bX9NFo="
+    }
+  },
+  "version": 8
+}

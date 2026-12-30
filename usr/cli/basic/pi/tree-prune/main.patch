@@ -1,0 +1,293 @@
+diff --git a/packages/coding-agent/src/core/keybindings.ts b/packages/coding-agent/src/core/keybindings.ts
+index 35ef82f..fcf707c 100644
+--- a/packages/coding-agent/src/core/keybindings.ts
++++ b/packages/coding-agent/src/core/keybindings.ts
+@@ -89,6 +89,18 @@ const APP_KEYBINDINGS = {
+ 		defaultKeys: process.platform === "darwin" ? ["alt+right", "ctrl+right"] : ["ctrl+right", "alt+right"],
+ 		description: "Unfold tree branch or move down",
+ 	},
++	"app.tree.togglePrune": {
++		defaultKeys: "alt+backspace",
++		description: "Prune or restore the selected subtree",
++	},
++	"app.tree.pruneOthers": {
++		defaultKeys: "alt+shift+backspace",
++		description: "Prune all branches except the active path",
++	},
++	"app.tree.togglePrunedVisibility": {
++		defaultKeys: "ctrl+h",
++		description: "Show or hide pruned subtrees",
++	},
+ 	"app.tree.editLabel": {
+ 		defaultKeys: "shift+l",
+ 		description: "Edit tree label",
+diff --git a/packages/coding-agent/src/core/session-manager.ts b/packages/coding-agent/src/core/session-manager.ts
+index cf03961..e6e2f22 100644
+--- a/packages/coding-agent/src/core/session-manager.ts
++++ b/packages/coding-agent/src/core/session-manager.ts
+@@ -196,6 +196,12 @@ export type SessionEntry =
+ /** Raw file entry (includes header) */
+ export type FileEntry = SessionHeader | SessionEntry;
+ 
++// Tree view snapshots are not navigation targets. Resume at the recorded position,
++// even if the user navigated without sending a message before pruning.
++function leafAfter(entry: SessionEntry): string | null {
++	return entry.type === "custom" && entry.customType === "tree-prune" ? entry.parentId : entry.id;
++}
++
+ /** Tree node for getTree() - defensive copy of session structure */
+ export interface SessionTreeNode {
+ 	entry: SessionEntry;
+@@ -1128,7 +1134,7 @@ export class SessionManager {
+ 		for (const entry of this.fileEntries) {
+ 			if (entry.type === "session") continue;
+ 			this.byId.set(entry.id, entry);
+-			this.leafId = entry.id;
++			this.leafId = leafAfter(entry);
+ 			if (entry.type === "label") {
+ 				if (entry.label) {
+ 					this.labelsById.set(entry.targetId, entry.label);
+@@ -1221,7 +1227,7 @@ export class SessionManager {
+ 		const previousLeafId = this.leafId;
+ 		this.fileEntries.push(entry);
+ 		this.byId.set(entry.id, entry);
+-		this.leafId = entry.id;
++		this.leafId = leafAfter(entry);
+ 		try {
+ 			this._persist(entry);
+ 		} catch (error) {
+diff --git a/packages/coding-agent/src/modes/interactive/components/tree-selector.ts b/packages/coding-agent/src/modes/interactive/components/tree-selector.ts
+index 9b3fcf8..d585df2 100644
+--- a/packages/coding-agent/src/modes/interactive/components/tree-selector.ts
++++ b/packages/coding-agent/src/modes/interactive/components/tree-selector.ts
+@@ -9,12 +9,12 @@ import {
+ 	type Keybinding,
+ 	Spacer,
+ 	sliceByColumn,
+-	Text,
+ 	truncateToWidth,
+ 	visibleWidth,
+ 	wrapTextWithAnsi,
+ } from "@earendil-works/pi-tui";
+-import type { SessionTreeNode } from "../../../core/session-manager.ts";
++import { stripVTControlCharacters } from "node:util";
++import type { SessionManager, SessionTreeNode } from "../../../core/session-manager.ts";
+ import { formatReadLineRange } from "../../../core/tools/render-utils.ts";
+ import { shortenHomePath } from "../../../utils/paths.ts";
+ import { theme } from "../theme/theme.ts";
+@@ -123,6 +123,12 @@ class TreeList implements Component {
+ 	private visibleChildrenMap: Map<string | null, string[]> = new Map();
+ 	private lastSelectedId: string | null = null;
+ 	private foldedNodes: Set<string> = new Set();
++	private readonly session?: SessionManager;
++	private prunedRoots = new Set<string>();
++	private pruneHistory: string[][] = [];
++	private prunedBy = new Map<string, string>();
++	private showPruned = false;
++	private pruneError = "";
+ 
+ 	public onSelect?: (entryId: string) => void;
+ 	public onCancel?: () => void;
+@@ -135,13 +141,27 @@ class TreeList implements Component {
+ 		maxVisibleLines: number,
+ 		initialSelectedId?: string,
+ 		initialFilterMode?: FilterMode,
++		session?: SessionManager,
+ 	) {
++		this.session = session;
+ 		this.currentLeafId = currentLeafId;
+ 		this.maxVisibleLines = maxVisibleLines;
+ 		this.filterMode = initialFilterMode ?? "default";
+ 		this.multipleRoots = tree.length > 1;
+ 		this.flatNodes = this.flattenTree(tree);
+ 		this.buildActivePath();
++		// Read in file order, not branch order: pruning is session-wide.
++		let roots: string[] = [];
++		for (const entry of session?.getEntries() ?? []) {
++			if (entry.type !== "custom" || entry.customType !== "tree-prune") continue;
++			const data = entry.data as { roots?: unknown; undo?: boolean } | undefined;
++			if (!Array.isArray(data?.roots) || !data.roots.every((id) => typeof id === "string")) continue;
++			if (data.undo) this.pruneHistory.pop();
++			else this.pruneHistory.push(roots);
++			roots = data.roots;
++		}
++		this.prunedRoots = new Set(roots.filter((id) => session?.getEntry(id) && !this.activePathIds.has(id)));
++		this.indexPrunedNodes();
+ 		this.applyFilter();
+ 
+ 		// Start with initialSelectedId if provided, otherwise current leaf
+@@ -331,6 +351,60 @@ class TreeList implements Component {
+ 		return result;
+ 	}
+ 
++	get pruneStatus(): string {
++		const count = this.prunedRoots.size;
++		return this.pruneError || (count ? `  [${count} pruned${this.showPruned ? ", shown" : ""}]` : "");
++	}
++
++	private indexPrunedNodes(): void {
++		this.prunedBy.clear();
++		// Parents precede children, including entries hidden by the current filter.
++		if (!this.prunedRoots.size) return;
++		for (const { node } of this.flatNodes) {
++			const { id, parentId } = node.entry;
++			const root = parentId && this.prunedBy.get(parentId);
++			if (root) this.prunedBy.set(id, root);
++			else if (this.prunedRoots.has(id)) this.prunedBy.set(id, id);
++		}
++	}
++
++	private changePruning(action: "toggle" | "others" | "undo"): void {
++		if (!this.session) return;
++		let next = new Set(this.prunedRoots);
++		if (action === "undo") {
++			const previous = this.pruneHistory.at(-1);
++			if (!previous) return;
++			next = new Set(previous);
++		} else if (action === "others") {
++			if (!this.currentLeafId) return;
++			for (const { node: { entry } } of this.flatNodes) {
++				if (this.activePathIds.has(entry.id)) continue;
++				if (entry.type === "custom" && entry.customType === "tree-prune") continue;
++				if (entry.parentId === null || this.activePathIds.has(entry.parentId)) next.add(entry.id);
++			}
++			if (next.size === this.prunedRoots.size) return;
++		} else {
++			const id = this.getSelectedNode()?.entry.id;
++			if (!id || this.activePathIds.has(id)) return;
++			const root = this.prunedBy.get(id);
++			if (root) next.delete(root);
++			else next.add(id);
++		}
++		for (const id of this.activePathIds) next.delete(id);
++		try {
++			this.session.appendCustomEntry("tree-prune", { roots: [...next], undo: action === "undo" });
++		} catch (error) {
++			this.pruneError = `  Cannot save pruning: ${error instanceof Error ? error.message : String(error)}`;
++			return;
++		}
++		this.pruneError = "";
++		if (action === "undo") this.pruneHistory.pop();
++		else this.pruneHistory.push([...this.prunedRoots]);
++		this.prunedRoots = next;
++		this.indexPrunedNodes();
++		this.applyFilter();
++	}
++
+ 	private applyFilter(): void {
+ 		// Update lastSelectedId only when we have a valid selection (non-empty list)
+ 		// This preserves the selection when switching through empty filter results
+@@ -342,6 +416,8 @@ class TreeList implements Component {
+ 
+ 		this.filteredNodes = this.flatNodes.filter((flatNode) => {
+ 			const entry = flatNode.node.entry;
++			if (entry.type === "custom" && entry.customType === "tree-prune") return false;
++			if (!this.showPruned && this.prunedBy.has(entry.id)) return false;
+ 			if (entry.type === "usage") return false;
+ 			const isCurrentLeaf = entry.id === this.currentLeafId;
+ 
+@@ -752,10 +828,14 @@ class TreeList implements Component {
+ 					? theme.fg("muted", `${this.formatLabelTimestamp(flatNode.node.labelTimestamp)} `)
+ 					: "";
+ 			const content = this.getEntryDisplayText(flatNode.node, isSelected);
+-			const prefixPart = theme.fg("dim", prefix) + foldMarker + pathMarker;
++			const pruned = this.prunedBy.has(entry.id);
++			const parent = this.visibleParentMap.get(entry.id);
++			const marker = pruned && !(parent && this.prunedBy.has(parent)) ? "✂ " : "";
++			const prefixPart = theme.fg("dim", prefix) + foldMarker + pathMarker + marker;
+ 			const anchorCol = visibleWidth(prefixPart);
+ 			let gutter = cursor;
+ 			let body = prefixPart + label + labelTimestamp + content;
++			if (pruned) body = theme.fg("dim", stripVTControlCharacters(body));
+ 			if (isSelected) {
+ 				gutter = theme.bg("selectedBg", gutter);
+ 				body = theme.bg("selectedBg", body);
+@@ -1081,6 +1161,15 @@ class TreeList implements Component {
+ 				this.foldedNodes.clear();
+ 				this.applyFilter();
+ 			}
++		} else if (this.session && kb.matches(keyData, "app.tree.togglePrune")) {
++			this.changePruning("toggle");
++		} else if (this.session && kb.matches(keyData, "app.tree.pruneOthers")) {
++			this.changePruning("others");
++		} else if (this.session && kb.matches(keyData, "app.tree.togglePrunedVisibility")) {
++			this.showPruned = !this.showPruned;
++			this.applyFilter();
++		} else if (this.session && kb.matches(keyData, "tui.editor.undo")) {
++			this.changePruning("undo");
+ 		} else if (kb.matches(keyData, "app.tree.editLabel")) {
+ 			const selected = this.filteredNodes[this.selectedIndex];
+ 			if (selected && this.onLabelEdit) {
+@@ -1189,10 +1278,16 @@ class SearchLine implements Component, Focusable {
+ 
+ /** Component that renders tree help as semantic rows with chunk-aware wrapping */
+ class TreeHelp implements Component {
++	private readonly pruning: boolean;
++
++	constructor(pruning: boolean) {
++		this.pruning = pruning;
++	}
++
+ 	invalidate(): void {}
+ 
+ 	render(width: number): string[] {
+-		const items = TREE_HELP_ITEMS.map(({ keys, label, labelFirst }) => {
++		const items = TREE_HELP_ITEMS.filter((item) => this.pruning || !item.pruning).map(({ keys, label, labelFirst }) => {
+ 			const text = formatHelpKeys(keys);
+ 			if (!text) return label;
+ 			return labelFirst ? `${label} ${text}` : `${text} ${label}`;
+@@ -1227,7 +1322,11 @@ class TreeHelp implements Component {
+ 	}
+ }
+ 
+-const TREE_HELP_ITEMS: Array<{ keys: Keybinding[]; label: string; labelFirst?: boolean }> = [
++const TREE_HELP_ITEMS: Array<{ keys: Keybinding[]; label: string; labelFirst?: boolean; pruning?: boolean }> = [
++	{ keys: ["app.tree.togglePrune"], label: "prune/restore", pruning: true },
++	{ keys: ["app.tree.pruneOthers"], label: "prune others", pruning: true },
++	{ keys: ["app.tree.togglePrunedVisibility"], label: "show/hide pruned", pruning: true },
++	{ keys: ["tui.editor.undo"], label: "undo prune", pruning: true },
+ 	{ keys: ["tui.select.up", "tui.select.down"], label: "move" },
+ 	{ keys: ["tui.editor.cursorLeft", "tui.editor.cursorRight"], label: "page" },
+ 	{ keys: ["app.tree.foldOrUp", "app.tree.unfoldOrDown"], label: "branch" },
+@@ -1369,13 +1468,14 @@ export class TreeSelectorComponent extends Container implements Focusable {
+ 		onLabelChange?: (entryId: string, label: string | undefined) => void,
+ 		initialSelectedId?: string,
+ 		initialFilterMode?: FilterMode,
++		session?: SessionManager,
+ 	) {
+ 		super();
+ 
+ 		this.onLabelChangeCallback = onLabelChange;
+ 		const maxVisibleLines = Math.max(5, Math.floor(terminalHeight / 2));
+ 
+-		this.treeList = new TreeList(tree, currentLeafId, maxVisibleLines, initialSelectedId, initialFilterMode);
++		this.treeList = new TreeList(tree, currentLeafId, maxVisibleLines, initialSelectedId, initialFilterMode, session);
+ 		this.treeList.onSelect = onSelect;
+ 		this.treeList.onCancel = onCancel;
+ 		this.treeList.onCopy = (text) => this.onCopy?.(text);
+@@ -1389,8 +1489,11 @@ export class TreeSelectorComponent extends Container implements Focusable {
+ 
+ 		this.addChild(new Spacer(1));
+ 		this.addChild(new DynamicBorder());
+-		this.addChild(new Text(theme.bold("  Session Tree"), 1, 0));
+-		this.addChild(new TreeHelp());
++		this.addChild({
++			invalidate() {},
++			render: (width) => [truncateToWidth(theme.bold("   Session Tree") + this.treeList.pruneStatus, width)],
++		});
++		this.addChild(new TreeHelp(!!session));
+ 		this.addChild(this.searchLine);
+ 		this.addChild(new DynamicBorder());
+ 		this.addChild(new Spacer(1));
+diff --git a/packages/coding-agent/src/modes/interactive/interactive-mode.ts b/packages/coding-agent/src/modes/interactive/interactive-mode.ts
+index 61da673..cb8327f 100644
+--- a/packages/coding-agent/src/modes/interactive/interactive-mode.ts
++++ b/packages/coding-agent/src/modes/interactive/interactive-mode.ts
+@@ -6020,6 +6020,7 @@ export class InteractiveMode {
+ 				},
+ 				initialSelectedId,
+ 				initialFilterMode,
++				this.sessionManager,
+ 			);
+ 			selector.onCopy = async (text) => {
+ 				if (!text) {

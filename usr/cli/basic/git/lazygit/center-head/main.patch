@@ -1,0 +1,148 @@
+diff --git a/pkg/gui/context/local_commits_context.go b/pkg/gui/context/local_commits_context.go
+index abd355c..f81f79b 100644
+--- a/pkg/gui/context/local_commits_context.go
++++ b/pkg/gui/context/local_commits_context.go
+@@ -26,7 +26,9 @@ type LocalCommitsContext struct {
+ 	*ListContextTrait
+ 	*SearchTrait
+ 
+-	dropIndicator *commitDropIndicator
++	dropIndicator  *commitDropIndicator
++	centeredHead   string
++	centeredHeight int
+ 	// Whether to show a row for each of the branches that UpdateRefBranches
+ 	// returns, while commits are dragged, so that they can be dropped between
+ 	// them.
+@@ -562,6 +564,30 @@ func (self *LocalCommitsContext) JumpHistory() *JumpHistory {
+ 	return &self.jumpHistory
+ }
+ 
++func (self *LocalCommitsContext) SelectAndCenterHead(idx int) {
++	self.SetSelection(idx)
++	self.centeredHead = self.GetSelectedCommitHash()
++	self.centeredHeight = -1
++}
++
++func (self *LocalCommitsContext) HandleRender() {
++	// The accordion layout changes height when the commits panel gains focus.
++	v := self.GetView()
++	if self.centeredHead != "" && self.centeredHeight != v.InnerHeight() {
++		self.ClampSelection()
++		if self.GetShowWholeGitGraph() && self.GetSelectedCommitHash() == self.centeredHead {
++			self.centeredHeight = v.InnerHeight()
++			row := self.ModelIndexToViewIndex(self.GetSelectedLineIdx())
++			v.SetOriginY(min(row-self.centeredHeight/2, self.TotalContentHeight()-self.centeredHeight))
++			self.ListContextTrait.HandleRender()
++			self.GetViewTrait().FocusPoint(row, false)
++			return
++		}
++		self.centeredHead = ""
++	}
++	self.ListContextTrait.HandleRender()
++}
++
+ func (self *LocalCommitsContext) SelectCommitByHash(hash string) bool {
+ 	if hash == "" {
+ 		return false
+diff --git a/pkg/gui/controllers/helpers/background_commit_load.go b/pkg/gui/controllers/helpers/background_commit_load.go
+index 54c1eec..8b43b3e 100644
+--- a/pkg/gui/controllers/helpers/background_commit_load.go
++++ b/pkg/gui/controllers/helpers/background_commit_load.go
+@@ -135,6 +135,13 @@ func (self *RefreshHelper) appendLoadedCommits(
+ 	context.HandleRender()
+ 	self.searchHelper.AppendSearchResults(context, previousCount)
+ 	if list.pendingSelection.selectArrived(context, list.panel.commits(), newCommits, extended.HasMoreToLoad()) {
++		if list == self.localCommits && self.centerHeadHash != "" {
++			lc := self.c.Contexts().LocalCommits
++			if lc.GetSelectedCommitHash() == self.centerHeadHash {
++				lc.SelectAndCenterHead(lc.GetSelectedLineIdx())
++			}
++			self.centerHeadHash = ""
++		}
+ 		self.c.PostRefreshUpdate(context)
+ 	}
+ }
+diff --git a/pkg/gui/controllers/helpers/refresh_helper.go b/pkg/gui/controllers/helpers/refresh_helper.go
+index 0a69bdb..9d12a84 100644
+--- a/pkg/gui/controllers/helpers/refresh_helper.go
++++ b/pkg/gui/controllers/helpers/refresh_helper.go
+@@ -34,6 +34,7 @@ type RefreshHelper struct {
+ 	searchHelper         *SearchHelper
+ 	commitGraphHelper    *CommitGraphHelper
+ 	handPickedRefsHelper *HandPickedRefsHelper
++	centerHeadHash       string
+ 
+ 	// The commits panel. The sequence of its loads includes those of only the
+ 	// commits of a rebase.
+@@ -1040,6 +1041,7 @@ func (self *RefreshHelper) refreshCommits(captured capturedCommitState, commitSe
+ 			self.localCommits.loadedInRepoGeneration != env.generation
+ 
+ 		self.localCommits.pendingSelection.drop()
++		self.centerHeadHash = ""
+ 		if missingRefs := commitLog.MissingRefs(); len(missingRefs) > 0 {
+ 			// Otherwise a ref of the same name that is created later would
+ 			// show up in the commits panel
+@@ -1136,10 +1138,12 @@ func (self *RefreshHelper) refreshCommits(captured capturedCommitState, commitSe
+ // it selects the head commit once it arrives, given its hash, unless the user
+ // moves on before. It must be called on the UI thread.
+ func (self *RefreshHelper) selectHeadCommit(commits []*models.Commit, headHash string, hasMore bool) {
++	ctx := self.c.Contexts().LocalCommits
+ 	if headCommitIdx := models.HeadCommitIdx(commits); headCommitIdx >= 0 {
+-		self.c.Contexts().LocalCommits.SetSelection(headCommitIdx)
++		ctx.SelectAndCenterHead(headCommitIdx)
+ 	} else if hasMore && headHash != "" {
+-		self.localCommits.pendingSelection.set(self.c.Contexts().LocalCommits, []*localCommitSelectionRange{{
++		self.centerHeadHash = headHash
++		self.localCommits.pendingSelection.set(ctx, []*localCommitSelectionRange{{
+ 			selectedHash:   headHash,
+ 			rangeStartHash: headHash,
+ 			mode:           traits.RangeSelectModeNone,
+diff --git a/pkg/integration/tests/test_list.go b/pkg/integration/tests/test_list.go
+index 222268c..ec0d957 100644
+--- a/pkg/integration/tests/test_list.go
++++ b/pkg/integration/tests/test_list.go
+@@ -968,6 +968,7 @@ var tests = []*components.IntegrationTest{
+ 	tag.ShowTagsInCommitGraph,
+ 	ui.Accordion,
+ 	ui.BackgroundRefreshKeepsScrollPosition,
++	ui.CenterHead,
+ 	ui.BackgroundRefreshScrollsToConflictedCommit,
+ 	ui.BranchesNotFirstTab,
+ 	ui.CommitsNotFirstTab,
+diff --git a/pkg/integration/tests/ui/center_head.go b/pkg/integration/tests/ui/center_head.go
+new file mode 100644
+index 0000000..82f01db
+--- /dev/null
++++ b/pkg/integration/tests/ui/center_head.go
+@@ -0,0 +1,31 @@
++package ui
++
++import (
++	"github.com/jesseduffield/lazygit/pkg/config"
++	. "github.com/jesseduffield/lazygit/pkg/integration/components"
++)
++
++var CenterHead = NewIntegrationTest(NewIntegrationTestArgs{
++	Description: "Center HEAD in the whole graph on startup and checkout, not on refresh",
++	Width:       120,
++	Height:      30,
++	SetupConfig: func(cfg *config.AppConfig) {
++		cfg.GetUserConfig().Git.Log.ShowWholeGraph = true
++	},
++	SetupRepo: func(shell *Shell) {
++		for range 320 {
++			shell.EmptyCommit("commit")
++		}
++		shell.NewBranchFrom("middle", "master~299").NewBranchFrom("old", "master~305")
++	},
++	Run: func(t *TestDriver, keys config.KeybindingConfig) {
++		commits := t.Views().Commits()
++		commits.SelectedLineIdx(305).OriginY(305 - commitsPanelHeight/2)
++		commits.Focus().SelectNextItem()
++		t.RefreshInBackground()
++		commits.SelectedLineIdx(306)
++		t.Views().Branches().Focus().Press(keys.Branches.CheckoutPreviousBranch)
++		t.Git().CurrentBranchName("middle")
++		commits.SelectedLineIdx(299).OriginY(299 - commitsPanelHeight/2)
++	},
++})

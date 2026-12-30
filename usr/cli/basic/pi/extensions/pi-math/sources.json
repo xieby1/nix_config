@@ -1,0 +1,18 @@
+{
+  "pins": {
+    "pi-math": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "monotykamary",
+        "repo": "pi-math"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "abbb97df6ca6c96b5d01d997e436b33bd02b98f0",
+      "url": "https://github.com/monotykamary/pi-math/archive/abbb97df6ca6c96b5d01d997e436b33bd02b98f0.tar.gz",
+      "hash": "sha256-h/BRfzHtHUh59+glqzgnPniIwbf49f8EIToc507fDIA="
+    }
+  },
+  "version": 8
+}

@@ -1,0 +1,18 @@
+{
+  "pins": {
+    "rpiv-mono": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "juicesharp",
+        "repo": "rpiv-mono"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "7c669d0837cd08497dc34c53a7a17fdfa1a949ee",
+      "url": "https://github.com/juicesharp/rpiv-mono/archive/7c669d0837cd08497dc34c53a7a17fdfa1a949ee.tar.gz",
+      "hash": "sha256-hmPAfdiw4M1/c6rRFPJNLJ4KZFyY17ukXg3APDNrPrM="
+    }
+  },
+  "version": 8
+}

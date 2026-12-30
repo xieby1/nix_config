@@ -1,0 +1,15 @@
+{
+  "name": "pi-language-tutor-web-card",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "piWeb": {
+    "plugins": [
+      {
+        "id": "languagetutor.card",
+        "browserRoot": "web",
+        "module": "web/browser.mjs"
+      }
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "pins": {
+    "DankPluginBingWallpaper": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "max72bra",
+        "repo": "DankPluginBingWallpaper"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "60987d1ba7d205ec8d69ea437b0045a40c7cd673",
+      "url": "https://github.com/max72bra/DankPluginBingWallpaper/archive/60987d1ba7d205ec8d69ea437b0045a40c7cd673.tar.gz",
+      "hash": "sha256-4bfD1wde4Fa4uFU3HkFZdIwUDw6L9w+31ysAs8Ir0NM="
+    },
+    "dms-unified-taskbar": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "jslandau",
+        "repo": "dms-unified-taskbar"
+      },
+      "branch": "master",
+      "submodules": false,
+      "revision": "ce5c4b6c665746aa683cf0fa94adc35e3d6d5aff",
+      "url": "https://github.com/jslandau/dms-unified-taskbar/archive/ce5c4b6c665746aa683cf0fa94adc35e3d6d5aff.tar.gz",
+      "hash": "sha256-60OKN37N0hrMg9MszTjiAf9P/f+GrmpsuNCIfyK7Dk4="
+    }
+  },
+  "version": 8
+}

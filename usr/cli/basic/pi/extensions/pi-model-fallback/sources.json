@@ -1,0 +1,21 @@
+{
+  "pins": {
+    "pi-model-fallback": {
+      "type": "GitRelease",
+      "repository": {
+        "type": "GitHub",
+        "owner": "eiei114",
+        "repo": "pi-model-fallback"
+      },
+      "pre_releases": false,
+      "version_upper_bound": null,
+      "release_prefix": null,
+      "submodules": false,
+      "version": "v0.6.7",
+      "revision": "f26489c00bd7593c14aa1df46ffff7e4269793b4",
+      "url": "https://api.github.com/repos/eiei114/pi-model-fallback/tarball/refs/tags/v0.6.7",
+      "hash": "sha256-0eSHInWEuhvIwxW2vDGgkIu5vnfcGGe0sozco7ukkTQ="
+    }
+  },
+  "version": 8
+}

@@ -1,0 +1,47 @@
+{
+  "pins": {
+    "merman": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "Latias94",
+        "repo": "merman"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "9968aa997b4c0f72437b87704c1cbb29c7582c93",
+      "url": "https://github.com/Latias94/merman/archive/9968aa997b4c0f72437b87704c1cbb29c7582c93.tar.gz",
+      "hash": "sha256-dwUlvuIhW28q3Qopero4SvEqhMDtHVdqGmix8eby3QE="
+    },
+    "tree-sitter-d2": {
+      "type": "GitRelease",
+      "repository": {
+        "type": "GitHub",
+        "owner": "ravsii",
+        "repo": "tree-sitter-d2"
+      },
+      "pre_releases": false,
+      "version_upper_bound": null,
+      "release_prefix": null,
+      "submodules": false,
+      "version": "v0.11.0",
+      "revision": "73047d6942efc3d5011ec01418d300ab1169019d",
+      "url": "https://api.github.com/repos/ravsii/tree-sitter-d2/tarball/refs/tags/v0.11.0",
+      "hash": "sha256-73IiuhfbCgt+TgLXLOtsm9vbXXzjEuy/1HnYVnpqdjo="
+    },
+    "tree-sitter-veryl": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "veryl-lang",
+        "repo": "tree-sitter-veryl"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "f38156e6fa97e7386cdfbcbcc537dc970a13c3ce",
+      "url": "https://github.com/veryl-lang/tree-sitter-veryl/archive/f38156e6fa97e7386cdfbcbcc537dc970a13c3ce.tar.gz",
+      "hash": "sha256-EoxR2W3Kc+U/kw7TQLPZOu8KvYZX5KcuFUfwSsP+5n0="
+    }
+  },
+  "version": 8
+}

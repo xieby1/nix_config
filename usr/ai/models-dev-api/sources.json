@@ -1,0 +1,18 @@
+{
+  "pins": {
+    "models-dev": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "anomalyco",
+        "repo": "models.dev"
+      },
+      "branch": "dev",
+      "submodules": false,
+      "revision": "f486d5ad0c3f9517624b90581d8a234dac31b086",
+      "url": "https://github.com/anomalyco/models.dev/archive/f486d5ad0c3f9517624b90581d8a234dac31b086.tar.gz",
+      "hash": "sha256-hV2357RDUbE4zWeAJZWg8EXt3fNCuKpZGO75SWwxbGc="
+    }
+  },
+  "version": 8
+}

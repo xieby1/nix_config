@@ -1,0 +1,17 @@
+{
+  "pins": {
+    "xingyao": {
+      "type": "Git",
+      "repository": {
+        "type": "Git",
+        "url": "ssh://git@github.com/OpenXiangShan-Nanhu/XingYao"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "1be2db966b8ee64b78604f10c3ef048c2914417f",
+      "url": null,
+      "hash": "sha256-3L8QknNtbzx5pf6CtsIkB//oPIdzbZJkII6ddeZW494="
+    }
+  },
+  "version": 8
+}

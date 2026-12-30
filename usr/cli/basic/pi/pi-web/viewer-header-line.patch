@@ -1,0 +1,25 @@
+diff --git a/pi-web-plugins/files/FilesViewer.ts b/pi-web-plugins/files/FilesViewer.ts
+index 3491d90..49ca92b 100644
+--- a/pi-web-plugins/files/FilesViewer.ts
++++ b/pi-web-plugins/files/FilesViewer.ts
+@@ -289,7 +289,7 @@ export class WorkspaceFileViewer extends LitElement {
+       .viewer-header { position: sticky; top: 0; z-index: 1; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; padding: 0; padding-inline-start: 10px; border-bottom: 1px solid var(--pi-border-muted); background: var(--pi-bg); }
+       .viewer-header strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; }
+       .viewer-actions { align-self: stretch; display: flex; align-items: center; gap: 0; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+-      .viewer-actions > small { padding-inline: 8px; }
++      .viewer-actions > small { flex-shrink: 0; padding-inline: 8px; white-space: nowrap; }
+       small { color: var(--pi-muted); }
+       .viewer-action, .download-link { flex: 0 0 auto; border: 1px solid var(--pi-border-muted); border-radius: 6px; background: var(--pi-surface); color: var(--pi-text); text-decoration: none; white-space: nowrap; }
+       .viewer-action { padding: 3px 8px; font-size: 12px; }
+@@ -310,11 +310,6 @@ export class WorkspaceFileViewer extends LitElement {
+       .preview-state strong { color: var(--pi-text); }
+       .preview-state p { margin: 0; }
+       .download-link { display: inline-block; padding: 8px 16px; font-size: 13px; }
+-      @media (max-width: 640px) {
+-        .viewer-header { align-items: flex-start; flex-direction: column; gap: 0; padding-inline: 0; }
+-        .viewer-header strong { box-sizing: border-box; max-width: 100%; padding: 6px 10px; }
+-        .viewer-actions { width: 100%; }
+-      }
+     `,
+   ];
+ }
