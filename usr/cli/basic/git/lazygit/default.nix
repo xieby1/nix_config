@@ -36,6 +36,8 @@
       };
       promptToReturnFromSubprocess = false;
       git = {
+        # Use git's diff with +/- signs instead of the 0.69 default builtin renderer (colored backgrounds).
+        diffRenderers = [ { type = "rawGit"; } ];
         autoFetch = false;
         ignoreWhitespaceInDiffView = true;
       };
