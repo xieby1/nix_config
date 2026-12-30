@@ -10,6 +10,9 @@
 
       vim.keymap.set({'n', 'i'}, '<a-i>', function() Snacks.picker.icons({
         layout = { preset = "select" },
+        transform = function(item)
+          item.text = item.icon .. " " .. item.text
+        end,
       }) end)
     end
   '';
