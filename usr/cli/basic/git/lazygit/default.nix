@@ -5,6 +5,8 @@
     enable = true;
     settings = {
       gui = {
+        # Keep one unified file list instead of the 0.69 default split into staged and unstaged sections.
+        separateStagedAndUnstagedFiles = false;
         # screenMode = "half";
         mainPanelSplitMode = "horizontal";
         expandFocusedSidePanel = true;
