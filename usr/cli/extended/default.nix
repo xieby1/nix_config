@@ -44,6 +44,7 @@ in
     # htop search in intuitive
     witr
     nix-tree
+    dua
     ## text
     ### pdfcrop
     (texliveMinimal.withPackages (p: [p.pdfcrop]))
